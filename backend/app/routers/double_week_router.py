@@ -2,15 +2,19 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.models.pool import Pool, PoolUserStats, DoubleWeek
 from app.models.user import User
+from app.models.pick import Pick
+from app.models.competiton_data import Fixture
 from app.crud.pool_crud import get_pool_user_stats
 from app.dependencies.admin import require_pool_admin
 from app.dependencies.security import get_current_user
 from typing import List
 from app.schemas.pool_schema import (
     DoubleWeekStatus, DoubleWeekActivate, DoubleWeekAllowanceUpdate, MemberDoubleWeekUpdate, MemberDoubleWeeks,
+    DoubleWeekWithPicks,
 )
 from app.services import double_weeks as dw
 
@@ -71,6 +75,75 @@ async def activate_double_week(
 
     db.add(DoubleWeek(pool_id=pool.id, user_id=current_user.id, gameweek=body.gameweek))
     await db.commit()
+    return await _status(db, pool, current_user.id)
+
+
+@router.post("/pools/{pool_id}/double-weeks/picks", response_model=DoubleWeekStatus)
+async def play_double_week(
+    pool_id: int,
+    body: DoubleWeekWithPicks,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Switch on a double week and save its picks together, so a double week
+    is never used up without its second team. Takes both picks, or just the
+    second if the member already picked once that gameweek. Nothing is saved
+    unless every pick is valid."""
+    pool = await _load_member_pool(db, pool_id, current_user.id)
+    if pool.has_lives:
+        raise HTTPException(status_code=400, detail="Double weeks are only available in points-only pools")
+
+    gw = body.gameweek
+    status = await _status(db, pool, current_user.id)
+    if gw in status.active_gameweeks:
+        raise HTTPException(status_code=400, detail=f"Double week is already on for gameweek {gw}")
+    if status.remaining <= 0:
+        raise HTTPException(status_code=400, detail="You have no double weeks left in this pool")
+    if gw < pool.start_gameweek:
+        raise HTTPException(status_code=400, detail="That gameweek is before this pool started")
+
+    existing = [p for p, _ in await dw.gameweek_picks(db, pool.id, current_user.id, gw)]
+    if len(existing) + len(body.picks) != 2:
+        raise HTTPException(status_code=400, detail="A double week needs exactly two picks")
+
+    now = datetime.now(timezone.utc)
+    fixture_ids = [p.fixture_id for p in existing]
+    team_ids = []
+    for choice in body.picks:
+        fixture = (await db.execute(select(Fixture).where(Fixture.id == choice.fixture_id))).scalar_one_or_none()
+        if not fixture or fixture.competition_id != pool.competition_id or fixture.gameweek != gw:
+            raise HTTPException(status_code=400, detail=f"Fixture {choice.fixture_id} isn't in gameweek {gw}")
+        if dw.as_utc(fixture.kickoff_time) <= now:
+            raise HTTPException(status_code=400, detail="Cannot pick for a fixture that has already started")
+        if choice.team_id not in (fixture.home_team_id, fixture.away_team_id):
+            raise HTTPException(status_code=400, detail="Invalid team for this fixture")
+        if fixture.id in fixture_ids:
+            raise HTTPException(status_code=400, detail="Your double week picks must be from different matches.")
+        fixture_ids.append(fixture.id)
+        team_ids.append(choice.team_id)
+
+    for team_id in set(team_ids):
+        previous = (await db.execute(select(Pick.id).where(
+            Pick.pool_id == pool.id, Pick.user_id == current_user.id, Pick.team_id == team_id,
+        ))).all()
+        if len(previous) + team_ids.count(team_id) > pool.max_picks_per_team:
+            raise HTTPException(
+                status_code=400,
+                detail=f"You've already picked this team the maximum of {pool.max_picks_per_team} times in this pool.",
+            )
+
+    db.add(DoubleWeek(pool_id=pool.id, user_id=current_user.id, gameweek=gw))
+    for choice in body.picks:
+        db.add(Pick(
+            pool_id=pool.id, user_id=current_user.id, team_id=choice.team_id,
+            fixture_id=choice.fixture_id, competition_id=pool.competition_id,
+        ))
+    try:
+        await db.commit()
+    except IntegrityError:
+        # e.g. a double-tapped confirm - the first request already saved it
+        await db.rollback()
+        raise HTTPException(status_code=400, detail=f"Double week is already on for gameweek {gw}")
     return await _status(db, pool, current_user.id)
 
 

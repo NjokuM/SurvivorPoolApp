@@ -257,6 +257,152 @@ class TestDoubleWeekPicks:
         assert (await _pick(client, setup, bob, setup["d"], extra)).status_code == 400
 
 
+class TestPlayWithPicks:
+    """POST /double-weeks/picks switches the double week on and saves its
+    picks in one go, so it's never used up without the second team."""
+
+    async def _play(self, client, setup, user, picks, gameweek=2, pool=None):
+        pool = pool or setup["pool"]
+        return await client.post(f"/pools/{pool.id}/double-weeks/picks", headers=_h(user), json={
+            "gameweek": gameweek,
+            "picks": [{"fixture_id": f.id, "team_id": t.id} for t, f in picks],
+        })
+
+    async def _gw2_picks(self, db_session, setup, user):
+        rows = (await db_session.execute(
+            select(Pick.team_id).join(Fixture, Fixture.id == Pick.fixture_id)
+            .where(Pick.pool_id == setup["pool"].id, Pick.user_id == user.id, Fixture.gameweek == 2)
+        )).scalars().all()
+        return sorted(rows)
+
+    @pytest.mark.asyncio
+    async def test_both_picks_at_once(self, client, db_session, setup):
+        bob = setup["bob"]
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"]), (setup["b"], setup["f4"])])
+        assert res.status_code == 200
+        assert res.json()["active_gameweeks"] == [2]
+        assert res.json()["remaining"] == 1
+        assert await self._gw2_picks(db_session, setup, bob) == sorted([setup["a"].id, setup["b"].id])
+
+    @pytest.mark.asyncio
+    async def test_second_pick_after_first(self, client, db_session, setup):
+        bob = setup["bob"]
+        assert (await _pick(client, setup, bob, setup["a"], setup["f3"])).status_code == 201
+        res = await self._play(client, setup, bob, [(setup["b"], setup["f4"])])
+        assert res.status_code == 200
+        assert await self._gw2_picks(db_session, setup, bob) == sorted([setup["a"].id, setup["b"].id])
+
+    @pytest.mark.asyncio
+    async def test_one_pick_alone_rejected(self, client, db_session, setup):
+        """The bug: a double week ending up on with only one team picked."""
+        bob = setup["bob"]
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"])])
+        assert res.status_code == 400
+        assert (await client.get(f"/pools/{setup['pool'].id}/double-weeks/me", headers=_h(bob))).json()["used"] == 0
+        assert await self._gw2_picks(db_session, setup, bob) == []
+
+    @pytest.mark.asyncio
+    async def test_same_match_rejected_and_nothing_saved(self, client, db_session, setup):
+        bob = setup["bob"]
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"]), (setup["c"], setup["f3"])])
+        assert res.status_code == 400
+        assert "different matches" in res.json()["detail"]
+        assert (await client.get(f"/pools/{setup['pool'].id}/double-weeks/me", headers=_h(bob))).json()["used"] == 0
+        assert await self._gw2_picks(db_session, setup, bob) == []
+
+    @pytest.mark.asyncio
+    async def test_second_pick_same_match_as_first_rejected(self, client, setup):
+        bob = setup["bob"]
+        await _pick(client, setup, bob, setup["a"], setup["f3"])
+        res = await self._play(client, setup, bob, [(setup["c"], setup["f3"])])
+        assert res.status_code == 400
+        assert "different matches" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_started_fixture_rejected(self, client, setup):
+        res = await self._play(client, setup, setup["bob"],
+                               [(setup["a"], setup["f1"]), (setup["c"], setup["f2"])], gameweek=1)
+        assert res.status_code == 400
+        assert "already started" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_fixture_from_another_gameweek_rejected(self, client, setup):
+        res = await self._play(client, setup, setup["bob"], [(setup["a"], setup["f3"]), (setup["b"], setup["f6"])])
+        assert res.status_code == 400
+        assert "isn't in gameweek 2" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_team_not_in_fixture_rejected(self, client, setup):
+        res = await self._play(client, setup, setup["bob"], [(setup["a"], setup["f3"]), (setup["a"], setup["f4"])])
+        assert res.status_code == 400
+        assert "Invalid team" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_team_limit_applies(self, client, db_session, setup):
+        pool, bob = setup["pool"], setup["bob"]
+        # bob has already used A twice (the pool's default limit)
+        for f in (setup["f1"], setup["f5"]):
+            db_session.add(Pick(pool_id=pool.id, user_id=bob.id, team_id=setup["a"].id, fixture_id=f.id,
+                                competition_id=setup["comp"].id))
+        await db_session.commit()
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"]), (setup["b"], setup["f4"])])
+        assert res.status_code == 400
+        assert "maximum" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_no_double_weeks_left(self, client, db_session, setup):
+        pool = setup["pool"]
+        pool.double_weeks = 0
+        await db_session.commit()
+        res = await self._play(client, setup, setup["bob"], [(setup["a"], setup["f3"]), (setup["b"], setup["f4"])])
+        assert res.status_code == 400
+        assert "no double weeks left" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_already_on_rejected(self, client, setup):
+        bob = setup["bob"]
+        await _activate(client, setup, bob, 2)
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"]), (setup["b"], setup["f4"])])
+        assert res.status_code == 400
+        assert "already on" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_two_more_after_first_pick_rejected(self, client, setup):
+        bob = setup["bob"]
+        await _pick(client, setup, bob, setup["a"], setup["f3"])
+        res = await self._play(client, setup, bob, [(setup["b"], setup["f4"]), (setup["c"], setup["f3"])])
+        assert res.status_code == 400
+        assert "exactly two picks" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_fixture_from_another_competition_rejected(self, client, db_session, setup):
+        other = Competition(external_id=140, name="La Liga", season=2025)
+        db_session.add(other)
+        await db_session.flush()
+        foreign = Fixture(external_id=201, competition_id=other.id, home_team_id=setup["b"].id,
+                          away_team_id=setup["d"].id, gameweek=2, status="NS",
+                          kickoff_time=datetime.now(timezone.utc) + timedelta(days=2))
+        db_session.add(foreign)
+        await db_session.commit()
+        res = await self._play(client, setup, setup["bob"], [(setup["a"], setup["f3"]), (setup["b"], foreign)])
+        assert res.status_code == 400
+        assert "isn't in gameweek 2" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_lives_pool_rejected(self, client, setup):
+        res = await self._play(client, setup, setup["bob"], [(setup["a"], setup["f3"]), (setup["b"], setup["f4"])],
+                               pool=setup["lives_pool"])
+        assert res.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_non_member_rejected(self, client, db_session, setup):
+        carol = User(userName="carol", email="carol@x.com", password=hash_password("pw"), firstName="C", lastName="C")
+        db_session.add(carol)
+        await db_session.commit()
+        res = await self._play(client, setup, carol, [(setup["a"], setup["f3"]), (setup["b"], setup["f4"])])
+        assert res.status_code == 403
+
+
 # ==================== Scoring ====================
 
 class TestDoubleWeekScoring:

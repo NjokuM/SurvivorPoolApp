@@ -129,6 +129,18 @@ class DoubleWeekActivate(BaseModel):
     gameweek: int
 
 
+class DoubleWeekPickChoice(BaseModel):
+    fixture_id: int
+    team_id: int
+
+
+class DoubleWeekWithPicks(BaseModel):
+    """Switch on a double week and make its picks in one go. Holds both
+    teams, or just the second one if a pick was already made that week."""
+    gameweek: int
+    picks: List[DoubleWeekPickChoice] = Field(min_length=1, max_length=2)
+
+
 class DoubleWeekAllowanceUpdate(BaseModel):
     double_weeks: int = Field(ge=0)
 
