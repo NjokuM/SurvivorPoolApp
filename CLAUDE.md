@@ -14,7 +14,8 @@ Survivor / points pool app for European football. iOS app in `frontend/survivorp
 - `/phone-build` - put the current branch on the iPhone for testing
 - `/release` - publish a new version to the App Store
 - `backend-change-reviewer` agent - run before merging backend changes
-- `project-manager` agent - status, risks and what to work on next
+- `project-manager` agent - project health, risks and tech gaps
+- `product-manager` agent - keeps the product record in `internal-docs/product/` (decisions, roadmap, backlog, redesign tracker); run it whenever Michael makes a decision or something ships
 - `product-designer` agent - UI/copy audits, design system and voice guide (`internal-docs/design/`), design reviews of UI branches
 - `frontend-engineer` agent - builds and restyles app screens to the design system
 

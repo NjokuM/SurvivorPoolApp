@@ -1,0 +1,101 @@
+# Roadmap to the 2027-28 public launch
+
+Goal: strangers can find, install and run a pool on iOS and Android for the start of the 2027-28 season, and the app looks professional "but not over the top" (decisions 2026-12-12).
+
+_Last updated: 2026-12-12_
+
+**Key dates**
+- Premier League 2027-28 starts mid-August 2027 (exact fixture date not published yet; check when the fixture list comes out in June 2027).
+- Pre-season interest starts early August, so the stores should show the new app by **2027-08-01**.
+- App Store review usually takes 1-3 days, but a rejection costs a week or more. Leave 3 weeks.
+- The Play Store needs a closed test with 12+ testers for 14 days in a row, then a production application that Google can take about a week to approve. Leave 6 weeks, and start finding testers now.
+
+Status: Not started / In progress / Waiting on Michael / Blocked / Shipped. Size: S hours, M a day or two, L more. Finding IDs refer to `internal-docs/design/audit-2026-12-12.md`; per-finding status is in `redesign-tracker.md`.
+
+---
+
+## Phase 0 - Decisions (target 2026-12-19)
+
+Goal: unblock the design system. Details and options in `decisions.md`.
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| Brand direction (W1) | Waiting on Michael | Michael | S | - | audit, "Brand direction" |
+| Icon set (W2) | Waiting on Michael | Michael | S | - | audit, "Icon proposal" |
+| Product name spelling (W3) | Waiting on Michael | Michael | S | - | audit, "App icon and login mark" |
+| Phone-test and merge the double-week fix (W4) | Waiting on Michael | Michael, then main session | S | Copy pass to remove new emoji first | `fix/double-week-admin-and-confirm` |
+| Tie display in standings (W5) | Waiting on Michael | Michael | S | Needed before the Standings prototype is final | audit P9 |
+
+## Phase 1 - Design system and prototypes (target sign-off 2027-02-26)
+
+Goal: Michael approves how the app will look before anything visual is built.
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| Capture missing screens: dark mode, signup form, push notifications, reset email | Not started | main session (simulator + Maestro) | S | - | audit header "Code only" |
+| Design system: colour tokens for both themes, type scale, spacing, radius, elevation, component specs with all states | Not started | product-designer | L | W1, screens captured | `internal-docs/design/` |
+| Voice guide `voice.md`: word list, sentence case, punctuation, templates for toasts, errors, empty states, push, email | Not started | product-designer | M | W3 (name used in copy) | `internal-docs/design/` |
+| Icon rules, inventory and the 3 custom icons (double bolt, shield heart, crest tick) plus the app mark | Not started | product-designer | M | W1, W2, W3 | audit, "Icon proposal" |
+| Toast and ConfirmSheet spec (can go first, ahead of the full system) | Not started | product-designer | S | W1 | audit A1-A8, P11 |
+| Prototypes: Pool summary, Make Pick, Standings + Player picks, Sign in, Create Pool | Not started | product-designer | L | Design system, icons, W5 for Standings | audit "Screens to mock up first", "Create Pool" |
+| Michael reviews and signs off prototypes | Not started | Michael | S | Prototypes | - |
+
+## Phase 2 - Quick wins (target 2027-03-31, released as an app update to the current pools)
+
+Goal: remove the worst "AI coded" signals early, and let the friends' pools test the new toast and sheet on real phones.
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| Stop logging access and refresh tokens on login (`console.log("Response:", response)` in `LoginScreen.js:37`) | Not started, can start now | frontend-engineer | S | - | own `fix/` branch |
+| Shared Toast component plus ConfirmSheet; replace all 24 `Alert.alert` and 7 `alert()` calls | Not started | frontend-engineer | M | Toast/ConfirmSheet spec approved | A1-A8, P11 |
+| Copy pass to the voice guide: toasts, error mapping, capitalisation, separators, naming, version number, help screen | Not started | frontend-engineer | M | voice.md | C4, C6-C15, C17, C19-C22, S3 |
+| Plain-text replacement for every ⚡ in app strings (full icon comes in Phase 3) | Not started | frontend-engineer | S | voice.md | S1 |
+| App release (iOS + Android internal) with the above, phone-tested | Not started | main session, Michael | S | Items above | `/release` |
+
+The token-logging fix and C14/C15 (wrong version number, lives shown in points pools) need no design work and could go out on their own branches at any time.
+
+## Phase 3 - Rebuild to the design system (target 2027-06-30)
+
+Goal: every screen built from shared components, core screens first. Each screen is its own branch and phone test.
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| Tokens + core components (Button, TextField, ListRow, ScreenHeader, SegmentedControl, ResultBadge, TeamLabel, StatBlock, EmptyState, skeletons) with accessibility labels built in; `Icon` wrapper and icon family swap | Not started | frontend-engineer | L | Phase 1 sign-off, new native build for `react-native-svg` | P1, T1, L5, K1, K4, S6, X1 |
+| Pool screen: header, fixed tab bar, Summary | Not started | frontend-engineer | M | Components | L2, P3, P4, K2, K3, T7 |
+| Make Pick (fixture list, confirm bar, double-week control) | Not started | frontend-engineer | L | Components | P5, T2, T6, L4, S1 |
+| Standings + Player picks + Team picks | Not started | frontend-engineer | M | Components, W5 | P9, S2, T5, L6, E5 |
+| Sign in, signup, forgot password; new login mark | Not started | frontend-engineer | M | Components, app mark | A1, S5, P8, T8, L3, C12 |
+| Create Pool (chooser, Join, 3 steps, share-invite success) | Not started | frontend-engineer | L | Components, curated competition list | CP1-CP13 |
+| Short display names for teams ("Man City", "Nott'm Forest") | Not started | backend (new field) or frontend (map) | M | - | T6, T7 |
+| Curate the competition list and fix wrong crests on prod | Not started | backend + Michael (which leagues) | M | W6 | CP3 |
+| My Pools, Info, Profile, Archived, Admin edit, Help | Not started | frontend-engineer | L | Core screens done | C16, L1, P2, P7, P10, S8, E1-E4 |
+| Push notification copy rewrite | Not started | backend | M | voice.md | C1-C3 (tests required; replays stay silent) |
+| New app icon (iOS + Android adaptive) | Not started | product-designer, frontend-engineer | M | App mark approved | S4 |
+| Accessibility pass: large text, contrast, touch targets | Not started | frontend-engineer | M | Screens rebuilt | X2-X5 |
+
+## Phase 4 - Launch prep (2027-05-01 to 2027-08-01)
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| Recruit 12+ Android testers (friends/family, tester-exchange communities; avoid paid services) | Not started, should start now | Michael | M | - | memory: Android release status |
+| Play closed test: 12+ testers for 14 days, start by 2027-06-01 | Not started | Michael, main session | M | Testers | - |
+| Play production application, store listing, Data safety form, content rating | Not started | Michael, main session | M | Closed test complete | - |
+| Domain + email provider (e.g. Resend) for forgot-password; branded reset email | Not started | backend, Michael (buy domain) | M | Domain | C18, backlog "Forgot password" |
+| Hosted Terms of Service page (and app links to it) | Not started | Michael + main session | S | Domain | C5 |
+| Store screenshots and listing copy for the new design (both stores) | Not started | product-designer, main session | M | Phase 3 done | - |
+| Final design audit pass on the release build | Not started | product-designer | M | Phase 3 done | new `audit-*.md` |
+| Launch build submitted to the App Store by 2027-07-16 | Not started | main session | S | All above | `/release` |
+
+---
+
+## Shipped
+
+| Date | What | Version |
+|---|---|---|
+| 2026-12-12 | Design audit (95 findings), icon proposal and Create Pool review | docs |
+| 2026-12 | product-designer and frontend-engineer agents; `development-simulator` EAS profile and Maestro for screenshots | tooling |
+| 2026-12 | DB stale-connection fix (random 500s on the smart-sync cron); flaky tampered-token auth test made deterministic | backend |
+| 2026-12 | Double week "play with both picks" endpoint (backend half of `fix/double-week-admin-and-confirm`) | backend |
+| 2026-11 | iOS 1.1.0 (build 6) on the App Store; Android 1.1.0 (versionCode 2) on Play internal testing only | 1.1.0 |
+| 2026-11 | Double weeks for points pools with per-player allowances set by the admin; standings as a league table; Teams merged into Standings; History tab behind a flag; opponent, score and points in player pick history | 1.1.0 |
+| 2026-11 | Admin edits and shared phones no longer send other players' notifications; `/version` endpoint | backend |
