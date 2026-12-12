@@ -15,6 +15,8 @@ Survivor / points pool app for European football. iOS app in `frontend/survivorp
 - `/release` - publish a new version to the App Store
 - `backend-change-reviewer` agent - run before merging backend changes
 - `project-manager` agent - status, risks and what to work on next
+- `product-designer` agent - UI/copy audits, design system and voice guide (`internal-docs/design/`), design reviews of UI branches
+- `frontend-engineer` agent - builds and restyles app screens to the design system
 
 ## Rules for this project
 
@@ -25,4 +27,5 @@ Survivor / points pool app for European football. iOS app in `frontend/survivorp
 - **New tables linked to users or pools** must be cleaned up in `delete_pool`, `leave_pool` and `delete_user_account`.
 - **Pool admin** is `pool.created_by`, checked from the JWT via `require_pool_admin` - never trust a flag sent by the client.
 - **Double weeks** are for points-only pools only, never lives pools.
+- **The app must look professional, not AI-generated** - it launches publicly for the 2027-28 season. No emoji or unicode symbols in UI, copy or push notifications (use Ionicons or words). No `Alert.alert` for outcomes - success/failure are toasts or inline messages, destructive confirmations use an in-app sheet. Use theme tokens, not one-off colours and sizes. UI changes get a `product-designer` review before merging.
 - The user keeps unrelated local edits in `frontend/survivorpool-mobile/eas.json` and `.gitignore` - leave them out of commits.
