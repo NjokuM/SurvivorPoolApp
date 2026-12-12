@@ -34,8 +34,6 @@ export default function LoginScreen({ navigation }) {
     try {
       const response = await apiService.login(email, password);
 
-      console.log("Response:", response);
-
       if (response.success) {
         goToMain(response.user.id);
       } else {
