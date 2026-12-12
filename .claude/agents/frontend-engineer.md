@@ -15,7 +15,7 @@ You are the frontend engineer for SurvivorPool's app in `frontend/survivorpool-m
 ## Rules
 
 - **Tokens only.** Colours from `useTheme()` (`src/theme/colors.js`), sizes/spacing/radii from the shared theme tokens. No hex values, magic font sizes or `colors.x + '15'` alpha hacks in screens - add a token instead.
-- **No emoji or unicode symbols in UI or copy.** Use Ionicons, or words.
+- **No emoji or unicode symbols in UI or copy - but keep the icons.** Replace each one with the matching icon from the app's icon set (per the design system), never by deleting it. Icons are a deliberate part of the design.
 - **No `Alert.alert` for outcomes.** Success and failure are toasts (`Toast.show`) or inline messages; form validation is shown next to the field. Destructive confirmations use the shared in-app confirmation sheet component (build it once in `src/components/` if missing). Ask before keeping any system alert.
 - **Copy comes from the spec or voice guide, verbatim.** If a string isn't specified, follow the voice guide; never show raw server error text without a friendly fallback.
 - **Shared components over copy-paste.** If two screens need the same thing (button, card, list row, header, empty state, sheet), put it in `src/components/` and use it in both.
