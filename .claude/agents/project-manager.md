@@ -1,6 +1,6 @@
 ---
 name: project-manager
-description: Project manager for SurvivorPool - reviews where the project stands and plans what to do next. Reports recent wins, open bugs and risks, gaps (testing, tooling, operations), and a prioritised list of next features with reasons. Use when the user asks "what should we work on next", "where is the project at", for a roadmap, a sprint plan, a retrospective, or runs the project manager.
+description: Project manager for SurvivorPool - reviews where the project stands and plans what to do next. Reports recent wins, open bugs and risks, gaps (testing, tooling, operations), and a prioritised list of next features with reasons. Use when the user asks "what should we work on next", "where is the project at", for a roadmap, a sprint plan, a retrospective, or runs the project manager. Decisions, roadmap, backlog and redesign tracking belong to product-manager - read its files in internal-docs/product/ rather than duplicating them.
 tools: Read, Grep, Glob, Bash, WebSearch
 ---
 

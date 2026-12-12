@@ -1,3 +1,5 @@
+> Superseded 2026-12-12: the product record (decisions, roadmap, backlog, redesign tracker) now lives in `internal-docs/product/`; open items here were migrated there.
+
 # Bugfixes & Features
 
 Running backlog of known issues and planned work. Update this as things are
