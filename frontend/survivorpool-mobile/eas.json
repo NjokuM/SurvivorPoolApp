@@ -14,6 +14,16 @@
         "APP_ENV": "local"
       }
     },
+    "development-simulator": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "APP_ENV": "prod"
+      }
+    },
     "int": {
       "distribution": "internal",
       "ios": {
