@@ -143,8 +143,13 @@ class TestDecodeToken:
 
     def test_decode_tampered_token_raises(self):
         token = create_access_token(user_id=1)
-        # Flip a character in the signature
-        tampered = token[:-1] + ("A" if token[-1] != "A" else "B")
+        # Flip a character in the middle of the signature - the last one
+        # partly encodes padding bits, so changing it can leave the
+        # signature bytes identical and the test passes by chance.
+        header, payload, signature = token.split(".")
+        i = len(signature) // 2
+        flipped = "A" if signature[i] != "A" else "B"
+        tampered = f"{header}.{payload}.{signature[:i]}{flipped}{signature[i + 1:]}"
         with pytest.raises(JWTError):
             decode_token(tampered)
 
