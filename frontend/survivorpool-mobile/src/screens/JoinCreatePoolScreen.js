@@ -180,12 +180,8 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
         creator_id: userId,
       });
       
-      // Debug: Log the full response to see what we're getting
-      console.log('Created pool response:', JSON.stringify(newPool, null, 2));
-      
       // Store both the session_code and pool info for navigation
       const sessionCode = newPool.session_code || newPool.sessionCode || newPool.code;
-      console.log('Session code extracted:', sessionCode);
       
       setCreatedCode(sessionCode);
       setCreatedPool(newPool); // Store pool for navigation
