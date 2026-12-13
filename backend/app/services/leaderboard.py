@@ -1,6 +1,6 @@
 # app/services/leaderboard.py
 
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -20,9 +20,14 @@ def pick_goal_difference(team_id: int, home_team_id: int, home_score: int, away_
     return away_score - home_score
 
 
-async def get_goal_differences(db: AsyncSession, pool_id: int) -> Dict[int, int]:
+def pick_goals_scored(team_id: int, home_team_id: int, home_score: int, away_score: int) -> int:
+    """Goals the picked team scored in a single pick."""
+    return home_score if team_id == home_team_id else away_score
+
+
+async def get_goal_totals(db: AsyncSession, pool_id: int) -> Dict[int, Tuple[int, int]]:
     """
-    Sum each member's goal difference across their scored picks.
+    Sum each member's (goal difference, goals scored) across their scored picks.
 
     Derived from the picks themselves rather than stored on PoolUserStats,
     so it can never drift from the pick history - including after an admin
@@ -38,10 +43,12 @@ async def get_goal_differences(db: AsyncSession, pool_id: int) -> Dict[int, int]
             Pick.away_score.is_not(None),
         )
     )
-    totals: Dict[int, int] = {}
+    totals: Dict[int, Tuple[int, int]] = {}
     for user_id, team_id, home_score, away_score, home_team_id in res.all():
-        totals[user_id] = totals.get(user_id, 0) + pick_goal_difference(
-            team_id, home_team_id, home_score, away_score
+        gd, gf = totals.get(user_id, (0, 0))
+        totals[user_id] = (
+            gd + pick_goal_difference(team_id, home_team_id, home_score, away_score),
+            gf + pick_goals_scored(team_id, home_team_id, home_score, away_score),
         )
     return totals
 
@@ -52,8 +59,9 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
         1. lives_left (desc)
         2. total_points (desc)
         3. goal_difference (desc) - tiebreaker for equal points
-        4. eliminated_gameweek (NULL first)
-        5. user_id (asc)
+        4. goals_scored (desc) - tiebreaker for equal goal difference
+        5. eliminated_gameweek (NULL first)
+        6. user_id (asc)
 
     Also returns rank numbers *with ties skipping ranks*.
     """
@@ -74,7 +82,7 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
     res = await db.execute(stmt)
     rows = res.all()  # List of (PoolUserStats, firstname, lastname)
 
-    goal_differences = await get_goal_differences(db, pool_id)
+    goal_totals = await get_goal_totals(db, pool_id)
 
     # CONVERT ROWS → PYTHON DICTIONARIES
     data = []
@@ -86,7 +94,8 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
             "lastname": lastName,
             "lives_left": stats.lives_left,
             "total_points": stats.total_points,
-            "goal_difference": goal_differences.get(stats.user_id, 0),
+            "goal_difference": goal_totals.get(stats.user_id, (0, 0))[0],
+            "goals_scored": goal_totals.get(stats.user_id, (0, 0))[1],
             "eliminated_gameweek": stats.eliminated_gameweek,
             "is_eliminated": (
                 stats.lives_left == 0 and stats.eliminated_gameweek is not None
@@ -99,6 +108,7 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
             -x["lives_left"],                    # highest lives first
             -x["total_points"],                  # then highest points
             -x["goal_difference"],               # then best goal difference
+            -x["goals_scored"],                  # then most goals scored
             x["eliminated_gameweek"]
             if x["eliminated_gameweek"] is not None
             else -9999,                          # alive players sort before eliminated
@@ -114,11 +124,12 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
 
         prev = data[i - 1]
 
-        # same lives, points & goal difference = same rank
+        # same lives, points, goal difference & goals scored = same rank
         if (
             row["lives_left"] == prev["lives_left"] and
             row["total_points"] == prev["total_points"] and
-            row["goal_difference"] == prev["goal_difference"]
+            row["goal_difference"] == prev["goal_difference"] and
+            row["goals_scored"] == prev["goals_scored"]
         ):
             row["rank"] = prev["rank"]
         else:

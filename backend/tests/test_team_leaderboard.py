@@ -14,7 +14,7 @@ from app.models.competiton_data import Competition, Team, Fixture
 from app.models.pool import Pool, PoolUserStats
 from app.models.pick import Pick, PickResultEnum
 from app.utils.auth import hash_password, create_access_token
-from app.services.leaderboard import get_leaderboard, pick_goal_difference
+from app.services.leaderboard import get_leaderboard, pick_goal_difference, pick_goals_scored
 from app.services.results import process_gameweek_results
 
 
@@ -81,6 +81,14 @@ class TestPickGoalDifference:
         assert pick_goal_difference(1, 1, 2, 2) == 0
 
 
+class TestPickGoalsScored:
+    def test_home_team_goals(self):
+        assert pick_goals_scored(1, 1, 4, 2) == 4
+
+    def test_away_team_goals(self):
+        assert pick_goals_scored(2, 1, 4, 2) == 2
+
+
 class TestLeaderboardGoalDifference:
     @pytest.mark.asyncio
     async def test_goal_difference_breaks_points_tie(self, db_session, setup):
@@ -116,6 +124,50 @@ class TestLeaderboardGoalDifference:
         assert all(r["goal_difference"] == 3 for r in board)
 
     @pytest.mark.asyncio
+    async def test_goals_scored_breaks_goal_difference_tie(self, db_session, setup):
+        """Equal points (3) and goal difference (+2): Bob's team won 4-2,
+        Alice's 2-0, so Bob is ahead on goals scored and ranks alone."""
+        s, comp = db_session, setup["comp"]
+        now = datetime.now(timezone.utc)
+        f4 = Fixture(external_id=104, competition_id=comp.id, home_team_id=setup["ars"].id, away_team_id=setup["tot"].id,
+                     gameweek=4, kickoff_time=now - timedelta(days=6), status="FT", home_goals=4, away_goals=2)
+        f5 = Fixture(external_id=105, competition_id=comp.id, home_team_id=setup["che"].id, away_team_id=setup["ars"].id,
+                     gameweek=5, kickoff_time=now - timedelta(days=5), status="FT", home_goals=2, away_goals=0)
+        s.add_all([f4, f5])
+        await s.flush()
+        s.add_all([
+            _pick(setup, setup["bob"], setup["ars"], f4),
+            _pick(setup, setup["alice"], setup["che"], f5),
+        ])
+        await s.commit()
+        await process_gameweek_results(s, comp.id, 4)
+        await process_gameweek_results(s, comp.id, 5)
+
+        board = await get_leaderboard(s, setup["pool"].id)
+        by_name = {r["username"]: r for r in board}
+        assert by_name["alice"]["total_points"] == by_name["bob"]["total_points"] == 3
+        assert by_name["alice"]["lives_left"] == by_name["bob"]["lives_left"]
+        assert by_name["alice"]["goal_difference"] == by_name["bob"]["goal_difference"] == 2
+        assert by_name["bob"]["goals_scored"] == 4
+        assert by_name["alice"]["goals_scored"] == 2
+        assert [r["username"] for r in board] == ["bob", "alice"]
+        assert (by_name["bob"]["rank"], by_name["alice"]["rank"]) == (1, 2)
+
+    @pytest.mark.asyncio
+    async def test_equal_goals_scored_shares_rank(self, db_session, setup):
+        """Everything equal - points, goal difference and goals scored - is a shared rank (=1)."""
+        db_session.add_all([
+            _pick(setup, setup["alice"], setup["ars"], setup["f1"]),
+            _pick(setup, setup["bob"], setup["ars"], setup["f1"]),
+        ])
+        await db_session.commit()
+        await process_gameweek_results(db_session, setup["comp"].id, 1)
+
+        board = await get_leaderboard(db_session, setup["pool"].id)
+        assert all(r["goals_scored"] == 3 for r in board)
+        assert [r["rank"] for r in board] == [1, 1]
+
+    @pytest.mark.asyncio
     async def test_losses_and_missed_picks(self, db_session, setup):
         """A loss counts negatively; a missed pick (NP) contributes nothing."""
         db_session.add(_pick(setup, setup["alice"], setup["che"], setup["f1"]))  # lost 0-3
@@ -136,6 +188,7 @@ class TestLeaderboardGoalDifference:
         res = await client.get(f"/pools/{setup['pool'].id}/leaderboard", headers=_headers(setup["alice"]))
         assert res.status_code == 200
         assert res.json()[0]["goal_difference"] == 3
+        assert res.json()[0]["goals_scored"] == 3
 
 
 # ==================== Team leaderboard ====================
