@@ -1,18 +1,20 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, RefreshControl, Image, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, RefreshControl, Image } from 'react-native';
 import { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import Toast from 'react-native-toast-message';
 import * as Clipboard from 'expo-clipboard';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 import { createStyles } from './styles/PoolDetailScreen.styles';
 import { formatGoalDifference } from '../utils/format';
 import { FEATURES } from '../config/features';
+import { toast } from '../components/feedback/toast';
+import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 
 export default function PoolDetailScreen({ route, navigation }) {
   const { poolId, userId, poolName } = route.params;
   const { colors } = useTheme();
   const styles = createStyles(colors);
+  const confirm = useConfirmSheet();
   
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -85,77 +87,45 @@ export default function PoolDetailScreen({ route, navigation }) {
 
   const isPoolCreator = pool?.created_by === userId;
 
+  // Pool name as the user typed it; the route param covers the first load.
+  const displayName = pool?.name || poolName;
+
   const handleLeavePool = () => {
-    Alert.alert(
-      'Leave Pool',
-      'Are you sure you want to leave this pool? Your picks and stats will be deleted.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await apiService.leavePool(poolId, userId);
-              Toast.show({
-                type: 'success',
-                text1: 'Left Pool',
-                text2: 'You have successfully left the pool',
-              });
-              navigation.goBack();
-            } catch (error) {
-              Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'Failed to leave pool',
-              });
-            }
-          },
-        },
-      ]
-    );
+    confirm({
+      title: `Leave ${displayName}?`,
+      body: "Your picks and points in this pool will be deleted. You can rejoin with the invite code, but you'll start from zero.",
+      confirmLabel: 'Leave pool',
+      errorTitle: "Couldn't leave the pool.",
+      onConfirm: () => apiService.leavePool(poolId, userId),
+      onDone: () => {
+        navigation.goBack();
+        toast.success(`You left ${displayName}`);
+      },
+    });
   };
 
   const handleDeletePool = () => {
-    Alert.alert(
-      'Delete Pool',
-      'Are you sure you want to delete this pool? This action cannot be undone and will remove all members, picks, and stats.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await apiService.deletePool(poolId, userId);
-              Toast.show({
-                type: 'success',
-                text1: 'Pool Deleted',
-                text2: 'The pool has been permanently deleted',
-              });
-              navigation.goBack();
-            } catch (error) {
-              Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'Failed to delete pool',
-              });
-            }
-          },
-        },
-      ]
-    );
+    const players = leaderboard.length;
+    confirm({
+      title: `Delete ${displayName}?`,
+      body: players > 1
+        ? `This removes the pool for all ${players} players, with every pick and result. It can't be undone.`
+        : "This removes the pool, with every pick and result. It can't be undone.",
+      confirmLabel: 'Delete pool',
+      errorTitle: "Couldn't delete the pool.",
+      permanent: true,
+      onConfirm: () => apiService.deletePool(poolId, userId),
+      onDone: () => {
+        navigation.goBack();
+        toast.success(`${displayName} deleted`);
+      },
+    });
   };
 
   const handleMakePick = async () => {
-    if (!selectedTeam) {
-      Toast.show({
-        type: 'error',
-        text1: 'No Team Selected',
-        text2: 'Please select a team to pick',
-      });
-      return;
-    }
+    // The confirm button only renders once a team is selected.
+    if (!selectedTeam) return;
+    const teamFullName = (teamId) => teams.find(t => t.id === teamId)?.name || teamShortName(teamId);
 
     try {
       // Find fixture for the selected team in the selected gameweek
@@ -165,17 +135,14 @@ export default function PoolDetailScreen({ route, navigation }) {
       );
       
       if (!fixture) {
-        Toast.show({
-          type: 'error',
-          text1: 'No Fixture',
-          text2: `No match found for this team in GW${pickGameweek}`,
-        });
+        toast.error("Couldn't save your pick", { detail: `That team doesn't play in Gameweek ${pickGameweek}.` });
         return;
       }
       
       // Edit an existing pick, or add one (a second pick in a double week)
       const existingPick = getEditTarget(pickGameweek);
-      const isSecondPick = !existingPick && weekPicksFor(pickGameweek).length > 0;
+      const firstPick = weekPicksFor(pickGameweek)[0];
+      const isSecondPick = !existingPick && !!firstPick;
 
       if (existingPick) {
         // Update existing pick
@@ -184,11 +151,7 @@ export default function PoolDetailScreen({ route, navigation }) {
           fixture_id: fixture.id,
         });
         
-        Toast.show({
-          type: 'success',
-          text1: 'Pick Updated!',
-          text2: `Your pick for Gameweek ${pickGameweek} has been changed`,
-        });
+        toast.success('Pick changed', { detail: `${teamFullName(selectedTeam)} for Gameweek ${pickGameweek}.` });
       } else {
         // Create new pick
         await apiService.createPick({
@@ -198,23 +161,19 @@ export default function PoolDetailScreen({ route, navigation }) {
           fixture_id: fixture.id,
         });
         
-        Toast.show({
-          type: 'success',
-          text1: isSecondPick ? 'Second Pick Submitted!' : 'Pick Submitted!',
-          text2: isSecondPick
-            ? `Your double week for Gameweek ${pickGameweek} is set`
-            : `Your pick for Gameweek ${pickGameweek} is locked in`,
-        });
+        if (isSecondPick) {
+          toast.success('Double week saved', {
+            detail: `${teamFullName(firstPick.team_id)} and ${teamFullName(selectedTeam)} for Gameweek ${pickGameweek}.`,
+          });
+        } else {
+          toast.success('Pick saved', { detail: `${teamFullName(selectedTeam)} for Gameweek ${pickGameweek}.` });
+        }
       }
       
       setSelectedTeam(null);
       loadData();
     } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Pick Failed',
-        text2: error.message || 'Failed to submit pick',
-      });
+      toast.error("Couldn't save your pick", { error });
     }
   };
 
@@ -249,54 +208,77 @@ export default function PoolDetailScreen({ route, navigation }) {
     return team?.short_name || team?.name || 'TBD';
   };
 
-  const handleActivateDoubleWeek = () => {
-    Alert.alert(
-      '⚡ Play a Double Week?',
-      `Pick a second team in Gameweek ${pickGameweek}, from a different match. Both results count towards your points.\n\nYou have ${doubleWeeks.remaining} left. You can turn it off again until your second pick kicks off.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Play Double Week',
-          onPress: async () => {
-            try {
-              setDoubleWeeks(await apiService.activateDoubleWeek(poolId, pickGameweek));
-              setEditPickId(null);
-              setSelectedTeam(null);
-              Toast.show({ type: 'success', text1: 'Double Week on', text2: `Pick a second team for Gameweek ${pickGameweek}` });
-            } catch (error) {
-              Toast.show({ type: 'error', text1: 'Could not start double week', text2: error.message });
-            }
-          },
-        },
-      ]
-    );
+  // A double week is reversible, so no confirmation: it turns on or off
+  // straight away and the toast offers Undo (toast spec 5.6).
+  const turnOnDoubleWeek = async (gw) => {
+    setDoubleWeeks(await apiService.activateDoubleWeek(poolId, gw));
+    setEditPickId(null);
+    setSelectedTeam(null);
   };
 
-  const handleDeactivateDoubleWeek = () => {
-    const hasSecondPick = weekPicksFor(pickGameweek).length > 1;
-    Alert.alert(
-      'Turn off Double Week?',
-      hasSecondPick
-        ? `Your second pick for Gameweek ${pickGameweek} will be removed and you'll get the double week back.`
-        : "You'll get the double week back.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Turn Off',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setDoubleWeeks(await apiService.deactivateDoubleWeek(poolId, pickGameweek));
-              setEditPickId(null);
-              setSelectedTeam(null);
-              loadData();
-            } catch (error) {
-              Toast.show({ type: 'error', text1: 'Could not turn off double week', text2: error.message });
-            }
-          },
+  const turnOffDoubleWeek = async (gw) => {
+    setDoubleWeeks(await apiService.deactivateDoubleWeek(poolId, gw));
+    setEditPickId(null);
+    setSelectedTeam(null);
+    loadData();
+  };
+
+  const handleActivateDoubleWeek = async () => {
+    const gw = pickGameweek;
+    try {
+      await turnOnDoubleWeek(gw);
+      toast.undo(
+        'Double week on',
+        async () => {
+          try {
+            await turnOffDoubleWeek(gw);
+          } catch (error) {
+            toast.error("Couldn't turn off the double week", { error });
+          }
         },
-      ]
-    );
+        { detail: `Pick a second team for Gameweek ${gw}.` }
+      );
+    } catch (error) {
+      toast.error("Couldn't turn on the double week", { error });
+    }
+  };
+
+  const handleDeactivateDoubleWeek = async () => {
+    const gw = pickGameweek;
+    const weekPicks = weekPicksFor(gw);
+    // The backend removes the most recent pick that hasn't kicked off.
+    const removed = weekPicks.length > 1
+      ? [...weekPicks].reverse().find(p => !fixtureStarted(p.fixture_id))
+      : null;
+    try {
+      await turnOffDoubleWeek(gw);
+      if (!removed) {
+        toast.success('Double week off');
+        return;
+      }
+      toast.undo(
+        'Double week off',
+        async () => {
+          try {
+            // Bring back the double week and the removed pick together.
+            await turnOnDoubleWeek(gw);
+            await apiService.createPick({
+              pool_id: poolId,
+              user_id: userId,
+              team_id: removed.team_id,
+              fixture_id: removed.fixture_id,
+            });
+            loadData();
+          } catch (error) {
+            loadData();
+            toast.error("Couldn't turn on the double week", { error });
+          }
+        },
+        { detail: `Your second pick for Gameweek ${gw} is removed.` }
+      );
+    } catch (error) {
+      toast.error("Couldn't turn off the double week", { error });
+    }
   };
 
   const renderHistoryPicks = (picks, teamStyle, align = 'flex-end') => {
@@ -329,14 +311,16 @@ export default function PoolDetailScreen({ route, navigation }) {
   const handleSaveDoubleWeekAllowance = async () => {
     try {
       await apiService.setDoubleWeekAllowance(poolId, adminDoubleWeeks);
-      Toast.show({
-        type: 'success',
-        text1: 'Double weeks updated',
-        text2: adminDoubleWeeks > 0 ? `${adminDoubleWeeks} per player (custom numbers kept)` : 'Double weeks switched off (custom numbers kept)',
-      });
+      if (adminDoubleWeeks > 0) {
+        toast.success('Double weeks saved', {
+          detail: `Each player gets ${adminDoubleWeeks}. Players with their own number keep it.`,
+        });
+      } else {
+        toast.success('Double weeks off', { detail: 'Players with their own number keep it.' });
+      }
       loadData();
     } catch (error) {
-      Toast.show({ type: 'error', text1: 'Could not update double weeks', text2: error.message });
+      toast.error("Couldn't save double weeks", { error });
     }
   };
 
@@ -1262,14 +1246,12 @@ export default function PoolDetailScreen({ route, navigation }) {
                 <Text style={styles.sessionCode}>{pool?.session_code || '------'}</Text>
                 <TouchableOpacity 
                   style={styles.copyButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Copy invite code"
                   onPress={async () => {
                     if (pool?.session_code) {
                       await Clipboard.setStringAsync(pool.session_code);
-                      Toast.show({
-                        type: 'success',
-                        text1: 'Copied!',
-                        text2: 'Session code copied to clipboard',
-                      });
+                      toast.success('Code copied');
                     }
                   }}
                 >
