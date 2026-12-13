@@ -8,8 +8,8 @@ _Last updated: 2026-12-13_
 
 | Status | Must | Should | Nice | Total |
 |---|---|---|---|---|
-| Not started | 44 | 44 | 4 | 92 |
-| In progress | 1 | 0 | 0 | 1 |
+| Not started | 43 | 44 | 4 | 91 |
+| In progress | 2 | 0 | 0 | 2 |
 | Done | 0 | 0 | 0 | 0 |
 | Dropped | 2 | 0 | 0 | 2 |
 | **All** | **47** | **44** | **4** | **95** |
@@ -17,7 +17,7 @@ _Last updated: 2026-12-13_
 
 Dropped 2026-12-12 by Michael: T6 (truncated team names stay) and T7 (three-letter codes stay). See `decisions.md`.
 
-One finding is in progress: S1, in part. The double-week fix (`fix/double-week-admin-and-confirm`) was parked unmerged on 2026-12-12 (`decisions.md`), so A6 is back to Not started and its emoji fixes (`e9a192d`, `969c3bc`) did not land on `main`. As of `main` at `e491d10` (2026-12-12), five ⚡ remain in app strings:
+Two findings are in progress: S4 (new app icon on `feat/app-icon-ball-in-pool`, see the table) and S1, in part. The double-week fix (`fix/double-week-admin-and-confirm`) was parked unmerged on 2026-12-12 (`decisions.md`), so A6 is back to Not started and its emoji fixes (`e9a192d`, `969c3bc`) did not land on `main`. As of `main` at `e491d10` (2026-12-12), five ⚡ remain in app strings:
 
 - `PoolDetailScreen.js:254` alert title `'⚡ Play a Double Week?'`
 - `PoolDetailScreen.js:844` button `` `⚡ Confirm Second Pick: ${teamName}` ``
@@ -62,8 +62,8 @@ Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4
 |---|---|---|---|---|---|
 | S1 | ⚡ emoji in UI text | M | In progress | 2 (plain-text replacement), 3 (DoubleWeekTag icon) | Fixes on parked `fix/double-week-admin-and-confirm` (`e9a192d`, `969c3bc`) did not land on `main`; all 5 ⚡ listed above remain |
 | S2 | ✓/✗ glyphs mixed with letters for results | M | Not started | 3 | Result colours decided 2026-12-12; ResultBadge specified in `design-system.md` |
-| S4 | App icon looks AI-generated | M | Not started | 3 | Direction reopened 2026-12-13: Michael found the flat crest-tick "too plain"; W8 open |
-| S5 | Login logo is clip art | M | Not started | 3 | App mark being designed (Phase 1 icon spec) |
+| S4 | App icon looks AI-generated | M | In progress | 3 | W8 decided 2026-12-13: ball in a pool of crimson (supersedes the flat crest-tick). Built on `feat/app-icon-ball-in-pool` (`8d20874`), waiting on Michael's phone test; reaches users with the next store release. Still AI-generated, but meets the brief's rules (no text, one subject, full bleed, reads small); trade-off accepted knowingly |
+| S5 | Login logo is clip art | M | Not started | 3 | Waiting on Michael (W9): new app icon artwork (recommended) or crest-tick in a brand tile |
 | S3 | Typed bullet characters | S | Not started | 2 | - |
 | S6 | No icon rules | S | Not started | 3 | Phosphor chosen; rules being written on `docs/design-system` |
 | S8 | Every icon in the same pastel circle | S | Not started | 3 | - |

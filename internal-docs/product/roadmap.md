@@ -36,13 +36,15 @@ Progress 2026-12-12: design system, voice guide and Toast/ConfirmSheet spec writ
 | Capture missing screens: dark mode, signup form, push notifications, reset email | Not started | main session (simulator + Maestro) | S | - | audit header "Code only" |
 | Design system: colour tokens for both themes, type scale, spacing, radius, elevation, component specs with all states | Written 2026-12-12; Waiting on Michael (review of the visual page) | product-designer | L | W1 (done); dark mode screenshots for K7 still missing | `internal-docs/design/design-system.md` on `docs/design-system` |
 | Voice guide `voice.md`: word list, sentence case, punctuation, templates for toasts, errors, empty states, push, email | Written 2026-12-12; password copy confirmed by W7 (decided 2026-12-13) | product-designer | M | W3 (done), W7 (done) | `internal-docs/design/voice.md` on `docs/design-system` |
-| Icon spec: Phosphor rules and inventory, the 3 custom icons (double week, survivor shield-heart, pick crest-tick), plus the app mark | Rules and inventory written in `design-system.md` 2026-12-12; Waiting on Michael (review of the visual page). App mark reopened: Michael found the flat crest-tick "too plain and simple" (W8) | product-designer | M | W1, W2, W3 (all done) | `internal-docs/design/design-system.md` on `docs/design-system` |
+| Icon spec: Phosphor rules and inventory, the 3 custom icons (double week, survivor shield-heart, pick crest-tick), plus the app mark | Rules and inventory written in `design-system.md` 2026-12-12; Waiting on Michael (review of the visual page). App icon decided 2026-12-13 (W8: ball in a pool of crimson), superseding the flat crest-tick app icon; the crest-tick stays for the Pick tab and empty states | product-designer | M | W1, W2, W3 (all done) | `internal-docs/design/design-system.md` on `docs/design-system` |
 | Toast and ConfirmSheet spec (can go first, ahead of the full system) | Written 2026-12-12; Waiting on Michael (approval unlocks the Phase 2 build) | product-designer | S | W1 (done) | `internal-docs/design/specs/toast-and-confirm-sheet.md` on `docs/design-system`; audit A1-A8, P11 |
 | Michael reviews the visual design system page (colours, result badges, blue double week, type, icons) | Waiting on Michael | Michael | S | Page published 2026-12-12 | https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
 | Tie display in standings (W5) | Shipped 2026-12-13: points, goal difference, goals scored, then "=1" | Michael | S | - | `decisions.md` 2026-12-13 |
 | One password rule (W7) | Shipped 2026-12-13: at least 8 characters everywhere, no other rules | Michael | S | - | `decisions.md` 2026-12-13 |
-| App icon direction (W8): flat crest-tick vs a livelier, more 3D mark | Waiting on Michael; main session exploring livelier directions | Michael, main session, product-designer | S | - | `decisions.md` W8, audit S4 |
-| Prototypes: Pool summary, Make Pick, Standings + Player picks, Sign in, Create Pool | Not started | product-designer | L | Michael's review of the design system page (W5 and W7 decided 2026-12-13, so Standings and Sign in can be final; Sign in's login mark follows W8) | audit "Screens to mock up first", "Create Pool" |
+| App icon direction (W8) | Shipped 2026-12-13: ball in a pool of crimson, floodlit 3D (F2 restyled), first render | Michael | S | - | `decisions.md` 2026-12-13, `internal-docs/design/app-icon-brief.md` |
+| Update `design-system.md` section 4.6 and the design system page to the new app icon (they still describe the flat crest-tick); fold in the login mark once W9 is decided. Done: 4.6 and the page show the new icon and its rules, crest-tick kept as the Pick/empty-state icon | Not started, can start now (login mark part waits on W9) | product-designer | S | W8 (done), W9 | `internal-docs/design/design-system.md` 4.6, https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
+| Login mark for Sign in (W9): new icon artwork or crest-tick tile | Waiting on Michael; recommend the new icon artwork | Michael | S | W8 (done) | `decisions.md` W9, audit S5 |
+| Prototypes: Pool summary, Make Pick, Standings + Player picks, Sign in, Create Pool | Not started | product-designer | L | Michael's review of the design system page (W5 and W7 decided 2026-12-13, so Standings and Sign in can be final; Sign in's login mark follows W9) | audit "Screens to mock up first", "Create Pool" |
 | Michael reviews and signs off prototypes | Not started | Michael | S | Prototypes | - |
 
 ## Phase 2 - Quick wins (target 2027-03-31, released as an app update to the current pools)
@@ -80,12 +82,12 @@ Goal: every screen built from shared components, core screens first. Each screen
 | Pool screen: header, fixed tab bar, Summary | Not started | frontend-engineer | M | Components | L2, P3, P4, K2, K3 |
 | Make Pick (fixture list, confirm bar, double-week control) | Not started | frontend-engineer | L | Components | P5, T2, L4, S1 |
 | Standings + Player picks + Team picks; players table shows the backend rank with "=1" for shared positions | Not started | frontend-engineer | M | Components, W5 (done), backend tiebreak | P9, S2, T5, L6, E5 |
-| Sign in, signup, forgot password; new login mark | Not started | frontend-engineer | M | Components, app mark (W8) | A1, S5, P8, T8, L3, C12 |
+| Sign in, signup, forgot password; new login mark | Not started | frontend-engineer | M | Components, login mark (W9) | A1, S5, P8, T8, L3, C12 |
 | Create Pool (chooser, Join, 3 steps, share-invite success) | Not started | frontend-engineer | L | Components, curated competition list | CP1-CP13 |
 | Curate the competition list and fix wrong crests on prod | Not started | backend + Michael (which leagues) | M | W6 | CP3 |
 | My Pools, Info, Profile, Archived, Admin edit, Help | Not started | frontend-engineer | L | Core screens done | C16, L1, P2, P7, P10, S8, E1-E4 |
 | Push notification copy rewrite | Not started | backend | M | voice.md | C1-C3 (tests required; replays stay silent) |
-| New app icon (iOS + Android adaptive) | Not started | product-designer, frontend-engineer | M | W8 direction, then app mark approved | S4 |
+| New app icon (iOS + Android adaptive, navy #010c22 splash, favicon, sources in `assets/brand/`) | In progress, moved forward from Phase 3: built 2026-12-13, phone build running; merges after Michael approves it on his home screen, reaches users with the next store release | main session, Michael (phone test) | S | W8 (done) | `feat/app-icon-ball-in-pool` (`8d20874`); S4 |
 | Accessibility pass: large text, contrast, touch targets | Not started | frontend-engineer | M | Screens rebuilt | X2-X5 |
 
 ## Phase 4 - Launch prep (2027-05-01 to 2027-08-01)
