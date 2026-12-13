@@ -2,18 +2,32 @@
 
 One row per finding in `internal-docs/design/audit-2026-12-12.md`, by ID. Severity: M must fix before launch, S should fix, N nice to have. Phase is when the fix is built (see `roadmap.md`); Phase 1 designs everything first. When a new audit appears, carry statuses over by ID.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Totals
 
 | Status | Must | Should | Nice | Total |
 |---|---|---|---|---|
-| Not started | 47 | 43 | 4 | 94 |
-| In progress | 0 | 1 | 0 | 1 |
+| Not started | 44 | 44 | 4 | 92 |
+| In progress | 1 | 0 | 0 | 1 |
 | Done | 0 | 0 | 0 | 0 |
+| Dropped | 2 | 0 | 0 | 2 |
 | **All** | **47** | **44** | **4** | **95** |
+| **Still to fix (all minus dropped)** | **45** | **44** | **4** | **93** |
 
-The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (waiting for Michael's phone test). That branch also adds new ⚡ emoji and "!" toasts, which goes against S1 and C7. Remove them before it merges.
+Dropped 2026-12-12 by Michael: T6 (truncated team names stay) and T7 (three-letter codes stay). See `decisions.md`.
+
+One finding is in progress: S1, in part. The double-week fix (`fix/double-week-admin-and-confirm`) was parked unmerged on 2026-12-12 (`decisions.md`), so A6 is back to Not started and its emoji fixes (`e9a192d`, `969c3bc`) did not land on `main`. As of `main` at `e491d10` (2026-12-12), five ⚡ remain in app strings:
+
+- `PoolDetailScreen.js:254` alert title `'⚡ Play a Double Week?'`
+- `PoolDetailScreen.js:844` button `` `⚡ Confirm Second Pick: ${teamName}` ``
+- `AdminEditPicksScreen.js:139` `⚡ Double Weeks`
+- `AdminEditPicksScreen.js:200` `'⚡ Double week - saving replaces both picks'`
+- `TeamPicksScreen.js:183` `{pick.is_double ? '⚡ ' : ''}` before the score
+
+Result colours decided 2026-12-12 (win green, draw amber, loss red, waiting grey; double week moved to blue by the designer): affects S2, X2, E5. Design system, voice guide and Toast/ConfirmSheet spec written 2026-12-12 and waiting on Michael's review; no finding is marked fixed until it is built.
+
+Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4, S5, S6, K1. Their designs are now being written on `docs/design-system` (Phase 1); the findings stay Not started until the fix is built.
 
 ## Copy (22)
 
@@ -24,7 +38,7 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 | C3 | Reminder pushes inconsistent, vague times | M | Not started | 3 (backend) | - |
 | C4 | Help & FAQ wrong for points pools | M | Not started | 2 | - |
 | C5 | Terms of Service is a placeholder | M | Not started | 4 (hosted page) | - |
-| C6 | Raw server and network errors shown to users | M | Not started | 2 | - |
+| C6 | Raw server and network errors shown to users | M | Not started | 2 | Mapping in `voice.md` 6.2; needs the `apiService` error change (backlog) |
 | C7 | Toasts use Title Case, "!", "Error", "Please" | M | Not started | 2 | - |
 | C9 | One thing has several names (session code, standings...) | M | Not started | 2 | - |
 | C10 | Mixed capitalisation | M | Not started | 2 | - |
@@ -46,12 +60,12 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 
 | ID | Finding | Sev | Status | Phase | Fix |
 |---|---|---|---|---|---|
-| S1 | ⚡ emoji in UI text | M | Not started | 2 (text), 3 (DoubleWeekTag icon) | - |
-| S2 | ✓/✗ glyphs mixed with letters for results | M | Not started | 3 | - |
-| S4 | App icon looks AI-generated | M | Not started | 3 | Blocked on W1, W3 |
-| S5 | Login logo is clip art | M | Not started | 3 | Blocked on W1, W3 |
+| S1 | ⚡ emoji in UI text | M | In progress | 2 (plain-text replacement), 3 (DoubleWeekTag icon) | Fixes on parked `fix/double-week-admin-and-confirm` (`e9a192d`, `969c3bc`) did not land on `main`; all 5 ⚡ listed above remain |
+| S2 | ✓/✗ glyphs mixed with letters for results | M | Not started | 3 | Result colours decided 2026-12-12; ResultBadge specified in `design-system.md` |
+| S4 | App icon looks AI-generated | M | Not started | 3 | App mark being designed (Phase 1 icon spec) |
+| S5 | Login logo is clip art | M | Not started | 3 | App mark being designed (Phase 1 icon spec) |
 | S3 | Typed bullet characters | S | Not started | 2 | - |
-| S6 | No icon rules | S | Not started | 3 | Blocked on W2 |
+| S6 | No icon rules | S | Not started | 3 | Phosphor chosen; rules being written on `docs/design-system` |
 | S8 | Every icon in the same pastel circle | S | Not started | 3 | - |
 | S7 | Emoji in logs and comments | N | Not started | When files are touched | - |
 
@@ -65,7 +79,7 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 | A4 | Server errors in alerts titled "Error" | M | Not started | 2 | - |
 | A5 | Destructive confirmations use system alert; delete account asks twice | M | Not started | 2 | - |
 | A8 | Help & FAQ and Terms are alerts | M | Not started | 2 | - |
-| A6 | Double-week on/off asks for confirmation | S | In progress | 0 | `fix/double-week-admin-and-confirm` (alert removed; waiting on phone test, W4) |
+| A6 | Double-week on/off asks for confirmation | S | Not started | 1 (design), 3 (build) | To be designed in the Make Pick prototype. First attempt on `fix/double-week-admin-and-confirm` parked unmerged 2026-12-12 |
 | A7 | Contact Support is a three-option alert | S | Not started | 2 | - |
 
 ## Type (8)
@@ -74,8 +88,8 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 |---|---|---|---|---|---|
 | T1 | No type scale | M | Not started | 3 | - |
 | T2 | 6-point text on Make Pick ribbons | M | Not started | 3 | - |
-| T6 | Truncated team names make clubs ambiguous | M | Not started | 3 | Needs a short-name field or map |
-| T7 | Three-letter codes as main label in Summary | M | Not started | 3 | - |
+| T6 | Truncated team names make clubs ambiguous | M | Dropped (Michael 2026-12-12) | - | "keep that Manchester one the same" |
+| T7 | Three-letter codes as main label in Summary | M | Dropped (Michael 2026-12-12) | - | Short codes stay, for consistency |
 | T8 | Placeholder text letter-spaced and cut off | M | Not started | 3 | - |
 | T3 | Wide letter spacing | S | Not started | 3 | - |
 | T4 | Big-number-over-tiny-caps tile everywhere | S | Not started | 3 | - |
@@ -97,13 +111,13 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 
 | ID | Finding | Sev | Status | Phase | Fix |
 |---|---|---|---|---|---|
-| K1 | Light and dark themes look like two brands | M | Not started | 3 | Blocked on W1 |
+| K1 | Light and dark themes look like two brands | M | Not started | 3 | Brand B: purple in both themes; tokens being written on `docs/design-system` |
 | K4 | Alpha suffixes glued onto colour strings | M | Not started | 3 | - |
 | K2 | Too many accent hues | S | Not started | 3 | - |
 | K3 | Points badge uses lives colours | S | Not started | 3 | - |
 | K5 | Hard-coded colours | S | Not started | 3 | - |
 | K6 | Disabled states look like faded colours | S | Not started | 3 | - |
-| K7 | Dark mode gaps (not yet seen on screen) | S | Not started | 3 | Needs dark mode screenshots |
+| K7 | Dark mode gaps (not yet seen on screen) | S | Not started | 3 | Needs dark mode screenshots; `userInterfaceStyle` must become "automatic" (backlog) |
 
 ## Components and hierarchy (11)
 
@@ -112,13 +126,13 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 | P1 | No shared components | M | Not started | 3 | - |
 | P2 | Everything is a card | M | Not started | 3 | - |
 | P3 | Five header styles | M | Not started | 3 | - |
-| P11 | Toasts use the library default | M | Not started | 2 | - |
+| P11 | Toasts use the library default | M | Not started | 2 | Spec written (`specs/toast-and-confirm-sheet.md`), waiting on Michael |
 | P4 | Pool Summary has no main message | S | Not started | 3 | - |
 | P5 | Make Pick grid busy, shows started teams | S | Not started | 3 | - |
 | P6 | Three different segmented controls | S | Not started | 3 | - |
 | P7 | Log out styled as destructive | S | Not started | 3 | - |
 | P8 | Auth screen mixes concerns (theme toggle) | S | Not started | 3 | - |
-| P9 | Ties look like a clear ranking | S | Not started | 3 | Blocked on W5 |
+| P9 | Ties look like a clear ranking | S | Not started | 3 | Blocked on W5 (designer proposes "=1") |
 | P10 | Archived pool card repeats itself | N | Not started | 3 | - |
 
 ## States (6)
@@ -129,7 +143,7 @@ The only finding in progress is A6, on `fix/double-week-admin-and-confirm` (wait
 | E2 | My Pools turns failures into "No Pools Yet" | M | Not started | 3 | - |
 | E3 | Spinners instead of skeletons | S | Not started | 3 | - |
 | E4 | Empty states missing inside pools | S | Not started | 3 | - |
-| E5 | Pending results show as dashes | S | Not started | 3 | - |
+| E5 | Pending results show as dashes | S | Not started | 3 | Waiting state is grey (decided 2026-12-12) |
 | E6 | No pressed state | S | Not started | 3 | - |
 
 ## Accessibility (5)
