@@ -257,3 +257,23 @@ Other frames to draw:
 - **Picks rows align across rows.** The trailing pick is a fixed 4-column grid, the same in every row: kick-off or status text 70pt right-aligned, crest 20, code 34 (tabular), badge 20, with 6pt gaps. A double week stacks two of these grids, with the bolt in the first row's text column. Crests are 20 here, not 16.
 - **Leading icons sit in a fixed 28pt slot** in every list row, so titles start at the same x whatever the glyph's shape.
 - **Every list row has 12pt top and bottom padding** on top of its minimum height, so two-line rows never touch the divider.
+
+### Change 2 (Michael, 2026-12-13): picks rows go back to one chip
+
+Michael: "I think it's better to have a background color over the name of the team and there's no need for the crest. Because once you add those three things, it just looks too long and colors are everywhere and it's unorganized. So let's keep the older format... more in tune to the design."
+
+This **replaces** the trailing pick described in 2.3.C, and the "Picks rows align across rows" grid above:
+- **Trailing:** one `TeamResultChip`. The 3-letter code in `subhead` semibold tabular, min width 52, height 28, padding 0 10, radius 8, right-aligned. No kick-off time, no crest, no separate ResultBadge.
+- **Chip colours by result:**
+
+  | Result | Background | Text |
+  |---|---|---|
+  | Win | `winSubtle` | `winText` |
+  | Draw | `drawSubtle` | `drawText` |
+  | Loss or missed | `lossSubtle` | `lossText` |
+  | Waiting, not played or live | `waitingSubtle` | `waitingText` |
+
+- **Double week:** `DoubleBoltIcon` fill 16 `double`, then two chips, gap 6.
+- **Unchanged:** No pick yet, and the survivor Out pill.
+- **Accessibility:** each chip's label is the full team name plus the result ("Newcastle, won" / "Newcastle, not played yet"), so screen readers don't rely on colour.
+- **Hero:** keeps its crest and result badge, since it's one item rather than a list.

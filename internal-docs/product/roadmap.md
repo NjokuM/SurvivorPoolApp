@@ -4,103 +4,93 @@ Goal: strangers can find, install and run a pool on iOS and Android for the star
 
 _Last updated: 2026-12-13_
 
+**Standing rule (2026-12-13): commit to branches, merge nothing to `main`.** Michael: "you can commit work, but do not merge anything to main. This project could be complete bust, and we are just trying to see if a redesign is the solution." Merging to `main` deploys int and prod, so nothing reaches prod, the friends' pools or the stores until Michael decides the redesign is worth shipping (go / no-go, `decisions.md` W10). `main` is at `187e069`. All redesign work lives on `feat/redesign-foundation` (which now includes `fix/password-rule-app` and `feat/app-icon-ball-in-pool`) or on branches off it, and is tested through phone builds only.
+
+**What this means for August 2027**
+- The launch now hangs on one decision: go / no-go on the redesign. Working back from the store dates below, the latest go is **2027-04-30**. Target **2027-04-15**, once the core screens are rebuilt on the branch and tested on his phone.
+- The quick wins (toasts, sheets, copy, password fix, new icon) no longer reach the friends' pools this season, so there is no real-pool feedback before launch; only Michael's phone tests.
+- Going live becomes one large merge of months of work rather than many small ones. It needs a full backend-change review and an old-app compatibility check, and is planned as its own item in Phase 4.
+- If the answer is no-go, the branches stay unmerged and the August launch would be on today's design (or not at all). That is a new decision at that point.
+
 **Key dates**
 - Premier League 2027-28 starts mid-August 2027 (exact fixture date not published yet; check when the fixture list comes out in June 2027).
 - Pre-season interest starts early August, so the stores should show the new app by **2027-08-01**.
 - App Store review usually takes 1-3 days, but a rejection costs a week or more. Leave 3 weeks.
 - The Play Store needs a closed test with 12+ testers for 14 days in a row, then a production application that Google can take about a week to approve. Leave 6 weeks, and start finding testers now.
 
-Status: Not started / In progress / Waiting on Michael / Blocked / Shipped. Size: S hours, M a day or two, L more. Finding IDs refer to `internal-docs/design/audit-2026-12-12.md`; per-finding status is in `redesign-tracker.md`.
+Status: Not started / In progress / Waiting on Michael / Blocked / Shipped (on `main` and live), plus "Done on branch" (built and committed, not merged, not shipped). Size: S hours, M a day or two, L more. Finding IDs refer to `internal-docs/design/audit-2026-12-12.md`; per-finding status is in `redesign-tracker.md`.
 
 ---
 
-## Phase 0 - Decisions (target 2026-12-19) - complete 2026-12-12
+## Phase 0 - Decisions - complete 2026-12-12
 
-Goal: unblock the design system. Details and options in `decisions.md`. W1-W4 decided 2026-12-12. W4 closed by parking the double-week fix unmerged; the work moved to `backlog.md` ("Double weeks: admin editing..."). W5 has moved to Phase 1, where it is needed.
+W1-W4 decided 2026-12-12 (brand B, Phosphor, "Survivor Pool", double-week fix parked). Details in `decisions.md`.
 
-| Item | Status | Owner | Size | Depends on | Link |
-|---|---|---|---|---|---|
-| Brand direction (W1) | Shipped 2026-12-12: option B, deep purple + green | Michael | S | - | `decisions.md` 2026-12-12 |
-| Icon set (W2) | Shipped 2026-12-12: Phosphor + 3 custom icons | Michael | S | - | `decisions.md` 2026-12-12 |
-| Product name spelling (W3) | Shipped 2026-12-12: "Survivor Pool" | Michael | S | - | `decisions.md` 2026-12-12 |
-| Double-week fix (W4) | Decided 2026-12-12: not merging, parked. Moved to `backlog.md` | Michael | S | - | `fix/double-week-admin-and-confirm` (kept unmerged for reference) |
+## Phase 1 - Design system and prototypes (started 2026-12-12, target sign-off 2026-12-31, was 2027-02-26)
 
-## Phase 1 - Design system and prototypes (started 2026-12-12, target sign-off 2027-02-26)
-
-Goal: Michael approves how the app will look before anything visual is built. Inputs decided: brand B (purple brand colour in both themes, green for actions and wins), Phosphor icons, name "Survivor Pool", result colours (win green, draw amber, loss red, waiting grey; 2026-12-12), team names and short codes unchanged (T6, T7 dropped 2026-12-12).
-
-Progress 2026-12-12: design system, voice guide and Toast/ConfirmSheet spec written on `docs/design-system` (not yet committed). Visual design system page published for Michael's review: https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH. Next: Michael reviews the page, then the 5 prototypes.
+Goal: Michael approves how the app will look before anything visual is built. Ahead of plan: the five prototypes were reviewed on 2026-12-13.
 
 | Item | Status | Owner | Size | Depends on | Link |
 |---|---|---|---|---|---|
 | Capture missing screens: dark mode, signup form, push notifications, reset email | Not started | main session (simulator + Maestro) | S | - | audit header "Code only" |
-| Design system: colour tokens for both themes, type scale, spacing, radius, elevation, component specs with all states | Written 2026-12-12; Waiting on Michael (review of the visual page) | product-designer | L | W1 (done); dark mode screenshots for K7 still missing | `internal-docs/design/design-system.md` on `docs/design-system` |
-| Voice guide `voice.md`: word list, sentence case, punctuation, templates for toasts, errors, empty states, push, email | Written 2026-12-12; password copy confirmed by W7 (decided 2026-12-13) | product-designer | M | W3 (done), W7 (done) | `internal-docs/design/voice.md` on `docs/design-system` |
-| Icon spec: Phosphor rules and inventory, the 3 custom icons (double week, survivor shield-heart, pick crest-tick), plus the app mark | Rules and inventory written in `design-system.md` 2026-12-12; Waiting on Michael (review of the visual page). App icon decided 2026-12-13 (W8: ball in a pool of crimson), superseding the flat crest-tick app icon; the crest-tick stays for the Pick tab and empty states | product-designer | M | W1, W2, W3 (all done) | `internal-docs/design/design-system.md` on `docs/design-system` |
-| Toast and ConfirmSheet spec (can go first, ahead of the full system) | Written 2026-12-12; Waiting on Michael (approval unlocks the Phase 2 build) | product-designer | S | W1 (done) | `internal-docs/design/specs/toast-and-confirm-sheet.md` on `docs/design-system`; audit A1-A8, P11 |
-| Michael reviews the visual design system page (colours, result badges, blue double week, type, icons) | Waiting on Michael | Michael | S | Page published 2026-12-12 | https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
-| Tie display in standings (W5) | Shipped 2026-12-13: points, goal difference, goals scored, then "=1" | Michael | S | - | `decisions.md` 2026-12-13 |
-| One password rule (W7) | Shipped 2026-12-13: at least 8 characters everywhere, no other rules | Michael | S | - | `decisions.md` 2026-12-13 |
-| App icon direction (W8) | Shipped 2026-12-13: ball in a pool of crimson, floodlit 3D (F2 restyled), first render | Michael | S | - | `decisions.md` 2026-12-13, `internal-docs/design/app-icon-brief.md` |
-| Update `design-system.md` section 4.6 and the design system page to the new app icon and the login mark (W9: new icon artwork on Sign in). Done: 4.6 and the page show the new icon, its rules and the login mark; crest-tick kept as the Pick/empty-state icon | In progress 2026-12-13 (4.6 being updated on `feat/app-icon-ball-in-pool`; design system page still to update) | product-designer | S | W8 (done), W9 (done) | `internal-docs/design/design-system.md` 4.6 on `feat/app-icon-ball-in-pool`, https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
-| Login mark for Sign in (W9) | Shipped 2026-12-13: the new app icon artwork (`assets/icon.png`) | Michael | S | - | `decisions.md` 2026-12-13 |
-| Prototypes: Pool summary, Make Pick, Standings + Player picks, Sign in, Create Pool | Not started | product-designer | L | Michael's review of the design system page (W5, W7 and W9 decided 2026-12-13, so Standings and Sign in can be final; Sign in uses the new icon artwork as its mark) | audit "Screens to mock up first", "Create Pool" |
-| Michael reviews and signs off prototypes | Not started | Michael | S | Prototypes | - |
+| Design system, voice guide, icon spec, Toast/ConfirmSheet spec | Written 2026-12-12; the foundation is built from them. Explicit approval of the design system page not recorded | product-designer | L | - | `internal-docs/design/design-system.md`, `voice.md`, `specs/toast-and-confirm-sheet.md`; https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
+| `design-system.md` 4.6 updated to the new app icon and login mark (W8, W9) | Done on branch 2026-12-13 (`9943ac1`); the design system page itself still to update | product-designer | S | - | `feat/redesign-foundation` |
+| Five screen specs: Pool summary, Make Pick, Table + Player picks, Sign in, Create Pool | Done on branch 2026-12-13 (`2049597`), review applied (`f4fd724`, `cff457f`) | product-designer | L | - | `internal-docs/design/specs/screens/` on `feat/redesign-foundation` |
+| Prototypes of the five screens | Reviewed by Michael 2026-12-13; feedback applied (position-only rank, fixed column grids, 28pt icon slot, row padding; crests are stand-ins). Decided: Make Pick list, Points default, no "=" for teams | product-designer | L | - | https://claude.ai/artifact/B5dj62GkUtoLHkAAjvyYCw |
+| Michael signs off the prototypes and the foundation behaviour | Waiting on Michael (W11), with the combined phone build | Michael | S | Combined phone build | `decisions.md` W11 |
+| Double-week player flow (Make Pick section 2.3.C) | Not started: to be designed with Michael; parked since 2026-12-12 (W4) | product-designer, Michael | M | A conversation about the intended behaviour | `backlog.md`, `specs/screens/make-pick.md` 2.3.C |
 
-## Phase 2 - Quick wins (target 2027-03-31, released as an app update to the current pools)
+## Phase 2 - Foundation on the redesign branch (done on branch 2026-12-13; not shipped)
 
-Goal: remove the worst "AI coded" signals early, and let the friends' pools test the new toast and sheet on real phones.
+Was "Quick wins, released as an app update to the current pools by 2027-03-31". Under the standing rule nothing is released; the work is on `feat/redesign-foundation` and reaches users only after a "go" (W10).
 
 | Item | Status | Owner | Size | Depends on | Link |
 |---|---|---|---|---|---|
-| Stop logging access and refresh tokens on login (`console.log("Response:", response)` in `LoginScreen.js:37`) | Merged to main 2026-12-12; reaches phones with the next app release | frontend-engineer | S | - | `7681d9e`, merged `e491d10` |
-| Shared Toast component plus ConfirmSheet; replace all 24 `Alert.alert` and 7 `alert()` calls | Not started | frontend-engineer | M | Toast/ConfirmSheet spec approved; `apiService` error change (backlog) for the error mapping | A1-A8, P11 |
-| Copy pass to the voice guide: toasts, error mapping, capitalisation, separators, naming, version number, help screen | Not started | frontend-engineer | M | voice.md | C4, C6-C15, C17, C19-C22, S3 |
-| Password rule, backend: `/signup` rejects passwords under 8 characters with a 400 and a plain-text `detail` ("Password must be at least 8 characters"), matching how it reports "Email already in use". Reset and change already require 8. Login is unchanged, so existing 6-7 character passwords keep working. Done: pytest for 7 rejected, 8 accepted, and an existing 6-character account still signs in; full suite green; backend-change-reviewer run | Not started, can start now | backend | S | W7 (done) | `fix/password-min-length` (to create); `backend/app/routers/auth_router.py` |
-| Password rule, app: Signup checks 8 instead of 6; Change password drops the upper, lower and number checks and keeps 8; field helper and error copy from `voice.md`. Done: Babel syntax check, phone test of signup with 7 and 8 characters and of change password | Not started, can start now | frontend-engineer | S | W7 (done) | `fix/password-rule-app` (to create); `SignupScreen.js:28`, `ChangePasswordScreen.js:25-27` |
-| Leaderboard tiebreak, backend: add goals scored (the picked teams' goals, summed over scored picks the same way goal difference is) as the next tiebreak after goal difference; players share a rank only when lives, points, goal difference and goals scored are all equal. Add `goals_scored` to the response and to `LeaderboardEntry` (additive). Done: pytest for goals scored breaking a points+GD tie, all-equal players sharing a rank with the next rank skipped, and a double week counting both picks; full suite green; backend-change-reviewer run | Not started, can start now | backend | S | W5 (done) | `feat/leaderboard-goals-scored` (to create); `backend/app/services/leaderboard.py` |
-| Plain-text replacement for every ⚡ in app strings (5 on `main`, listed in `redesign-tracker.md`; full icon comes in Phase 3) | Not started | frontend-engineer | S | voice.md | S1 |
-| App release (iOS + Android internal) with the above, phone-tested | Not started | main session, Michael | S | Items above | `/release` |
+| Tokens and ThemeProvider, `Icon` wrapper with Phosphor and the 3 custom icons, `describeError` and API error status, Toast config, ConfirmSheet, Button, TextField, InlineError | Done on branch 2026-12-13 | frontend-engineer | L | - | `4f7bec6`, `fa1e4ba`, `d8a6fcf`, `7c72042` |
+| Replace all 31 system alerts (24 `Alert.alert`, 7 `alert()`) with toasts, sheets and inline errors | Done on branch 2026-12-13; none left on the branch | frontend-engineer | M | - | `d7f71cb`..`dcff001`; A1-A8, P11 |
+| Symbols: ⚡ to the double-week icon, ✓/✗ to W/D/L in History, bullets to commas | Partly done on branch (`465fc7f`). Left: ⚡ in `TeamPicksScreen.js:183`, ✓/✗ in `PlayerPicksScreen.js:34` and `TeamPicksScreen.js:192`, dot placeholders in `ForgotPasswordScreen.js:126,130` | frontend-engineer | S | - | S1, S2, S3 |
+| Design guard script (fails on alerts, hex colours, alpha strings, emoji) | Done on branch | frontend-engineer | S | - | `0f9cf02`, `scripts/check-design.sh` |
+| Password rule, app: 8 characters, no other rules, real signup errors | Done on branch (`2c63b6c`, merged into `feat/redesign-foundation`) | frontend-engineer | S | - | `fix/password-rule-app` |
+| New app icon (iOS, Android adaptive, navy splash, favicon) | Done on branch (`8d20874`, merged into `feat/redesign-foundation` at `a36dc22`) | main session | S | - | `feat/app-icon-ball-in-pool`; S4 |
+| Combined phone build (foundation + password fix + new icon) | In progress 2026-12-13: building for Michael to test | main session, Michael | S | - | `/phone-build` |
+| Copy pass to the voice guide on the screens not yet touched (Signup, Forgot password, Team picks still show raw errors; hard-coded "v1.0.2" in `ProfileScreen.js:362`; lives on Info for points pools) | Not started | frontend-engineer | M | - | C4, C6-C15, C19-C22 |
 
-C14/C15 (wrong version number, lives shown in points pools) need no design work and could go out on their own branches at any time.
+## Phase 3a - Core screens on the branch (target 2027-03-31)
 
-Notes on the password rule (decided 2026-12-13):
-- Backend signup today has no length check at all; only the app enforces 6 (`SignupScreen.js:28`).
-- What older app versions show: 1.1.0 allows 6-7 characters, and its `signup` call does not use `getErrorMessage`, so a rejected signup shows axios's generic "Request failed with status code 400" in the form's error line. It does not crash, and it is what 1.1.0 already shows for "Email already in use". Plan: merge the backend piece in the same window as the Phase 2 app release so the gap is short; the friends' pools rarely sign up new people.
-
-Notes on the leaderboard tiebreak (decided 2026-12-13):
-- Today `get_leaderboard` sorts by lives left, points, goal difference, eliminated gameweek, user id, and shares a rank when lives, points and goal difference match. The change inserts goals scored after goal difference in both the sort and the shared-rank check; lives left stays first (lives pools).
-- The shipped app ignores the backend rank in the players table and shows list position (`PoolDetailScreen.js`, `index + 1`), so the backend change only changes the order on current phones. Showing "=1" needs the app to use the backend `rank`; that is part of the Phase 3 Standings rebuild (P9).
-
-## Phase 3 - Rebuild to the design system (target 2027-06-30)
-
-Goal: every screen built from shared components, core screens first. Each screen is its own branch and phone test.
+Goal: the five prototyped screens rebuilt from shared components on `feat/redesign-foundation` (or branches off it), each tested on the phone, so Michael can judge the redesign. Nothing merges to `main`.
 
 | Item | Status | Owner | Size | Depends on | Link |
 |---|---|---|---|---|---|
-| Tokens + core components (Button, TextField, ListRow, ScreenHeader, SegmentedControl, ResultBadge, TeamLabel, StatBlock, EmptyState, skeletons) with accessibility labels built in; `Icon` wrapper and icon family swap | Not started | frontend-engineer | L | Phase 1 sign-off, new native build for `react-native-svg` (same build can set `userInterfaceStyle` to "automatic", backlog) | P1, T1, L5, K1, K4, S6, X1 |
-| Pool screen: header, fixed tab bar, Summary | Not started | frontend-engineer | M | Components | L2, P3, P4, K2, K3 |
-| Make Pick (fixture list, confirm bar, double-week control) | Not started | frontend-engineer | L | Components | P5, T2, L4, S1 |
-| Standings + Player picks + Team picks; players table shows the backend rank with "=1" for shared positions | Not started | frontend-engineer | M | Components, W5 (done), backend tiebreak | P9, S2, T5, L6, E5 |
-| Sign in, signup, forgot password; new login mark (app icon artwork, W9) | Not started | frontend-engineer | M | Components, Sign in prototype approved (W9 decided 2026-12-13) | A1, S5, P8, T8, L3, C12 |
-| Create Pool (chooser, Join, 3 steps, share-invite success) | Not started | frontend-engineer | L | Components, curated competition list | CP1-CP13 |
-| Curate the competition list and fix wrong crests on prod | Not started | backend + Michael (which leagues) | M | W6 | CP3 |
-| My Pools, Info, Profile, Archived, Admin edit, Help | Not started | frontend-engineer | L | Core screens done | C16, L1, P2, P7, P10, S8, E1-E4 |
-| Push notification copy rewrite | Not started | backend | M | voice.md | C1-C3 (tests required; replays stay silent) |
-| New app icon (iOS + Android adaptive, navy #010c22 splash, favicon, sources in `assets/brand/`) | In progress, moved forward from Phase 3: built 2026-12-13, phone build running; merges after Michael approves it on his home screen, reaches users with the next store release | main session, Michael (phone test) | S | W8 (done) | `feat/app-icon-ball-in-pool` (`8d20874`); S4 |
+| Shared components for the screen rebuilds (ListRow, ScreenHeader, SegmentedControl, ResultBadge, TeamLabel, StatBlock, EmptyState, skeletons) with accessibility labels, fixed column grids and the 28pt icon slot | In progress 2026-12-13 | frontend-engineer | L | Foundation (done on branch) | P1, T1, L5, K1, K4, S6, X1 |
+| Pool screen: header, fixed tab bar, Summary ("1st", not "1st of 8") | Not started | frontend-engineer | M | Components, W11 | L2, P3, P4, K2, K3 |
+| Make Pick (list of matches, confirm bar); double-week card restyled only, behaviour unchanged until designed with Michael | Not started | frontend-engineer | L | Components, W11 | P5, T2, L4, S1 |
+| Table + Player picks + Team picks: players show the backend rank with "=1"; teams show plain positions, never "=" | Not started | frontend-engineer | M | Components, W11; backend tiebreak is already live | P9, S2, T5, L6, E5 |
+| Sign in, signup, forgot password; login mark is the app icon artwork (W9) | Not started | frontend-engineer | M | Components, W11 | S5, P8, T8, L3, C12 |
+| Create Pool (chooser, Join, 3 steps starting on Points, share-invite success) | Not started | frontend-engineer | L | Components, W11 | CP1-CP13 |
+| Go / no-go: Michael decides whether the redesign ships | Waiting on Michael (W10); target 2027-04-15, latest 2027-04-30 | Michael | S | Core screens on his phone | `decisions.md` W10 |
+
+## Phase 3b - Remaining screens (target 2027-06-15, only after a "go")
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| My Pools, Info, Profile, Archived, Admin edit, Help | Not started | frontend-engineer | L | Core screens | C16, L1, P2, P7, P10, S8, E1-E4 |
+| Curate the competition list and fix wrong crests on prod (real crests replace the prototype stand-ins) | Not started; a prod data change, so after "go" | backend + Michael (which leagues) | M | W6, W10 | CP3 |
+| Push notification copy rewrite | Not started; backend, so needs `main` after "go" | backend | M | W10, voice.md | C1-C3 (tests required; replays stay silent) |
 | Accessibility pass: large text, contrast, touch targets | Not started | frontend-engineer | M | Screens rebuilt | X2-X5 |
 
-## Phase 4 - Launch prep (2027-05-01 to 2027-08-01)
+## Phase 4 - Ship and launch prep (after "go"; 2027-05-01 to 2027-08-01)
 
 | Item | Status | Owner | Size | Depends on | Link |
 |---|---|---|---|---|---|
-| Recruit 12+ Android testers (friends/family, tester-exchange communities; avoid paid services) | Not started, should start now | Michael | M | - | memory: Android release status |
-| Play closed test: 12+ testers for 14 days, start by 2027-06-01 | Not started | Michael, main session | M | Testers | - |
+| Recruit 12+ Android testers (friends/family, tester-exchange communities; avoid paid services) | Not started, should start now (no merge needed) | Michael | M | - | memory: Android release status |
+| Merge the redesign to `main`: full test suite, backend-change-reviewer, old-app (1.1.0) compatibility check, confirm int and prod come up. By 2027-05-15 | Not started; Blocked on W10 | main session, Michael | M | W10 = go | `feat/redesign-foundation` |
+| First store release of the redesign (iOS App Store, Android to the closed test track). By 2027-05-31 | Not started; Blocked on W10 | main session, Michael | S | Merge | `/release` |
+| Play closed test: 12+ testers for 14 days, start by 2027-06-01 | Not started | Michael, main session | M | Testers, release | - |
 | Play production application, store listing, Data safety form, content rating | Not started | Michael, main session | M | Closed test complete | - |
 | Domain + email provider (e.g. Resend) for forgot-password; branded reset email | Not started | backend, Michael (buy domain) | M | Domain | C18, backlog "Forgot password" |
-| Hosted Terms of Service page (and app links to it) | Blocked on the domain (re-raised by product-designer 2026-12-12) | Michael + main session | S | Domain | C5 |
-| Store screenshots and listing copy for the new design (both stores) | Not started | product-designer, main session | M | Phase 3 done | - |
-| Final design audit pass on the release build | Not started | product-designer | M | Phase 3 done | new `audit-*.md` |
+| Hosted Terms of Service page (and app links to it; Terms is behind `FEATURES.termsOfUse` on the branch until then) | Blocked on the domain | Michael + main session | S | Domain | C5 |
+| Store screenshots and listing copy for the new design (both stores) | Not started | product-designer, main session | M | Phase 3b done | - |
+| Final design audit pass on the release build | Not started | product-designer | M | Phase 3b done | new `audit-*.md` |
 | Launch build submitted to the App Store by 2027-07-16 | Not started | main session | S | All above | `/release` |
 
 ---
@@ -109,6 +99,10 @@ Goal: every screen built from shared components, core screens first. Each screen
 
 | Date | What | Version |
 |---|---|---|
+| 2026-12-13 | Leaderboard tiebreak on goals scored after goal difference (`5ed0fe0`, merged `6676059`); live on prod, the shipped app shows the new order but not "=1" | backend |
+| 2026-12-13 | Signup requires at least 8 characters (`f49236f`, merged `187e069`); live on prod. Old app gap: `decisions.md` W13 | backend |
+| 2026-12-13 | Design system, voice guide, Toast/ConfirmSheet spec, app icon brief merged to `main` | docs |
+| 2026-12-12 | Stop logging login tokens and pool data (`7681d9e`, merged `e491d10`); reaches phones with the next app release | app (unreleased) |
 | 2026-12-12 | Design audit (95 findings), icon proposal and Create Pool review | docs |
 | 2026-12 | product-designer and frontend-engineer agents; `development-simulator` EAS profile and Maestro for screenshots | tooling |
 | 2026-12 | DB stale-connection fix (random 500s on the smart-sync cron); flaky tampered-token auth test made deterministic | backend |
