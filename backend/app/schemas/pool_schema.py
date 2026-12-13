@@ -70,6 +70,7 @@ class LeaderboardEntry(BaseModel):
     lives_left: int
     total_points: int
     goal_difference: int = 0
+    goals_scored: int = 0
     eliminated_gameweek: Optional[int]
     is_eliminated: bool
     rank: int
