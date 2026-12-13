@@ -98,8 +98,8 @@ Opened from a players-table row.
 Background `bg`, gutter 16, `space.lg` top, `space.xxxl` bottom.
 
 1. **Stats container:** `surface`, `radius.lg`, `elevation.flat`, padding `space.lg`. Three `StatBlock`s (default size), equal width, hairline vertical dividers, 48 tall:
-   - Points pool: "37" / "Points"; "2nd of 8" / "Rank"; "+21" / "Goal difference".
-   - Survivor: hearts row (`HeartIcon` 20, fill `lives` per life left, regular `textTertiary` per life lost) / "3 lives left"; "1st of 8" / "Rank"; "+19" / "Goal difference".
+   - Points pool: "37" / "Points"; "2nd" / "Rank"; "+21" / "Goal difference".
+   - Survivor: hearts row (`HeartIcon` 20, fill `lives` per life left, regular `textTertiary` per life lost) / "3 lives left"; "1st" / "Rank"; "+19" / "Goal difference".
    - Below the blocks, `space.md`, hairline `border`, `space.md`, then a summary line in `subhead` `textSecondary`: "11 won, 4 drew, 0 lost · 35 goals scored". (Middle dot: compact metadata, allowed.) Goals scored is here because it is now a tiebreak.
 2. `space.xxl`.
 3. **Picks list:** `ListGroup`, header "Picks" (`footnote` semibold `textSecondary`). Inside the container, a column-header row (height 32, `caption` `textSecondary`): "GW" over the first column, "Pts" over the points column. Then one row per gameweek, newest first.
@@ -123,7 +123,7 @@ Background `bg`, gutter 16, `space.lg` top, `space.xxxl` bottom.
 - **Survivor loss:** Pts column shows `HeartBreakIcon` fill 16 `lives` instead of a number (label "lost a life"). Wins and draws show nothing in that column.
 - Rows are not pressable.
 
-**Viewing your own picks:** same screen, title "Joku"; the stats container shows "1st of 8".
+**Viewing your own picks:** same screen, title "Joku"; the stats container shows "1st".
 
 **Picks before kick-off:** shown as today (every pick for the current gameweek, as the screenshot shows nosa's Gameweek 15 pick).
 
@@ -255,7 +255,7 @@ Shows that nosa ranks above Joku on lives despite fewer points.
 
 ### 8.4 Player picks: nosa (PL POOL)
 
-Stats: 37 Points, "2nd of 8" Rank, "+21" Goal difference. Summary "11 won, 4 drew, 0 lost · 35 goals scored".
+Stats: 37 Points, "2nd" Rank, "+21" Goal difference. Summary "11 won, 4 drew, 0 lost · 35 goals scored".
 
 | GW | Pick | Line 2 | Pts | Badge |
 |---|---|---|---|---|
@@ -285,3 +285,11 @@ Checks: 11 wins, 4 draws, 37 points, goals 35 for and 14 against (+21).
 - Tap a player row: Player picks for that player (build nosa fully; others can reuse nosa's list with the name changed).
 - Back from Player picks: Table, Players segment.
 - Toggle (prototype-only control outside the phone frame): "Tie" on/off, "Survivor pool" on/off.
+
+## 10. Changes from Michael's prototype review (2026-12-13)
+
+- **Rank shows the position only:** "1st", "=1st", "2nd" on Player picks. Never "of 8".
+- **Header and rows share one column grid**, so every number sits under its heading, with consistent spacing between columns:
+  - Points pool: rank 26, player flex, P/W/D/L 20 each, GD 34, Pts 30, chevron 16. Column gap 4, row padding 12.
+  - Survivor: same, with Pts 30 and lives 34 in place of GD and Pts.
+  - Numbers are right-aligned and tabular. GD is 34 wide, so "+21" and "−3" never touch the L column.

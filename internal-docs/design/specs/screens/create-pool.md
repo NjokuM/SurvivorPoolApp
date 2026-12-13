@@ -268,3 +268,7 @@ Frames to draw: chooser; step 1 loaded, loading, error; step 2 Points selected, 
 - Type a name (or tap a prototype "fill" control) to enable Create pool. "Adjust rules" toggles the stepper rows; steppers change values within the limits and disable at them.
 - Create pool: spinner 0.8 s → success. Copy code → toast. Share invite → system share sheet image. Go to pool → Pool summary prototype with the new pool name.
 - Back keeps answers on every step.
+
+## 14. Changes from Michael's prototype review (2026-12-13)
+
+- **Chooser rows and rules rows put their icon in a fixed 28pt slot** and have 12pt top and bottom padding. Two-line subtitles never touch the row edge, and titles line up between rows.

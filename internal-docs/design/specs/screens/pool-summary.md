@@ -61,8 +61,8 @@ Rows inside the hero, top to bottom:
    - Trailing (right-aligned, vertically centred): depends on state (3.1). For "picked, not started": a `CaretRightIcon` regular 16 `onBrandSecondary`.
 4. `space.md`, then a hairline divider `rgba(255,255,255,0.16)` across the hero's inner width, then `space.md`.
 5. **Stats row:** `StatBlock` size `onBrand`, 2 blocks (points pool) or 3 blocks (survivor), equal widths, separated by hairline vertical dividers `rgba(255,255,255,0.16)`, 40pt tall. Values `title2` tabular `onBrand`, labels `footnote` `onBrandSecondary`, left-aligned within each block, first block flush with the hero padding.
-   - Points pool: "37" / "Points"; "1st of 8" / "Rank".
-   - Survivor: hearts / "2 lives left"; "2nd of 8" / "Rank"; "5 of 8" / "Still in".
+   - Points pool: "37" / "Points"; "1st" / "Rank".
+   - Survivor: hearts / "2 lives left"; "2nd" / "Rank"; "5 of 8" / "Still in".
    - Lives value: a row of `HeartIcon` `sm` 20, gap `space.xxs`: `fill` in `lives` dark value `#FF4D7D` for each life left, `regular` `onBrandSecondary` for each life lost. Total = the pool's starting lives.
 
 Hero height at default text: about 190pt.
@@ -124,7 +124,7 @@ Edge: if your pick's match is postponed, H1 with match line "vs Ipswich (A) · P
 | **Error: load failed** | Header keeps the pool name if known (from navigation params), else "Pool". PoolTabBar hidden. `EmptyState` `error`, screen variant: `WarningCircleIcon` duotone 48 (second tone `warning`), title "Couldn't load PL POOL", body "Something went wrong on our side. Try again in a minute.", `Button` primary medium "Try again" (shows its loading state while retrying). |
 | **Offline** | `EmptyState` `offline`: `WifiSlashIcon` duotone 48, "You're offline", "Check your connection and try again.", "Try again". |
 | **Pool gone (404)** | `EmptyState` screen: `WarningCircleIcon` duotone 48, "This pool no longer exists", "The admin may have deleted it.", primary "Back to pools" (pops to My pools). |
-| **Before Gameweek 1 kicks off (new pool)** | Hero H2 with "Gameweek 1". Stats: "0" Points; Rank block shows "=1st of 8" (everyone level). Picks group as normal. |
+| **Before Gameweek 1 kicks off (new pool)** | Hero H2 with "Gameweek 1". Stats: "0" Points; Rank block shows "=1st" (everyone level). Picks group as normal. |
 
 ### 3.3 Points vs survivor
 
@@ -154,7 +154,7 @@ Edge: if your pick's match is postponed, H1 with match line "vs Ipswich (A) · P
 | Missed | You missed Gameweek 15 / No points this week. / You lose a life. 1 left. |
 | Out | You're out / Out in Gameweek 9. You can still follow the table. |
 | Stat labels | Points, Rank, 2 lives left (1 life left, No lives left), Still in |
-| Stat values | 37 / 1st of 8 / =1st of 8 / 5 of 8 |
+| Stat values | 37 / 1st / =1st / 5 of 8 |
 | Section header | Picks |
 | Stepper | Gameweek 15 |
 | You pill | You |
@@ -168,7 +168,7 @@ Edge: if your pick's match is postponed, H1 with match line "vs Ipswich (A) · P
 
 Accessibility labels:
 - Hero pick line: "Your pick for Gameweek 15, Newcastle, away at Ipswich, Saturday 15:00. Opens the Pick tab."
-- Stats: "Points, 37", "Rank, 1st of 8".
+- Stats: "Points, 37", "Rank, 1st".
 - Picks row: "nosa, Nottingham Forest, Monday 20:00, not played yet" (full team name from `team.name`, never the code).
 - Pick tab with dot: "Pick, pick needed".
 
@@ -232,7 +232,7 @@ Default frame (H1), Picks list for Gameweek 15, in table order:
 | umeh | U | Brighton | Sat 15:00 · BRI · waiting |
 | Hanz | H | none | No pick yet |
 
-Hero: Newcastle, "vs Ipswich (A) · Sat 15:00"; Points 37; Rank "1st of 8" (Joku and nosa are level on 37 points and +21 goal difference; Joku has scored 38 goals to nosa's 35).
+Hero: Newcastle, "vs Ipswich (A) · Sat 15:00"; Points 37; Rank "1st" (Joku and nosa are level on 37 points and +21 goal difference; Joku has scored 38 goals to nosa's 35).
 
 Other frames to draw:
 - **H2 pick needed:** same pool, clock Friday 11 December 2026, 10:00, Joku has no pick. Top line "Starts Sat 12:30".
@@ -240,8 +240,8 @@ Other frames to draw:
 - **H6 results in:** clock Monday 14 December 22:15. Joku's Newcastle won 2–1 at Ipswich ("+3", Points 40). Rows: nosa NOT D (Sunderland 1–1 Nottingham Forest), davidnjoku12 BRE W, Buta AST L, Killian BRI W, Eis SUN D, umeh BRI W, Hanz "Missed" L.
 - **Previous gameweek (stepper back to 14):** every row shows W/D/L badges; nosa MUN W (Manchester United 3–1 Coventry).
 - **Double week row (H10 and rows):** Buta playing a double week: Aston Villa and Arsenal. Row trailing: bolt · AST · waiting · ARS · waiting.
-- **Tie:** set Joku's goals scored to 35. Hero rank reads "=1st of 8".
-- **Survivor variant:** pool **LAST MAN STANDING**, Premier League, survivor, 3 lives. Joku has 2 lives left, rank 2nd of 8, still in 5 of 8. Eis, umeh and Hanz show the "Out" pill. Out frame (H11): log in as Hanz, "Out in Gameweek 6".
+- **Tie:** set Joku's goals scored to 35. Hero rank reads "=1st".
+- **Survivor variant:** pool **LAST MAN STANDING**, Premier League, survivor, 3 lives. Joku has 2 lives left, rank 2nd, still in 5 of 8. Eis, umeh and Hanz show the "Out" pill. Out frame (H11): log in as Hanz, "Out in Gameweek 6".
 - **Loading, empty, error, offline** frames per 3.2.
 
 ## 8. Prototype interactions
@@ -250,3 +250,10 @@ Other frames to draw:
 - Tap the stepper arrows: switch the Picks list between gameweeks 14 and 15.
 - Tap tabs: switch to the Make Pick and Table prototypes.
 - Tap Back: My pools (static placeholder).
+
+## 9. Changes from Michael's prototype review (2026-12-13)
+
+- **Rank shows the position only:** "1st", "=1st", "2nd". Never "1st of 8". ("Still in" in survivor pools keeps "5 of 8", because that number is a count, not a rank.)
+- **Picks rows align across rows.** The trailing pick is a fixed 4-column grid, the same in every row: kick-off or status text 70pt right-aligned, crest 20, code 34 (tabular), badge 20, with 6pt gaps. A double week stacks two of these grids, with the bolt in the first row's text column. Crests are 20 here, not 16.
+- **Leading icons sit in a fixed 28pt slot** in every list row, so titles start at the same x whatever the glyph's shape.
+- **Every list row has 12pt top and bottom padding** on top of its minimum height, so two-line rows never touch the divider.
