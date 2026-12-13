@@ -14,7 +14,7 @@ from app.utils.apple_auth import verify_apple_id_token
 from app.dependencies.security import get_current_user
 from app.services.email import email_configured, send_email
 from app.schemas.user_schema import (
-    UserCreate, UserLogin, GoogleAuthRequest, AppleAuthRequest,
+    UserCreate, UserLogin, GoogleAuthRequest, AppleAuthRequest, MIN_PASSWORD_LENGTH,
     ForgotPasswordRequest, ResetPasswordRequest,
 )
 from app.crud.user_crud import create_user, generate_unique_username
@@ -36,6 +36,11 @@ async def signup(
 ):
 
     email = normalize_email(email)
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Use at least {MIN_PASSWORD_LENGTH} characters for your password.",
+        )
     credentials = UserLogin(email=email, password=password)
 
     # Check if email already exists. Compared case-insensitively so accounts

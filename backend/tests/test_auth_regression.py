@@ -11,6 +11,9 @@ import pytest
 from jose import jwt
 from app.utils.auth import SECRET_KEY, ALGORITHM, create_access_token, create_refresh_token
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import select
+from app.models.user import User
+from app.utils.auth import hash_password
 
 
 # ==================== Signup ====================
@@ -57,7 +60,7 @@ class TestSignup:
         res = await client.post("/signup", data={
             "userName": "different",
             "email": "test@example.com",  # same as test_user
-            "password": "pass123",
+            "password": "pass1234",
             "firstName": "Dup",
             "lastName": "User",
         })
@@ -69,12 +72,53 @@ class TestSignup:
         res = await client.post("/signup", data={
             "userName": "testuser",  # same as test_user
             "email": "different@example.com",
-            "password": "pass123",
+            "password": "pass1234",
             "firstName": "Dup",
             "lastName": "User",
         })
         assert res.status_code == 400
         assert "Username already taken" in res.json()["detail"]
+
+
+class TestPasswordRule:
+    """Every new password needs at least 8 characters (Michael, 2026-12-13).
+    Signup used to accept any length; reset and change already required 8."""
+
+    @pytest.mark.asyncio
+    async def test_signup_rejects_short_password(self, client, db_session):
+        res = await client.post("/signup", data={
+            "userName": "shorty",
+            "email": "shorty@example.com",
+            "password": "1234567",
+            "firstName": "Short",
+            "lastName": "Pass",
+        })
+        assert res.status_code == 400
+        assert res.json()["detail"] == "Use at least 8 characters for your password."
+        # nothing was created
+        found = (await db_session.execute(select(User).where(User.email == "shorty@example.com"))).scalar_one_or_none()
+        assert found is None
+
+    @pytest.mark.asyncio
+    async def test_signup_accepts_exactly_8_characters(self, client):
+        res = await client.post("/signup", data={
+            "userName": "eightchars",
+            "email": "eight@example.com",
+            "password": "12345678",
+            "firstName": "Eight",
+            "lastName": "Chars",
+        })
+        assert res.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_existing_short_password_still_signs_in(self, client, db_session):
+        """Accounts made before the rule keep working; only new passwords are checked."""
+        db_session.add(User(userName="legacy", email="legacy@example.com",
+                            password=hash_password("abc123"), firstName="L", lastName="L"))
+        await db_session.commit()
+        res = await client.post("/login", data={"email": "legacy@example.com", "password": "abc123"})
+        assert res.status_code == 200
+        assert res.json()["success"] is True
 
 
 # ==================== Login ====================

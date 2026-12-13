@@ -2,6 +2,10 @@ from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from datetime import datetime
 
+# One rule for every new password: signup, reset and change (Michael, 2026-12-13).
+# Existing accounts with shorter passwords can still sign in.
+MIN_PASSWORD_LENGTH = 8
+
 class UserOut(BaseModel):
     id : int
     userName : str
@@ -41,7 +45,7 @@ class UserLogin(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=8)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -51,7 +55,7 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
     code: str = Field(min_length=6, max_length=6)
-    new_password: str = Field(min_length=8)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH)
 
 
 class GoogleAuthRequest(BaseModel):
