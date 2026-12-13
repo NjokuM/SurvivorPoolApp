@@ -1,19 +1,38 @@
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Switch, Linking, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, Switch, Linking, Platform } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import Toast from 'react-native-toast-message';
+import * as Clipboard from 'expo-clipboard';
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 import { createStyles } from './styles/ProfileScreen.styles';
+import { toast } from '../components/feedback/toast';
+import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
+import { FEATURES } from '../config/features';
 
 const SUPPORT_EMAIL = 'bremorebros60@gmail.com';
 const PRIVACY_POLICY_URL = 'https://njokum.github.io/SurvivorPoolApp/privacy-policy.html';
+// Hosted help until the in-app Help screen ships (voice.md C4).
+const HELP_URL = 'https://njokum.github.io/SurvivorPoolApp/support.html';
+// Not hosted yet; the row is behind FEATURES.termsOfUse (voice.md C5).
+const TERMS_URL = 'https://njokum.github.io/SurvivorPoolApp/terms.html';
+
+const appVersion = () => {
+  const config = Constants.expoConfig || {};
+  const build = Platform.OS === 'ios' ? config.ios?.buildNumber : config.android?.versionCode;
+  return build ? `${config.version} (${build})` : `${config.version || 'unknown'}`;
+};
+
+const deviceDescription = () =>
+  [Device.modelName, [Device.osName, Device.osVersion].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
 export default function ProfileScreen({ route, navigation }) {
   const { userId } = route.params;
   const { colors, isDark, toggleTheme } = useTheme();
   const styles = createStyles(colors);
+  const confirm = useConfirmSheet();
   
   const [user, setUser] = useState(null);
   const [stats, setStats] = useState({ totalPools: 0, totalPicks: 0, winRate: 0 });
@@ -85,11 +104,7 @@ export default function ProfileScreen({ route, navigation }) {
       await apiService.updateNotificationPreferences({ [key]: value });
     } catch (error) {
       setter(!value);
-      Toast.show({
-        type: 'error',
-        text1: 'Failed to update',
-        text2: error.message || 'Please try again',
-      });
+      toast.error("Couldn't update notifications", { error });
     }
   };
 
@@ -106,138 +121,52 @@ export default function ProfileScreen({ route, navigation }) {
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'This permanently deletes your account, including every pool you created, all your picks, and your stats. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete Account',
-          style: 'destructive',
-          onPress: () => {
-            // A second confirmation guards against an accidental tap on a
-            // destructive, irreversible action - without adding a full
-            // customer-service step (still entirely self-service).
-            Alert.alert(
-              'Are you absolutely sure?',
-              'Your account and all associated data will be permanently deleted right now.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Yes, Delete Everything',
-                  style: 'destructive',
-                  onPress: async () => {
-                    try {
-                      await apiService.deleteAccount();
-                      navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
-                    } catch (error) {
-                      Toast.show({
-                        type: 'error',
-                        text1: 'Failed to delete account',
-                        text2: error.message || 'Please try again',
-                      });
-                    }
-                  },
-                },
-              ]
-            );
-          },
-        },
-      ]
-    );
+    const username = user?.userName;
+    if (!username) {
+      // The sheet asks for the username, so it needs the profile loaded.
+      toast.error("Couldn't load your account", { detail: 'Check your connection and try again.' });
+      loadUserAndStats();
+      return;
+    }
+    confirm({
+      title: 'Delete your account?',
+      body: "This deletes your account, every pool you're admin of, and all your picks and stats. It can't be undone.",
+      requireText: username,
+      requireTextLabel: `Type ${username} to confirm`,
+      confirmLabel: 'Delete account',
+      errorTitle: "Couldn't delete your account.",
+      permanent: true,
+      onConfirm: () => apiService.deleteAccount(),
+      onDone: () => {
+        navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        toast.info('Your account has been deleted');
+      },
+    });
   };
 
-  const handleContactSupport = () => {
-    Alert.alert(
-      'Contact Support',
-      'How can we help you?',
-      [
-        {
-          text: 'Report a Bug',
-          onPress: () => openEmailWithTemplate('bug'),
-        },
-        {
-          text: 'Request a Feature',
-          onPress: () => openEmailWithTemplate('feature'),
-        },
-        {
-          text: 'General Inquiry',
-          onPress: () => openEmailWithTemplate('general'),
-        },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-      ]
-    );
-  };
+  const openUrl = (url) =>
+    Linking.openURL(url).catch(() => {
+      toast.error("Couldn't open the page", { detail: 'Check your connection and try again.' });
+    });
 
-  const openEmailWithTemplate = (type) => {
-    const username = user?.firstName || user?.userName || 'User';
-    const templates = {
-      bug: {
-        subject: 'Bug Report - Survivor Pool App',
-        body: `Hi Survivor Pool Team,
+  // Opens the mail composer with the one support template (voice.md C17).
+  const handleEmailSupport = () => {
+    const body =
+      "Tell us what happened or what you'd like to see:\n\n\n\n" +
+      `Username: ${user?.userName || ''}\n` +
+      `App version: ${appVersion()}\n` +
+      `Device: ${deviceDescription()}`;
+    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Survivor Pool support')}&body=${encodeURIComponent(body)}`;
 
-I'd like to report a bug I encountered in the app.
-
-**Device Info:**
-- Username: ${username}
-- Device: [Your device model]
-- App Version: 1.0.0
-
-**Bug Description:**
-[Please describe what happened]
-
-**Steps to Reproduce:**
-1. [First step]
-2. [Second step]
-3. [What you expected vs what happened]
-
-**Screenshots:**
-[Attach any relevant screenshots]
-
-Thanks for your help!`,
-      },
-      feature: {
-        subject: 'Feature Request - Survivor Pool App',
-        body: `Hi Survivor Pool Team,
-
-I have a feature suggestion for the app!
-
-**Username:** ${username}
-
-**Feature Description:**
-[Describe the feature you'd like to see]
-
-**Why it would be useful:**
-[Explain how this would improve your experience]
-
-**Additional Details:**
-[Any other information]
-
-Thanks for considering!`,
-      },
-      general: {
-        subject: 'Support Request - Survivor Pool App',
-        body: `Hi Survivor Pool Team,
-
-I have a question/issue regarding the app.
-
-**Username:** ${username}
-
-**My Question/Issue:**
-[Please describe your inquiry]
-
-Thanks!`,
-      },
-    };
-
-    const template = templates[type];
-    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(template.subject)}&body=${encodeURIComponent(template.body)}`;
-    
     Linking.openURL(mailtoUrl).catch(() => {
-      Alert.alert('Error', 'Unable to open email client. Please email us directly at ' + SUPPORT_EMAIL);
+      toast.error("Couldn't open your email app", {
+        detail: `Email us at ${SUPPORT_EMAIL}.`,
+        actionLabel: 'Copy',
+        onAction: async () => {
+          await Clipboard.setStringAsync(SUPPORT_EMAIL);
+          toast.success('Email address copied');
+        },
+      });
     });
   };
 
@@ -308,44 +237,25 @@ Thanks!`,
       items: [
         { 
           icon: 'chatbubble-outline', 
-          label: 'Contact Support', 
-          subtitle: 'Report bugs or request features',
-          onPress: handleContactSupport,
+          label: 'Email support', 
+          onPress: handleEmailSupport,
         },
         { 
           icon: 'help-circle-outline', 
-          label: 'Help & FAQ', 
-          onPress: () => Alert.alert(
-            'Help & FAQ',
-            'Frequently Asked Questions\n\n' +
-            '• How do I make a pick?\nGo to your pool and tap "Make Pick" to select a team.\n\n' +
-            '• What happens if my team loses?\nYou lose one life. When all lives are gone, you\'re eliminated.\n\n' +
-            '• Can I change my pick?\nYes, until the deadline for that gameweek.\n\n' +
-            '• How do I invite friends?\nShare your pool\'s session code with them.\n\n' +
-            'For more help, contact support!',
-            [{ text: 'OK' }]
-          ),
+          label: 'Help', 
+          onPress: () => openUrl(HELP_URL),
         },
-        { 
-          icon: 'document-text-outline', 
-          label: 'Terms of Service', 
-          onPress: () => Alert.alert(
-            'Terms of Service',
-            'By using Survivor Pool, you agree to:\n\n' +
-            '• Use the app for entertainment purposes only\n' +
-            '• Not engage in any fraudulent activity\n' +
-            '• Respect other users in your pools\n' +
-            '• Accept that picks are final after deadlines\n\n' +
-            'Full terms available at survivorpool.app/terms (coming soon)',
-            [{ text: 'OK' }]
-          ),
-        },
+        ...(FEATURES.termsOfUse
+          ? [{
+              icon: 'document-text-outline',
+              label: 'Terms of use',
+              onPress: () => openUrl(TERMS_URL),
+            }]
+          : []),
         {
           icon: 'shield-checkmark-outline',
           label: 'Privacy Policy',
-          onPress: () => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
-            Alert.alert('Error', 'Unable to open the privacy policy. Please visit ' + PRIVACY_POLICY_URL);
-          }),
+          onPress: () => openUrl(PRIVACY_POLICY_URL),
         },
       ],
     },
