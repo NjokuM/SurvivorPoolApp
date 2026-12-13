@@ -1,28 +1,67 @@
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+// Sign in (internal-docs/design/specs/screens/sign-in.md).
+// Root of the signed-out stack: login mark, wordmark, tagline, email and
+// password, form error, Sign in, then Apple (iOS) and Google, and the footer.
+// Appearance follows the system / Profile; there is no theme toggle here.
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { useTheme } from '../theme/colors';
+import { useTheme, makeStyles, fontScale, weight } from '../theme';
 import apiService from '../api/apiService';
 import { describeError } from '../api/errors';
+import Button from '../components/Button';
+import TextField from '../components/TextField';
+import IconButton from '../components/IconButton';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import InlineError from '../components/feedback/InlineError';
-import { createStyles } from './styles/LoginScreen.styles';
+import { toast } from '../components/feedback/toast';
 
-export default function LoginScreen({ navigation }) {
-  const [email, setEmail] = useState('');
+const LOGIN_MARK = require('../../assets/brand/login-mark.png');
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_INVALID = 'Enter a valid email, like name@example.com.';
+const WRONG_CREDENTIALS = 'Email or password is wrong.';
+const SOCIAL_FALLBACK = "Sign-in didn't complete. Try again.";
+
+export default function LoginScreen({ navigation, route }) {
+  const { colors, isDark, layout, space, radius, type } = useTheme();
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+
+  const [email, setEmail] = useState(route?.params?.email ?? '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
   // One form-level message above Sign in, for every sign-in method.
   const [formError, setFormError] = useState(null);
-  const canSignIn = email.trim().length > 0 && password.length > 0;
+  const passwordRef = useRef(null);
 
-  const GOOGLE_FALLBACK = "Google sign-in didn't complete. Try again.";
-  const APPLE_FALLBACK = "Apple sign-in didn't complete. Try again.";
+  const busy = isLoading || isGoogleLoading || isAppleLoading;
+  const emailValid = EMAIL_PATTERN.test(email.trim());
+  const canSignIn = emailValid && password.length > 0;
+
+  // Signed out after the session expired: say so once on arrival.
+  useEffect(() => {
+    if (route?.params?.sessionExpired) {
+      toast.info("You've been signed out", { detail: 'Your session has expired. Sign in again.' });
+    }
+  }, [route?.params?.sessionExpired]);
 
   const goToMain = (userId) => {
     navigation.reset({
@@ -32,7 +71,7 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleLogin = async () => {
-    if (!canSignIn) return;
+    if (!canSignIn || busy) return;
 
     setFormError(null);
     setIsLoading(true);
@@ -43,7 +82,7 @@ export default function LoginScreen({ navigation }) {
       if (response.success) {
         goToMain(response.user.id);
       } else {
-        setFormError(describeError({ detail: response.message }, { fallback: 'Email or password is wrong.' }).message);
+        setFormError(describeError({ detail: response.message }, { fallback: WRONG_CREDENTIALS }).message);
       }
     } catch (error) {
       setFormError(describeError(error).message);
@@ -68,11 +107,11 @@ export default function LoginScreen({ navigation }) {
       if (result.success) {
         goToMain(result.user.id);
       } else {
-        setFormError(describeError({ detail: result.message }, { fallback: GOOGLE_FALLBACK }).message);
+        setFormError(describeError({ detail: result.message }, { fallback: SOCIAL_FALLBACK }).message);
       }
     } catch (error) {
       if (!isErrorWithCode(error) || error.code !== statusCodes.SIGN_IN_CANCELLED) {
-        setFormError(describeError(error, { fallback: GOOGLE_FALLBACK }).message);
+        setFormError(describeError(error, { fallback: SOCIAL_FALLBACK }).message);
       }
     } finally {
       setIsGoogleLoading(false);
@@ -80,6 +119,7 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleAppleSignIn = async () => {
+    if (busy) return;
     setFormError(null);
     setIsAppleLoading(true);
     try {
@@ -99,183 +139,246 @@ export default function LoginScreen({ navigation }) {
       if (result.success) {
         goToMain(result.user.id);
       } else {
-        setFormError(describeError({ detail: result.message }, { fallback: APPLE_FALLBACK }).message);
+        setFormError(describeError({ detail: result.message }, { fallback: SOCIAL_FALLBACK }).message);
       }
     } catch (error) {
       if (error.code !== 'ERR_REQUEST_CANCELED') {
-        setFormError(describeError(error, { fallback: APPLE_FALLBACK }).message);
+        setFormError(describeError(error, { fallback: SOCIAL_FALLBACK }).message);
       }
     } finally {
       setIsAppleLoading(false);
     }
   };
 
-  const { colors, isDark, toggleTheme } = useTheme();
-  const styles = createStyles(colors);
+  const markGap = height >= layout.tallScreen ? space.huge : space.xxxl;
+  // "Forgot password?" sits at its text height in the label row; the slop
+  // takes its touch area to 44.
+  const linkSlop = (layout.hitTarget - type.footnote.lineHeight) / 2;
+  const inlineLinkHitSlop = { top: linkSlop, bottom: linkSlop, left: space.sm, right: space.sm };
 
   return (
-    <>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1, backgroundColor: colors.background }}
-      >
-        <ScrollView 
-          contentContainerStyle={styles.scrollContainer}
+    <View style={styles.screen}>
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.bg} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.container}>
-            {/* Header with Trophy Icon */}
-            <View style={styles.header}>
-              <View style={styles.iconContainer}>
-                <Ionicons name="football" size={36} color={colors.accent} />
+          <View style={styles.column}>
+            {/* Brand block */}
+            <View style={styles.brand}>
+              <View style={styles.mark} accessible={false} importantForAccessibility="no-hide-descendants">
+                <Image source={LOGIN_MARK} style={styles.markImage} />
+                {isDark && <View pointerEvents="none" style={styles.markHairline} />}
               </View>
-              <Text style={styles.mainTitle}>Survivor Pool</Text>
-              <Text style={styles.subtitle}>Pick winners. Survive the season.</Text>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={fontScale.body} style={styles.wordmark}>
+                Survivor Pool
+              </Text>
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.tagline}>
+                Pick a team each week. Outlast your mates.
+              </Text>
             </View>
 
-            {/* Card Container */}
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>Welcome Back</Text>
-                <Text style={styles.cardDescription}>Sign in to continue your journey</Text>
-              </View>
+            <View style={{ height: markGap }} />
 
-              {/* Form */}
-              <View style={styles.form}>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Email</Text>
-                  <TextInput
-                    style={[styles.input, emailFocused && styles.inputFocused]}
-                    placeholder="email@example.com"
-                    placeholderTextColor={colors.placeholder}
-                    value={email}
-                    onChangeText={(text) => {
-                      setEmail(text);
-                      setFormError(null);
-                    }}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    onFocus={() => setEmailFocused(true)}
-                    onBlur={() => setEmailFocused(false)}
-                  />
-                </View>
+            {/* Form */}
+            <TextField
+              label="Email"
+              placeholder="name@example.com"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                setEmailError(null);
+                setFormError(null);
+              }}
+              onBlur={() => {
+                if (email.trim() && !EMAIL_PATTERN.test(email.trim())) setEmailError(EMAIL_INVALID);
+              }}
+              error={emailError}
+              editable={!busy}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="emailAddress"
+              autoComplete="email"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Password</Text>
-                  <TextInput
-                    style={[styles.input, passwordFocused && styles.inputFocused]}
-                    placeholderTextColor={colors.placeholder}
-                    value={password}
-                    onChangeText={(text) => {
-                      setPassword(text);
-                      setFormError(null);
-                    }}
-                    secureTextEntry
-                    onFocus={() => setPasswordFocused(true)}
-                    onBlur={() => setPasswordFocused(false)}
-                  />
-                </View>
-
-                <Text
-                  style={[styles.linkText, { alignSelf: 'flex-end', marginTop: -8, marginBottom: 16 }]}
+            <TextField
+              ref={passwordRef}
+              style={styles.fieldGap}
+              label="Password"
+              labelAccessory={
+                <Button
+                  variant="text"
+                  size="small"
+                  label="Forgot password?"
+                  disabled={busy}
                   onPress={() => navigation.navigate('ForgotPassword', { email })}
-                >
-                  Forgot password?
-                </Text>
+                  style={styles.inlineLink}
+                  hitSlop={inlineLinkHitSlop}
+                />
+              }
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                setFormError(null);
+              }}
+              editable={!busy}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="password"
+              autoComplete="current-password"
+              returnKeyType="go"
+              onSubmitEditing={handleLogin}
+              trailing={
+                <IconButton
+                  icon={showPassword ? 'hidePassword' : 'showPassword'}
+                  label={showPassword ? 'Hide password' : 'Show password'}
+                  size="sm"
+                  placement="inline"
+                  onPress={() => setShowPassword((v) => !v)}
+                />
+              }
+            />
 
-                <InlineError message={formError} />
+            <View style={styles.beforeButton} />
+            <InlineError message={formError} style={styles.formError} />
 
-                <TouchableOpacity 
-                  style={[styles.button, (isLoading || !canSignIn) && styles.buttonDisabled]} 
-                  onPress={handleLogin}
-                  disabled={isLoading || !canSignIn}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: isLoading || !canSignIn, busy: isLoading }}
-                  activeOpacity={0.8}
-                >
-                  {isLoading ? (
-                    <View style={styles.loadingContainer}>
-                      <ActivityIndicator color={colors.textOnAccent} style={styles.spinner} />
-                      <Text style={styles.buttonText}>Signing in...</Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.buttonText}>Sign In</Text>
-                  )}
-                </TouchableOpacity>
+            <Button
+              label="Sign in"
+              onPress={handleLogin}
+              loading={isLoading}
+              disabled={!canSignIn || (busy && !isLoading)}
+            />
 
-                <View style={styles.dividerRow}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>or</Text>
-                  <View style={styles.dividerLine} />
-                </View>
+            <View style={styles.divider} accessible={false} importantForAccessibility="no-hide-descendants">
+              <View style={styles.dividerLine} />
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.dividerText}>
+                or
+              </Text>
+              <View style={styles.dividerLine} />
+            </View>
 
-                <TouchableOpacity
-                  style={[styles.googleButton, isGoogleLoading && styles.googleButtonDisabled]}
-                  onPress={handleGoogleSignIn}
-                  disabled={isGoogleLoading}
-                  activeOpacity={0.8}
-                >
-                  {isGoogleLoading ? (
+            {Platform.OS === 'ios' && (
+              <View style={styles.socialGap} pointerEvents={busy ? 'none' : 'auto'}>
+                {isAppleLoading ? (
+                  // Same-size box with a spinner: the native button can't show one.
+                  <View
+                    style={[styles.appleButton, styles.applePlaceholder]}
+                    accessible
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Apple"
+                    accessibilityState={{ busy: true, disabled: true }}
+                  >
                     <ActivityIndicator color={colors.textPrimary} />
-                  ) : (
-                    <>
-                      <Ionicons name="logo-google" size={18} color={colors.textPrimary} />
-                      <Text style={styles.googleButtonText}>Continue with Google</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-
-                {Platform.OS === 'ios' && (
-                  isAppleLoading ? (
-                    <View style={[styles.googleButton, styles.appleButtonSpacing]}>
-                      <ActivityIndicator color={colors.textPrimary} />
-                    </View>
-                  ) : (
-                    <AppleAuthentication.AppleAuthenticationButton
-                      buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                      buttonStyle={isDark
+                  </View>
+                ) : (
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={
+                      isDark
                         ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                        : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                      cornerRadius={12}
-                      style={[styles.appleButton, styles.appleButtonSpacing]}
-                      onPress={handleAppleSignIn}
-                    />
-                  )
+                        : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                    }
+                    cornerRadius={radius.md}
+                    style={styles.appleButton}
+                    onPress={handleAppleSignIn}
+                  />
                 )}
               </View>
+            )}
 
-              {/* Footer */}
-              <View style={styles.cardFooter}>
-                <Text style={styles.footerText}>
-                  Don't have an account?{' '}
-                  <Text 
-                    style={styles.linkText} 
-                    onPress={() => navigation.navigate('Signup')}
-                  >
-                    Sign up
-                  </Text>
-                </Text>
-              </View>
-            </View>
+            <GoogleSignInButton onPress={handleGoogleSignIn} loading={isGoogleLoading} disabled={busy && !isGoogleLoading} />
 
-            {/* Theme Toggle & Demo Credentials */}
-            <View style={styles.bottomSection}>
-              <TouchableOpacity style={styles.themeToggle} onPress={toggleTheme}>
-                <Ionicons 
-                  name={isDark ? 'sunny' : 'moon'} 
-                  size={20} 
-                  color={colors.accent} 
-                />
-                <Text style={styles.themeToggleText}>
-                  {isDark ? 'Light Mode' : 'Dark Mode'}
-                </Text>
-              </TouchableOpacity>
-
+            <View style={styles.footer}>
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.footerText}>
+                New to Survivor Pool?
+              </Text>
+              <Button
+                variant="text"
+                size="medium"
+                label="Create account"
+                disabled={busy}
+                onPress={() => navigation.navigate('Signup')}
+                style={styles.footerLink}
+              />
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </>
+    </View>
   );
 }
+
+const useStyles = makeStyles(({ colors, space, radius, layout, type }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  // Vertically centred when the content is shorter than the screen.
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter },
+  column: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
+
+  brand: { alignItems: 'center' },
+  mark: {
+    width: layout.loginMark,
+    height: layout.loginMark,
+    borderRadius: radius.loginMark,
+    overflow: 'hidden',
+  },
+  markImage: { width: layout.loginMark, height: layout.loginMark },
+  // Dark mode only: the navy top edge disappears into bg (4.6).
+  markHairline: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: radius.loginMark,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  wordmark: {
+    ...type.title1,
+    fontWeight: weight.semibold, // title1 size at semibold (4.6)
+    color: colors.brandText,
+    textAlign: 'center',
+    marginTop: space.md,
+  },
+  tagline: { ...type.subhead, color: colors.textSecondary, textAlign: 'center', marginTop: space.xs },
+
+  fieldGap: { marginTop: space.md },
+  inlineLink: { minHeight: type.footnote.lineHeight, paddingHorizontal: 0 },
+  beforeButton: { height: space.xxl },
+  formError: { marginBottom: space.sm },
+
+  divider: { flexDirection: 'row', alignItems: 'center', marginVertical: space.lg },
+  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  dividerText: { ...type.footnote, color: colors.textSecondary, marginHorizontal: space.md },
+
+  socialGap: { marginBottom: space.sm },
+  appleButton: { height: layout.socialButtonHeight, width: '100%', borderRadius: radius.md },
+  applePlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    overflow: 'hidden',
+  },
+
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: space.xs,
+  },
+  footerText: { ...type.subhead, color: colors.textSecondary },
+  footerLink: { paddingHorizontal: space.xs },
+}));
