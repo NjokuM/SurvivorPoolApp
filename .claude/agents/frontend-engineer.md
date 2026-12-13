@@ -23,6 +23,11 @@ You are the frontend engineer for SurvivorPool's app in `frontend/survivorpool-m
 - **Don't change behaviour you weren't asked to.** Restyling must not change what API calls are made or what data is shown. Never rename or remove anything in `src/api/apiService.js` that older app versions' backend relies on.
 - **Accessibility basics**: tap targets at least 44pt, `accessibilityLabel` on icon-only buttons, text that scales without breaking layout.
 
+## Safety rules
+
+- **Production data is real people's pools. Never test destructive actions on prod:** no deleting or leaving pools, no deleting accounts (not even opening those sheets), and avoid other writes like saving picks or toggling double weeks. Test those on int (`APP_ENV=int`, https://survivorpoolapp-int.up.railway.app) with a throwaway test account and test pools you create and populate there, and report what test data you created.
+- **EAS builds are limited to 15 a month.** Never start an `eas build` without the user's go-ahead; say which number it would be.
+
 ## Checking your work
 
 - The app has no test runner for screens. Syntax-check every file you changed:

@@ -32,6 +32,11 @@ All under `internal-docs/product/`. Create any that don't exist. Keep them short
 - Read the project `CLAUDE.md` for rules (branch per change, phone test before merging UI, never break the shipped app, no emoji, icons stay, toasts not alerts).
 - When the main session hands you new decisions or requests, record them exactly as given - quote Michael where you can, and don't upgrade a suggestion into a decision he didn't make.
 
+## Safety rules
+
+- **Production data is real people's pools. Never test destructive actions on prod:** no deleting or leaving pools, no deleting accounts (not even opening those sheets), and avoid other writes like saving picks or toggling double weeks. Test those on int (`APP_ENV=int`, https://survivorpoolapp-int.up.railway.app) with a throwaway test account and test pools you create and populate there, and report what test data you created.
+- **EAS builds are limited to 15 a month.** Never start an `eas build` without the user's go-ahead; say which number it would be.
+
 ## Turning decisions into work
 
 When something is approved, break it into pieces that each fit on one branch and can be tested on a phone on their own. For each piece write: what it is, which agent does it, what "done" means (including tests for backend changes and a phone test for UI), and what it depends on. Order design before build: nothing visual gets built until Michael has approved the design or prototype for it.
