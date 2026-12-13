@@ -2,6 +2,8 @@
 
 Version 1, 2026-12-12. Approved basis: brand direction B (deep purple and green), Phosphor icons, product name "Survivor Pool" (two words). Result colours per Michael, 2026-12-12: win green, draw amber, loss red, waiting grey.
 
+Updated 2026-12-13: new app icon and login mark (4.6), per Michael. The crest-tick app icon is retired; `CrestTickIcon` stays as an in-app icon.
+
 This file is the source of truth for colour, type, spacing, icons and components. Copy rules live in `voice.md`. Finding IDs (C1, K4, P11...) refer to `audit-2026-12-12.md`.
 
 Rules that apply everywhere:
@@ -17,7 +19,7 @@ Rules that apply everywhere:
 
 ### 1.1 Principles
 
-- **Purple is the brand.** Hero blocks, the app icon, the active tab, selected states, the wordmark. Same hue in both themes, so light mode no longer looks like a different app (K1).
+- **Purple is the brand.** Hero blocks, the active tab, selected states, the wordmark. The app icon is separate artwork (4.6); its navy `#010c22` is an asset colour for the splash and Android icon background, not a UI token. Same hue in both themes, so light mode no longer looks like a different app (K1).
 - **Green means "do this" and "you won".** The primary button, the live dot and win results. Nothing decorative is green.
 - **Neutrals lean slightly purple**, so greys sit with the brand instead of looking like stock iOS grey.
 - **Meaning colours are fixed per concept** and used for nothing else: win green, draw amber, loss red, waiting grey, lives crimson, double week blue, warning orange, danger red.
@@ -69,7 +71,7 @@ The brand purple is `#3D0A49`, one step lighter and slightly bluer than the old 
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `brand` | `#3D0A49` | `#3A0F45` | Brand fills: hero block, login tile, settings squircles |
+| `brand` | `#3D0A49` | `#3A0F45` | Brand fills: hero block, settings squircles |
 | `onBrand` | `#FFFFFF` | `#FFFFFF` | Text and icons on `brand` |
 | `onBrandSecondary` | `#D9C8E0` | `#D9C8E0` | Secondary text on `brand` |
 | `brandText` | `#3D0A49` | `#D3B3E2` | Brand as text or icon on surfaces: active tab, selected radio, text buttons, wordmark |
@@ -159,7 +161,6 @@ Body text needs 4.5:1, large text (24pt, or 18.7pt bold) and icons 3:1.
 | `warningText` on `warningSubtle` / `surface` | 6.0 / 6.6 | 6.8 / 8.9 |
 | Icons on `surface`: `lives`, `double`, `warning`, `waiting`, `danger` | 5.1, 5.2, 4.3, 5.7, 5.6 | 5.6, 7.5, 8.9, 5.4, 4.4 |
 | `toastText` / `toastTextSecondary` / `toastAction` on `toastBg` | 13.8 / 8.8 / 10.8 | 12.1 / 7.7 / 9.4 |
-| Accent green on the purple app icon | 10.3 | - |
 
 Known low pairs, accepted:
 - The primary button fill against a white screen is 1.9:1. The button is identified by its label (9.6:1) and position, which is the same trade-off the Premier League app makes.
@@ -228,7 +229,7 @@ No negative margins. No values outside the scale. `StyleSheet.hairlineWidth` for
 | `radius.lg` | 14 | Grouped lists, cards, toasts, sheet top corners, option cards |
 | `radius.full` | 999 | Pills, avatars, round icon buttons |
 
-One exception: the 72pt login brand tile uses 16 to match the iOS app icon mask ratio.
+One exception: the login mark (4.6) is an image clipped to the iOS app-icon ratio, 22.37% of its size (20 at 88pt). It is not a token and is used nowhere else.
 
 ### 3.3 Elevation (two levels)
 
@@ -414,7 +415,7 @@ Two bolts built from Phosphor's own `Lightning` centreline (`m96 240 16-80-64-24
   - `duotone`: shield stroked, shield interior at 0.2, heart filled solid in `color`.
 - **Colour:** `lives` when it stands for the format or a lives count. Lives counts in rows still use a row of stock `HeartIcon`.
 
-#### CrestTickIcon (pick, Pick tab, app mark)
+#### CrestTickIcon (pick, Pick tab, empty states)
 
 The silhouette must not look like Phosphor's `ShieldCheck` (which means "secure"). It is a football crest: flat top, straight sides, straight lines down to a point, no curves.
 
@@ -423,27 +424,42 @@ The silhouette must not look like Phosphor's `ShieldCheck` (which means "secure"
 - **Weights:**
   - `regular`: crest and tick stroked 16.
   - `bold`: both stroked 24.
-  - `fill`: crest filled (fill plus a 16 stroke in the same colour); tick knocked out through a mask (tick stroked black at 16, 24 for the app icon).
+  - `fill`: crest filled (fill plus a 16 stroke in the same colour); tick knocked out through a mask (tick stroked black at 16).
   - `duotone`: `regular`, plus the crest interior at 0.2.
 - **Colour:** `brandText` when active; neutral when inactive. In duotone empty states the second tone is `brand`.
+- It is no longer the app icon or the login mark (retired 2026-12-13, see 4.6). Everywhere else it is used stays as specified.
 
 ### 4.6 App icon and login mark
 
-**App icon** (`assets/icon.png`, 1024 x 1024, no transparency):
-- Full-bleed `#3D0A49` square. No drawn border, no rounded corners, no gradient, glow, text, stars or second ball. iOS and Android apply their own masks (fixes the frame-in-frame in S4).
-- `CrestTickIcon` in `fill` weight, colour `#00F07D`, with the tick knocked out so the purple shows through.
-- Mark size: crest 614px wide (60% of the canvas), centred. Optical centre: shift it up 12px, because the pointed base carries less visual weight.
-- Strokes at icon scale: the crest-tick grid scaled 4x (256 to 1024) gives a 64px tick knockout, which stays open at 29pt.
-- **iOS 18 variants:** dark: same mark on `#110C15`; tinted: the mark as a white-on-transparent layer.
-- **Android adaptive icon:** background layer solid `#3D0A49`; foreground layer is the mark inside the 66dp safe zone of the 108dp canvas (crest about 56dp wide). Add a monochrome layer (the mark in white) for themed icons. `app.json` `android.adaptiveIcon.backgroundColor` becomes `#3D0A49`.
-- **Splash:** `#3D0A49` background, the mark at 120pt, no text. `app.json` `splash.backgroundColor` becomes `#3D0A49`.
-- **Check:** test at 29, 40 and 60pt on light and dark wallpapers, next to the FotMob and Premier League icons.
+Decided by Michael on 2026-12-13. Replaces the flat crest-tick icon and the 72pt purple login tile from version 1.
 
-**Login mark:**
-- A 72pt tile in `brand`, radius 16, holding `CrestTickIcon` `fill` at 48pt in `accent` (tick knocked out to `brand`). This is the only place the mark sits in a container.
+**App icon:**
+- A stylised 3D render: a white football sitting in a glossy pool of crimson on a floodlit pitch at night, two floodlights behind, dark navy sky.
+- Files (all under `frontend/survivorpool-mobile/`):
+  - `assets/icon.png`: 1024 x 1024, full bleed, no transparency, no drawn corners. iOS applies its own mask.
+  - `assets/brand/app-icon-source.png`: the original render. Regenerate every derived file from this, never from `icon.png`.
+  - Brief and prompts: `internal-docs/design/app-icon-brief.md`.
+- **Android adaptive icon** (`assets/adaptive-icon.png`): the same art inset to 700px on a 1024 canvas, so circle and squircle masks keep the whole scene. Background layer `#010c22` (`app.json` `android.adaptiveIcon.backgroundColor`).
+- **Splash** (`assets/splash-icon.png`): the icon with rounded corners, centred on `#010c22` (`app.json` `splash.backgroundColor`). No text.
+- `#010c22` matches the navy of the artwork. It is an asset colour, not a UI token; screens never use it.
+- **Not yet produced:** an iOS 18 tinted variant and an Android monochrome (themed icon) layer. A single-subject render has no clean monochrome form; if one is wanted, use a white silhouette of the ball over the pool shape. The dark-mode iOS variant can be the same art, which is already dark.
+- **Check:** at 29, 40 and 60pt on light and dark wallpapers, next to the FotMob and Premier League icons, and in a phone build.
+
+**Trade-off on S4 (accepted):** the audit flagged the old icon as looking AI-generated. The new icon is also AI-generated, a conscious choice. What made the old one read as AI was text, lens flare, stars, a silhouette player and a drawn frame. The new one follows the brief's rules instead: no text, one clear subject, full bleed, reads at 29pt. Before release, check the image tool's commercial-use terms. If it ever needs replacing, the brief is the spec.
+
+**Login mark** (Michael: "use the new icon artwork for the login"):
+- The icon image itself, 88 x 88pt, centred, `borderRadius` 20 (22.37% of 88, the iOS app-icon ratio) with `overflow: 'hidden'`. A plain rounded rectangle; iOS's continuous corner is not needed at this size.
+- Nothing around it: no extra tile, background, shadow, glow or ring (S5). This is the only place the artwork appears inside the app.
+- Asset: a 264 x 264 copy of `assets/icon.png` (@3x of 88pt), not the 1024 original, to keep the login screen light. Regenerate from `assets/brand/app-icon-source.png` if the icon changes.
+- Decorative: `accessible={false}`. The wordmark carries the name.
 - Below it, with `space.md`: the wordmark "Survivor Pool" in `title1` (28/34) but semibold, `brandText` (purple in light, `#D3B3E2` in dark).
 - Then the tagline in `subhead`, `textSecondary`: "Pick a team each week. Outlast your mates." (see voice.md).
-- No glow, ring or pastel circle (S5).
+- Mark to form: `space.huge`, as before.
+- **Light mode** (`bg` `#F6F4F8`): the dark navy art stands out clearly on the pale background; its edges are defined. No border.
+- **Dark mode** (`bg` `#110C15`): the bottom half (green pitch, crimson pool) stands out, but the top edge is near-black navy at about 1.1:1 against `bg`, so the top corners dissolve and the tile looks cut off. Add a 1pt hairline in `border` (`#2E2735`) around the image, with the same 20pt radius, drawn on top of the image so it sits inside the 88pt. Dark mode only.
+- **Small screens:** 88pt at all widths, including iPhone SE (375pt). If the form doesn't fit above the keyboard on SE, the screen scrolls; the mark doesn't shrink.
+
+**Matchday artwork, not assigned yet:** `assets/brand/matchday-artwork.png` is a second render in the same style, kept for later use (store listing, onboarding or a splash hero). It isn't used anywhere yet. Assign it in a spec before anyone builds with it; inside the app the same no-text, no-glow rules apply.
 
 ---
 

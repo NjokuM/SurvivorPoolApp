@@ -12,7 +12,6 @@ Most blocking first.
 
 | # | Question | Options | Recommendation | Asked | Blocks |
 |---|---|---|---|---|---|
-| W9 | Login mark on the Sign in screen (audit S5), now that the app icon is decided (W8) | (a) The new app icon artwork (ball in a pool of crimson) in a tile / (b) the flat crest-tick in a purple brand tile, as `design-system.md` 4.6 has it today | (a), for consistency with the app icon: the first thing a new user sees after installing matches what they tapped. Recommended by product-manager; product-designer to confirm it works at the tile size in the Sign in prototype | Raised 2026-12-13 | Sign in prototype, Phase 3 Sign in build (S5), `design-system.md` 4.6 update |
 | W6 | Which "Irish league" is the launch target | League of Ireland (season runs Feb-Nov, so the 2027 season starts before the redesign is ready) / NIFL Premiership (Aug-May, same calendar as the Premier League) | Treat August 2027 as the launch for both; Irish pools join when their next season starts. Not urgent | Raised by product-manager 2026-12-12 | Which competitions are curated for launch (CP3), store listing wording |
 
 ---
@@ -21,6 +20,7 @@ Most blocking first.
 
 ### 2026-12-13
 
+- **W9 Login mark: the Sign in screen uses the new app icon artwork (ball in a pool of crimson, `assets/icon.png`) as its mark, not the crest-tick in a purple brand tile.** Michael: "use the new icon artwork for the login". Recommended by product-manager (option (a)): the first thing a new user sees after installing matches the icon they tapped. Affects: Sign in prototype (unblocked), Phase 3 Sign in build (audit S5), `design-system.md` section 4.6 (product-designer updating it now on `feat/app-icon-ball-in-pool`). The crest-tick stays as the Pick tab and empty-state icon (W2 unchanged).
 - **W8 App icon: the "ball in a pool of crimson" concept, floodlit stylised 3D version (F2 restyled), first of the two final renders.** Michael: "yes go ahead with the first one". Earlier: "I think that's the best app icon route to go" and "Survivor Pool... Football, crimson blood. It makes sense." Generated with ChatGPT from the brief in `internal-docs/design/app-icon-brief.md`. Recommended by the main session: the first render's ball is bigger and reads better at 29pt, and it is cleaner and more icon-like. Affects: app icon (S4), Android adaptive icon, splash, favicon, store listing art, login mark (S5, now W9), `design-system.md` 4.6 and the design system page.
   - Supersedes the design system's flat crest-tick app icon (`design-system.md` 4.6, Michael found it "too plain and simple"). The crest-tick stays as a custom icon for the Pick tab and empty states (W2 unchanged).
   - Conscious trade-off: audit S4 warned the old icon looked AI-generated. The new one is AI-generated too, but it follows the brief's rules that S4 was about: no text, one clear subject, full bleed, reads at home-screen size. Michael and the main session accepted this knowingly.

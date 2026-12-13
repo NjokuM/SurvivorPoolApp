@@ -27,7 +27,7 @@ Two findings are in progress: S4 (new app icon on `feat/app-icon-ball-in-pool`, 
 
 Result colours decided 2026-12-12 (win green, draw amber, loss red, waiting grey; double week moved to blue by the designer): affects S2, X2, E5. Design system, voice guide and Toast/ConfirmSheet spec written 2026-12-12 and waiting on Michael's review; no finding is marked fixed until it is built.
 
-Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4, S5, S6, K1. Their designs are now being written on `docs/design-system` (Phase 1); the findings stay Not started until the fix is built.
+Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4, S5, S6, K1. Their designs are now being written on `docs/design-system` (Phase 1); the findings stay Not started until the fix is built. S5's login mark decided 2026-12-13 (W9: new app icon artwork), so the Sign in prototype is unblocked.
 
 ## Copy (22)
 
@@ -63,7 +63,7 @@ Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4
 | S1 | ⚡ emoji in UI text | M | In progress | 2 (plain-text replacement), 3 (DoubleWeekTag icon) | Fixes on parked `fix/double-week-admin-and-confirm` (`e9a192d`, `969c3bc`) did not land on `main`; all 5 ⚡ listed above remain |
 | S2 | ✓/✗ glyphs mixed with letters for results | M | Not started | 3 | Result colours decided 2026-12-12; ResultBadge specified in `design-system.md` |
 | S4 | App icon looks AI-generated | M | In progress | 3 | W8 decided 2026-12-13: ball in a pool of crimson (supersedes the flat crest-tick). Built on `feat/app-icon-ball-in-pool` (`8d20874`), waiting on Michael's phone test; reaches users with the next store release. Still AI-generated, but meets the brief's rules (no text, one subject, full bleed, reads small); trade-off accepted knowingly |
-| S5 | Login logo is clip art | M | Not started | 3 | Waiting on Michael (W9): new app icon artwork (recommended) or crest-tick in a brand tile |
+| S5 | Login logo is clip art | M | Not started | 3 | W9 decided 2026-12-13: use the new app icon artwork (`assets/icon.png`). `design-system.md` 4.6 being updated on `feat/app-icon-ball-in-pool`; next the Sign in prototype, then the Phase 3 build |
 | S3 | Typed bullet characters | S | Not started | 2 | - |
 | S6 | No icon rules | S | Not started | 3 | Phosphor chosen; rules being written on `docs/design-system` |
 | S8 | Every icon in the same pastel circle | S | Not started | 3 | - |

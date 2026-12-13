@@ -42,9 +42,9 @@ Progress 2026-12-12: design system, voice guide and Toast/ConfirmSheet spec writ
 | Tie display in standings (W5) | Shipped 2026-12-13: points, goal difference, goals scored, then "=1" | Michael | S | - | `decisions.md` 2026-12-13 |
 | One password rule (W7) | Shipped 2026-12-13: at least 8 characters everywhere, no other rules | Michael | S | - | `decisions.md` 2026-12-13 |
 | App icon direction (W8) | Shipped 2026-12-13: ball in a pool of crimson, floodlit 3D (F2 restyled), first render | Michael | S | - | `decisions.md` 2026-12-13, `internal-docs/design/app-icon-brief.md` |
-| Update `design-system.md` section 4.6 and the design system page to the new app icon (they still describe the flat crest-tick); fold in the login mark once W9 is decided. Done: 4.6 and the page show the new icon and its rules, crest-tick kept as the Pick/empty-state icon | Not started, can start now (login mark part waits on W9) | product-designer | S | W8 (done), W9 | `internal-docs/design/design-system.md` 4.6, https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
-| Login mark for Sign in (W9): new icon artwork or crest-tick tile | Waiting on Michael; recommend the new icon artwork | Michael | S | W8 (done) | `decisions.md` W9, audit S5 |
-| Prototypes: Pool summary, Make Pick, Standings + Player picks, Sign in, Create Pool | Not started | product-designer | L | Michael's review of the design system page (W5 and W7 decided 2026-12-13, so Standings and Sign in can be final; Sign in's login mark follows W9) | audit "Screens to mock up first", "Create Pool" |
+| Update `design-system.md` section 4.6 and the design system page to the new app icon and the login mark (W9: new icon artwork on Sign in). Done: 4.6 and the page show the new icon, its rules and the login mark; crest-tick kept as the Pick/empty-state icon | In progress 2026-12-13 (4.6 being updated on `feat/app-icon-ball-in-pool`; design system page still to update) | product-designer | S | W8 (done), W9 (done) | `internal-docs/design/design-system.md` 4.6 on `feat/app-icon-ball-in-pool`, https://claude.ai/artifact/RMEAQ4iAo8ocQwVjJCaAWH |
+| Login mark for Sign in (W9) | Shipped 2026-12-13: the new app icon artwork (`assets/icon.png`) | Michael | S | - | `decisions.md` 2026-12-13 |
+| Prototypes: Pool summary, Make Pick, Standings + Player picks, Sign in, Create Pool | Not started | product-designer | L | Michael's review of the design system page (W5, W7 and W9 decided 2026-12-13, so Standings and Sign in can be final; Sign in uses the new icon artwork as its mark) | audit "Screens to mock up first", "Create Pool" |
 | Michael reviews and signs off prototypes | Not started | Michael | S | Prototypes | - |
 
 ## Phase 2 - Quick wins (target 2027-03-31, released as an app update to the current pools)
@@ -82,7 +82,7 @@ Goal: every screen built from shared components, core screens first. Each screen
 | Pool screen: header, fixed tab bar, Summary | Not started | frontend-engineer | M | Components | L2, P3, P4, K2, K3 |
 | Make Pick (fixture list, confirm bar, double-week control) | Not started | frontend-engineer | L | Components | P5, T2, L4, S1 |
 | Standings + Player picks + Team picks; players table shows the backend rank with "=1" for shared positions | Not started | frontend-engineer | M | Components, W5 (done), backend tiebreak | P9, S2, T5, L6, E5 |
-| Sign in, signup, forgot password; new login mark | Not started | frontend-engineer | M | Components, login mark (W9) | A1, S5, P8, T8, L3, C12 |
+| Sign in, signup, forgot password; new login mark (app icon artwork, W9) | Not started | frontend-engineer | M | Components, Sign in prototype approved (W9 decided 2026-12-13) | A1, S5, P8, T8, L3, C12 |
 | Create Pool (chooser, Join, 3 steps, share-invite success) | Not started | frontend-engineer | L | Components, curated competition list | CP1-CP13 |
 | Curate the competition list and fix wrong crests on prod | Not started | backend + Michael (which leagues) | M | W6 | CP3 |
 | My Pools, Info, Profile, Archived, Admin edit, Help | Not started | frontend-engineer | L | Core screens done | C16, L1, P2, P7, P10, S8, E1-E4 |
