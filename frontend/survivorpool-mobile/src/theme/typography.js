@@ -7,6 +7,7 @@ export const weight = {
   // Roboto has no 600 and RN snaps it to bold, so Android uses Medium.
   semibold: Platform.select({ android: '500', default: '600' }),
   bold: '700',
+  heavy: '800', // table points (table.md 11)
 };
 
 // Spread into any style for numbers that sit in columns or change in place.
@@ -43,4 +44,11 @@ export const type = {
   caption: style(12, 16, weight.regular),
   captionStrong: style(12, 16, weight.semibold),
   code: style(28, 34, weight.semibold, { ...tabular, letterSpacing: 2 }),
+  // Table grid (table.md 11): the original pre-redesign table sizes.
+  tableHeader: style(12, 16, weight.bold, tabular),
+  tableRank: style(13, 18, weight.bold, tabular),
+  tableCell: style(14, 18, weight.semibold, tabular),
+  tablePoints: style(14, 18, weight.heavy, tabular),
+  tableName: style(15, 20, weight.regular),
+  tableNameStrong: style(15, 20, weight.semibold),
 };

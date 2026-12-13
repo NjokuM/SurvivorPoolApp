@@ -304,6 +304,6 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   line1: { ...type.body, color: colors.textPrimary },
   line2: { ...type.subhead, color: colors.textSecondary },
   live: { color: colors.accentText },
-  ptsColumn: { width: layout.pool.ptsColumn, alignItems: 'flex-end', textAlign: 'right' },
+  ptsColumn: { width: layout.table.pts, alignItems: 'flex-end', textAlign: 'right' },
   ptsText: { ...type.subhead, ...tabular, color: colors.textSecondary, textAlign: 'right' },
 }));

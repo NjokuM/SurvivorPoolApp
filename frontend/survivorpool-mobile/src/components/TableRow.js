@@ -1,10 +1,12 @@
-// Table grid (table.md 2.3 to 2.5, plus Michael's prototype review): the
-// header and every row share one fixed column grid, so each number sits
-// under its heading.
+// Table grid (table.md 2.3 to 2.5, plus Michael's reviews in sections 10
+// and 11): the header and every row share one fixed column grid, so each
+// number sits under its heading. Spacing follows the original
+// pre-redesign table (layout.table).
 //
-//   points / teams: rank 26 | name flex | P W D L 20 each | GD 34 | Pts 30 | chevron 16
-//   survivor:       rank 26 | name flex | P W D L 20 each | Pts 30 | lives 34 | chevron 16
-//   column gap 4, row padding 12. Numbers right-aligned and tabular.
+//   points / teams: rank 36 | name flex (padding 6) | P W D L 26 each | GD 36 | Pts 36 | chevron 16
+//   survivor:       rank 36 | name flex (padding 6) | P W D L 26 each | Pts 36 | lives 28 | chevron 16
+//   no column gap, row padding 14 x 8, header padding 10 x 8.
+//   Numbers right-aligned, tabular, always full size (no auto-shrink).
 //
 // Above a font scale of 1.3 the grid can't hold, so rows stack (X4):
 // line 1 rank, name, "You", main number; line 2 the other numbers. The
@@ -16,7 +18,7 @@
 //   rank         backend rank (players) or position (teams)
 //   shared       players only: prefix "=" (teams never show "=")
 //   name         player name; or `team` for the teams variant
-//   team         { name, short_name, logo }, shown with TeamLabel inline
+//   team         { name, short_name, logo }, shown as a 20pt crest + name
 //   you          brandSubtle fill, bodyStrong name, "You" pill
 //   out          survivor: name secondary, heart-break in the lives cell
 //   played won drawn lost goalDifference points lives
@@ -28,7 +30,7 @@
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Icon from './Icon';
 import Pill from './Pill';
-import TeamLabel from './TeamLabel';
+import { TeamCrest } from './TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatSigned, formatTableRank, spokenRank, spokenSigned } from '../utils/format';
 
@@ -40,12 +42,11 @@ export function useTableStacked() {
   return scale > layout.table.stackAbove;
 }
 
-// Shared cell props for numbers: shrink a little rather than clip between
-// the default size and the stacking point.
+// Shared cell props for numbers. Never auto-shrink (Michael's phone review,
+// table.md 11): iOS shrank whole rows whose width was marginally tight. The
+// columns are wide enough instead, and above fontScale.compact rows stack.
 const numberText = {
   numberOfLines: 1,
-  adjustsFontSizeToFit: true,
-  minimumFontScale: 0.8,
   maxFontSizeMultiplier: fontScale.compact,
 };
 
@@ -118,7 +119,7 @@ export default function TableRow({
   style,
   testID,
 }) {
-  const { colors } = useTheme();
+  const { colors, layout } = useTheme();
   const styles = useStyles();
   const stacked = useTableStacked();
   const survivor = variant === 'survivor';
@@ -145,16 +146,22 @@ export default function TableRow({
   const label = accessibilityLabel ?? parts.join(', ');
 
   const nameColor = out ? colors.textSecondary : colors.textPrimary;
-  const nameNode = teams ? (
-    <TeamLabel team={team} form="name" variant="inline" accessible={false} style={styles.shrink} />
-  ) : (
+  const nameText = (
     <Text
       numberOfLines={1}
       maxFontSizeMultiplier={fontScale.body}
       style={[you ? styles.nameStrong : styles.nameText, { color: nameColor }, styles.shrink]}
     >
-      {name}
+      {displayName}
     </Text>
+  );
+  const nameNode = teams ? (
+    <View style={[styles.teamName, styles.shrink]}>
+      <TeamCrest uri={team?.logo} size={layout.table.logo} />
+      {nameText}
+    </View>
+  ) : (
+    nameText
   );
 
   const livesCell = out ? (
@@ -209,7 +216,7 @@ export default function TableRow({
   } else {
     body = (
       <>
-        <Text {...numberText} style={[styles.cell, styles.rank, styles.left]}>
+        <Text {...numberText} style={[styles.rankText, styles.rank]}>
           {rankText}
         </Text>
         <View style={[styles.name, styles.nameWrap]}>
@@ -278,19 +285,18 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: t.gap,
-      minHeight: t.headerHeight,
       paddingHorizontal: t.rowPadding,
+      paddingVertical: t.headerPaddingVertical,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
-    headerCell: { ...type.caption, ...tabular, color: colors.textSecondary, textAlign: 'right' },
+    headerCell: { ...type.tableHeader, color: colors.textSecondary, textAlign: 'right' },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: t.gap,
-      minHeight: layout.rowMinHeight,
       paddingHorizontal: t.rowPadding,
-      paddingVertical: layout.rowPaddingVertical,
+      paddingVertical: t.rowPaddingVertical,
     },
     pressed: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.pressed },
     divider: {
@@ -302,7 +308,7 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => {
       backgroundColor: colors.border,
     },
     rank: { width: t.rank },
-    name: { flex: 1, minWidth: 0 },
+    name: { flex: 1, minWidth: 0, paddingHorizontal: t.namePadding },
     stat: { width: t.stat },
     gd: { width: t.gd },
     pts: { width: t.pts },
@@ -311,15 +317,17 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => {
     span: { width: spanWidth },
     left: { textAlign: 'left' },
     cellEnd: { alignItems: 'flex-end' },
-    cell: { ...type.subhead, ...tabular, color: colors.textSecondary, textAlign: 'right' },
+    cell: { ...type.tableCell, color: colors.textSecondary, textAlign: 'right' },
+    rankText: { ...type.tableRank, color: colors.textPrimary, textAlign: 'left' },
     nameWrap: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minWidth: 0 },
+    teamName: { flexDirection: 'row', alignItems: 'center', gap: t.namePadding },
     shrink: { flexShrink: 1, minWidth: 0 },
     centerSelf: { alignSelf: 'center' },
-    nameText: type.body,
-    nameStrong: type.bodyStrong,
-    ptsText: { ...type.bodyStrong, ...tabular, color: colors.textPrimary, textAlign: 'right' },
+    nameText: type.tableName,
+    nameStrong: type.tableNameStrong,
+    ptsText: { ...type.tablePoints, color: colors.textPrimary, textAlign: 'right' },
     livesInner: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
-    livesText: { ...type.subheadStrong, ...tabular, color: colors.livesText },
+    livesText: { ...type.tableCell, color: colors.livesText },
     notPicked: { ...type.footnote, color: colors.textTertiary, textAlign: 'right' },
     stackedBody: { flex: 1, minWidth: 0, gap: space.xxs },
     stackedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

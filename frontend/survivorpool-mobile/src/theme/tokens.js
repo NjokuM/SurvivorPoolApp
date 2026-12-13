@@ -258,17 +258,22 @@ export const layout = {
   avatar: { xs: 24, sm: 32, md: 40, lg: 64 },
   avatarInitialRatio: 0.45,
   emptyBodyMaxWidth: 300, // EmptyState body (7.16)
-  // Table grid (table.md section 10): fixed columns, name flexes.
+  // Table grid (table.md sections 10 and 11): fixed columns, name flexes.
+  // Spacing follows the original pre-redesign table (Michael's phone
+  // review, 2026-12-13). No column gap: the fixed widths do the spacing.
   table: {
-    rank: 26,
-    stat: 20,
-    gd: 34,
-    pts: 30,
-    lives: 34,
+    rank: 36,
+    stat: 26, // P W D L
+    gd: 36, // wide cells
+    pts: 36,
+    lives: 28,
     chevron: 16,
-    gap: 4,
-    rowPadding: 12,
-    headerHeight: 36,
+    logo: 20, // team crest in the Teams table
+    namePadding: 6, // either side of the name cell; also crest-to-name gap
+    gap: 0,
+    rowPadding: 8, // horizontal, header and rows
+    rowPaddingVertical: 14,
+    headerPaddingVertical: 10,
     stackAbove: 1.3, // font scale above which rows stack (X4)
   },
   // Pool screens (pool-summary.md, make-pick.md, table.md)
@@ -283,7 +288,6 @@ export const layout = {
     cellBorder: 2, // selected team cell outline (always drawn, transparent at rest)
     choiceChip: 36, // double-week "Change" chips
     gwColumn: 32, // Player picks gameweek column
-    ptsColumn: 32, // Player picks points column
   },
 };
 
