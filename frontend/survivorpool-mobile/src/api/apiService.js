@@ -36,6 +36,17 @@ const getErrorMessage = (error) => {
   return error.message || 'An unexpected error occurred';
 };
 
+// The Error every wrapped call throws. `message` is unchanged from before
+// (older screens still show it); `status`, `detail` and `code` are added so
+// describeError (src/api/errors.js) can map by status and known detail.
+const toApiError = (error) => {
+  const apiError = new Error(getErrorMessage(error));
+  apiError.status = error.response?.status;
+  apiError.detail = error.response?.data?.detail;
+  apiError.code = error.code;
+  return apiError;
+};
+
 // ==================== AUTH ====================
 
 // Emails are case-insensitive - "Michael@email.com" and "michael@email.com"
@@ -95,7 +106,7 @@ export const signup = async (userData) => {
   } catch (error) {
     // Show the server's reason ("Email already in use", "Use at least 8
     // characters...") rather than axios's "Request failed with status code 400".
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -204,7 +215,7 @@ export const changePassword = async (currentPassword, newPassword) => {
     await storeTokens(res.data.access_token, res.data.refresh_token);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -215,7 +226,7 @@ export const forgotPassword = async (email) => {
     const res = await API.post('/forgot-password', { email: normalizeEmail(email) });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -231,7 +242,7 @@ export const resetPassword = async (email, code, newPassword) => {
     await storeUser(res.data.user);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -246,7 +257,7 @@ export const registerPushToken = async (token, platform) => {
     const res = await API.post('/users/me/push-token', { token, platform });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -268,7 +279,7 @@ export const updateNotificationPreferences = async (preferences) => {
     const res = await API.put('/users/me/notification-preferences', preferences);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -295,7 +306,7 @@ export const updateProfile = async (updates) => {
     await storeUser({ id: res.data.id, email: res.data.email });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -443,7 +454,7 @@ export const joinPoolByCode = async (sessionCode, userId) => {
     const res = await API.post('/pools/join_by_code', { user_id: userId, session_code: sessionCode });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -467,7 +478,7 @@ export const createPool = async (poolData) => {
     const res = await API.post('/pools/create', backendPoolData);
     return res.data; // Backend returns pool with session_code
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -481,7 +492,7 @@ export const leavePool = async (poolId, userId) => {
     const res = await API.delete(`/pools/${poolId}/leave`, { params: { user_id: userId } });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -495,7 +506,7 @@ export const deletePool = async (poolId, userId) => {
     const res = await API.delete(`/pools/${poolId}`, { params: { user_id: userId } });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -530,7 +541,7 @@ export const getTeamLeaderboard = async (poolId) => {
     const res = await API.get(`/pools/${poolId}/team-leaderboard`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -546,7 +557,7 @@ export const getTeamPicks = async (poolId, teamId) => {
     const res = await API.get(`/pools/${poolId}/team-leaderboard/${teamId}`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -562,7 +573,7 @@ export const getDoubleWeeks = async (poolId) => {
     const res = await API.get(`/pools/${poolId}/double-weeks/me`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -571,7 +582,7 @@ export const activateDoubleWeek = async (poolId, gameweek) => {
     const res = await API.post(`/pools/${poolId}/double-weeks`, { gameweek });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -581,7 +592,7 @@ export const deactivateDoubleWeek = async (poolId, gameweek) => {
     const res = await API.delete(`/pools/${poolId}/double-weeks/${gameweek}`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -591,7 +602,7 @@ export const setDoubleWeekAllowance = async (poolId, doubleWeeks) => {
     const res = await API.put(`/pools/${poolId}/double-weeks/allowance`, { double_weeks: doubleWeeks });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -601,7 +612,7 @@ export const getMemberDoubleWeeks = async (poolId) => {
     const res = await API.get(`/pools/${poolId}/double-weeks/members`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -611,7 +622,7 @@ export const setMemberDoubleWeeks = async (poolId, memberId, doubleWeeks) => {
     const res = await API.put(`/pools/${poolId}/double-weeks/members/${memberId}`, { double_weeks: doubleWeeks });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -710,7 +721,7 @@ export const createPick = async (pickData) => {
     const res = await API.post('/picks/', pickData);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -765,7 +776,7 @@ export const adminSetUserPicks = async (poolId, userId, picks) => {
     const res = await API.put(`/admin/pools/${poolId}/users/${userId}/picks`, { picks });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 

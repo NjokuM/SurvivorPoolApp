@@ -190,6 +190,34 @@ describe('Auth API', () => {
     });
   });
 
+  describe('thrown errors', () => {
+    it('keep the old message and add status, detail and code for describeError', async () => {
+      API.post.mockRejectedValueOnce({
+        message: 'Request failed with status code 404',
+        code: 'ERR_BAD_REQUEST',
+        response: { status: 404, data: { detail: 'Invalid session code' } },
+      });
+
+      const error = await joinPoolByCode('ABC123', 1).catch((e) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe('Invalid session code');
+      expect(error.status).toBe(404);
+      expect(error.detail).toBe('Invalid session code');
+      expect(error.code).toBe('ERR_BAD_REQUEST');
+    });
+
+    it('leave status undefined when there was no response (offline)', async () => {
+      API.delete.mockRejectedValueOnce({ message: 'Network Error', code: 'ERR_NETWORK' });
+
+      const error = await leavePool(1, 1).catch((e) => e);
+
+      expect(error.message).toBe('Network Error');
+      expect(error.status).toBeUndefined();
+      expect(error.code).toBe('ERR_NETWORK');
+    });
+  });
+
   describe('logout', () => {
     it('calls /logout and clears auth', async () => {
       API.post.mockResolvedValueOnce({ data: { message: 'Logged out' } });
