@@ -2,10 +2,16 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Keyboar
 import { useState, useMemo, useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import Toast from 'react-native-toast-message';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 import { createStyles } from './styles/JoinCreatePoolScreen.styles';
+import { describeError } from '../api/errors';
+import InlineError from '../components/feedback/InlineError';
+import { toast } from '../components/feedback/toast';
+import { space } from '../theme';
+
+const INVITE_CODE_LENGTH = 6;
+const fieldErrorStyle = { marginTop: space.xs };
 
 export default function JoinCreatePoolScreen({ route, navigation }) {
   const { userId } = route.params;
@@ -15,6 +21,9 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
   const [activeTab, setActiveTab] = useState('join'); // 'join' or 'create'
   const [sessionCode, setSessionCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  // Field errors: shown on blur or submit, cleared when the value changes.
+  const [codeError, setCodeError] = useState(null);
+  const [poolNameError, setPoolNameError] = useState(null);
   
   // Create pool form
   const [poolName, setPoolName] = useState('');
@@ -111,14 +120,9 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
   }, [leagueSearch, leagues]);
 
   const handleJoinPool = async () => {
-    if (!sessionCode.trim()) {
-      Toast.show({
-        type: 'error',
-        text1: 'Missing Code',
-        text2: 'Please enter a session code',
-      });
-      return;
-    }
+    // Join stays disabled until the code has 6 characters.
+    if (!canJoin) return;
+    setCodeError(null);
 
     setIsLoading(true);
     try {
@@ -126,11 +130,9 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
       const result = await apiService.joinPoolByCode(sessionCode, userId);
       setSessionCode('');
       
-      Toast.show({
-        type: 'success',
-        text1: 'Joined Pool!',
-        text2: 'Welcome to the pool',
-      });
+      // The join response has no pool name today; use it if it ever does.
+      const joinedName = result.pool?.name || result.pool_name;
+      toast.success(joinedName ? `You joined ${joinedName}` : 'You joined the pool');
       
       // Navigate directly to the pool details
       navigation.navigate('PoolDetail', { 
@@ -139,11 +141,12 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
         poolName: 'Pool' // Will be loaded in PoolDetail
       });
     } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Failed to Join',
-        text2: error.message || 'Check the code and try again',
-      });
+      const described = describeError(error);
+      if (described.field === 'inviteCode') {
+        setCodeError(described.message);
+      } else {
+        toast.error("Couldn't join the pool", { error });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -151,21 +154,11 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
 
   const handleCreatePool = async () => {
     if (!poolName.trim()) {
-      Toast.show({
-        type: 'error',
-        text1: 'Missing Name',
-        text2: 'Please enter a pool name',
-      });
+      setPoolNameError('Give your pool a name.');
       return;
     }
-    if (!selectedLeague) {
-      Toast.show({
-        type: 'error',
-        text1: 'Missing League',
-        text2: 'Please select a league',
-      });
-      return;
-    }
+    // Create stays disabled until a competition is chosen.
+    if (!selectedLeague) return;
 
     setIsLoading(true);
     try {
@@ -192,15 +185,14 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
       // Show success modal instead of toast
       setSuccessModalVisible(true);
     } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Failed to Create',
-        text2: error.message || 'Please try again',
-      });
+      toast.error("Couldn't create the pool", { error });
     } finally {
       setIsLoading(false);
     }
   };
+
+  const canJoin = sessionCode.trim().length === INVITE_CODE_LENGTH;
+  const canCreate = poolName.trim().length > 0 && !!selectedLeague;
 
   return (
     <View style={styles.container}>
@@ -264,15 +256,22 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
                 placeholder="ABC123"
                 placeholderTextColor={colors.placeholder}
                 value={sessionCode}
-                onChangeText={(text) => setSessionCode(text.toUpperCase())}
+                onChangeText={(text) => {
+                  setSessionCode(text.toUpperCase());
+                  setCodeError(null);
+                }}
                 autoCapitalize="characters"
-                maxLength={6}
+                autoCorrect={false}
+                maxLength={INVITE_CODE_LENGTH}
               />
+              <InlineError message={codeError} style={fieldErrorStyle} />
 
               <TouchableOpacity
-                style={[styles.primaryButton, isLoading && styles.buttonDisabled]}
+                style={[styles.primaryButton, (isLoading || !canJoin) && styles.buttonDisabled]}
                 onPress={handleJoinPool}
-                disabled={isLoading}
+                disabled={isLoading || !canJoin}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isLoading || !canJoin, busy: isLoading }}
               >
                 <Text style={styles.primaryButtonText}>
                   {isLoading ? 'Joining...' : 'Join Pool'}
@@ -299,8 +298,13 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
                   placeholder="e.g., Office Champions"
                   placeholderTextColor={colors.placeholder}
                   value={poolName}
-                  onChangeText={setPoolName}
+                  onChangeText={(text) => {
+                    setPoolName(text);
+                    setPoolNameError(null);
+                  }}
+                  onBlur={() => setPoolNameError(poolName.trim() ? null : 'Give your pool a name.')}
                 />
+                <InlineError message={poolNameError} style={fieldErrorStyle} />
               </View>
 
               <View style={styles.inputGroup}>
@@ -517,9 +521,11 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
               </View>
 
               <TouchableOpacity
-                style={[styles.primaryButton, isLoading && styles.buttonDisabled]}
+                style={[styles.primaryButton, (isLoading || !canCreate) && styles.buttonDisabled]}
                 onPress={handleCreatePool}
-                disabled={isLoading}
+                disabled={isLoading || !canCreate}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isLoading || !canCreate, busy: isLoading }}
               >
                 <Text style={styles.primaryButtonText}>
                   {isLoading ? 'Creating...' : 'Create Pool'}
@@ -638,11 +644,7 @@ export default function JoinCreatePoolScreen({ route, navigation }) {
               onPress={async () => {
                 if (createdCode) {
                   await Clipboard.setStringAsync(createdCode);
-                  Toast.show({
-                    type: 'success',
-                    text1: 'Copied!',
-                    text2: 'Code copied to clipboard',
-                  });
+                  toast.success('Code copied');
                 }
               }}
             >
