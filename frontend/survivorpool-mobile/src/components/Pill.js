@@ -1,0 +1,97 @@
+// Pill (design-system.md 7.15). States a fact; never a button.
+//
+// Props:
+//   label       text (sentence case)
+//   tone        'neutral' | 'waiting' | 'brand' | 'win' | 'draw' | 'loss' |
+//               'lives' | 'double' | 'warning'
+//   icon        optional semantic Icon name, 16pt, decorative
+//   iconWeight  'fill' (default) or 'bold' for stroke-only glyphs
+//   count       number: renders the count variant (20 tall, min width 20,
+//               tabular). `label` is ignored.
+//   accessibilityLabel  optional; defaults to the visible text
+//   style       aligns to flex-start by default (so it never stretches in a
+//               column); pass alignSelf: 'center' inside rows
+import { Text, View } from 'react-native';
+import Icon from './Icon';
+import { useTheme, makeStyles, fontScale, tabular } from '../theme';
+
+// tone -> [fill, label colour, icon colour]
+const TONES = {
+  neutral: ['surfaceSunken', 'textSecondary', 'textSecondary'],
+  waiting: ['waitingSubtle', 'waitingText', 'waitingText'],
+  brand: ['brandSubtle', 'brandText', 'brandText'],
+  win: ['winSubtle', 'winText', 'winText'],
+  draw: ['drawSubtle', 'drawText', 'drawText'],
+  loss: ['lossSubtle', 'lossText', 'lossText'],
+  lives: ['livesSubtle', 'livesText', 'lives'],
+  double: ['doubleSubtle', 'doubleText', 'double'],
+  warning: ['warningSubtle', 'warningText', 'warningText'],
+};
+
+export const PILL_TONES = Object.keys(TONES);
+
+export default function Pill({
+  label,
+  tone = 'neutral',
+  icon,
+  iconWeight = 'fill',
+  count,
+  accessibilityLabel,
+  style,
+  testID,
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const [fill, text, iconColor] = TONES[tone] ?? TONES.neutral;
+  const isCount = count !== undefined && count !== null;
+  const content = isCount ? String(count) : label;
+
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={accessibilityLabel ?? content}
+      testID={testID}
+      style={[
+        isCount ? styles.count : styles.pill,
+        icon && !isCount && styles.withIcon,
+        { backgroundColor: colors[fill] },
+        style,
+      ]}
+    >
+      {icon && !isCount && <Icon name={icon} size="xs" weight={iconWeight} color={iconColor} />}
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={fontScale.compact}
+        style={[styles.label, isCount && tabular, { color: colors[text] }]}
+      >
+        {content}
+      </Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ space, radius, layout, type }) => ({
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: space.xs,
+    minHeight: layout.pillHeight,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.full,
+    flexShrink: 0,
+  },
+  // 6 on the icon side, 8 on the label side (7.15).
+  withIcon: { paddingLeft: space.sm - space.xxs },
+  count: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+    minWidth: layout.pillCount,
+    height: layout.pillCount,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.full,
+  },
+  label: type.captionStrong,
+}));
