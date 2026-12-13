@@ -71,6 +71,13 @@ export const light = {
   dangerPressedOverlay: 'rgba(0,0,0,0.12)',
   dangerText: red[700],
   dangerSubtle: red[100],
+  onWin: extra.white,
+  onLoss: extra.white,
+
+  // On the brand hero (dark surface in both themes)
+  onBrandDivider: 'rgba(255,255,255,0.16)',
+  onBrandPressed: 'rgba(255,255,255,0.08)',
+  skeletonOnBrand: 'rgba(255,255,255,0.12)',
 
   // Toast: a dark chip in both themes (section 7.9)
   toastBg: extra.toastBgLight,
@@ -140,6 +147,12 @@ export const dark = {
   dangerPressedOverlay: 'rgba(0,0,0,0.12)',
   dangerText: red[300],
   dangerSubtle: red[950],
+  onWin: extra.white,
+  onLoss: extra.white,
+
+  onBrandDivider: 'rgba(255,255,255,0.16)',
+  onBrandPressed: 'rgba(255,255,255,0.08)',
+  skeletonOnBrand: 'rgba(255,255,255,0.12)',
 
   toastBg: nd[250],
   toastBorder: nd[300],
@@ -175,6 +188,9 @@ export const radius = {
   lg: 14,
   full: 999,
   brandTile: 16,
+  // radius.md - 2: the segmented-control thumb (7.7) and the team result
+  // chip on Summary (Michael, 2026-12-13).
+  inner: 8,
 };
 
 // Two elevation levels (3.3). Android uses `elevation`, iOS the shadow props.
@@ -213,6 +229,46 @@ export const layout = {
   toastMaxWidth: 480,
   toastMinHeight: 52,
   sheetMaxWidth: 560,
+  // Component geometry (design-system.md section 7 and the screen specs'
+  // "Changes from Michael's prototype review").
+  leadingSlot: 28, // fixed leading-icon slot in every list row
+  rowPaddingVertical: 12, // on top of rowMinHeight, so 2-line rows breathe
+  squircle: 28, // settings squircle in rows
+  sectionHeaderHeight: 44, // ListGroup header with trailing controls
+  iconButtonPressed: 36, // pressed circle and outlined stepper button
+  segmentedHeight: 36,
+  segmentedPadding: 2,
+  tabIndicator: 2,
+  dot: 8, // live dot, attention dot
+  dotOffset: 10, // attention dot centre from the tab icon centre (+x, -y)
+  pillHeight: 24,
+  pillCount: 20,
+  chip: { minWidth: 52, height: 28, paddingHorizontal: 10, gap: 6 }, // TeamResultChip (Michael's numbers)
+  badge: { sm: 20, md: 24, lg: 32 }, // ResultBadge
+  crest: { compact: 16, inline: 24, stacked: 32, hero: 40 }, // TeamLabel
+  avatar: { xs: 24, sm: 32, md: 40, lg: 64 },
+  avatarInitialRatio: 0.45,
+  emptyBodyMaxWidth: 300, // EmptyState body (7.16)
+  // Table grid (table.md section 10): fixed columns, name flexes.
+  table: {
+    rank: 26,
+    stat: 20,
+    gd: 34,
+    pts: 30,
+    lives: 34,
+    chevron: 16,
+    gap: 4,
+    rowPadding: 12,
+    headerHeight: 36,
+    stackAbove: 1.3, // font scale above which rows stack (X4)
+  },
+};
+
+// Opacity values with a single documented use each.
+export const opacity = {
+  disabledImage: 0.4, // crests on disabled team cells (7.12)
+  skeletonLow: 0.55, // skeleton pulse low point (7.17)
+  liveRing: 0.5, // live dot ring start (7.18)
 };
 
 // Motion (3.5)
@@ -221,6 +277,8 @@ export const motion = {
   base: 250,
   slow: 350,
   sheetOut: 200,
+  skeletonHalf: 800, // skeleton pulse half-cycle (7.17)
+  livePulse: 1500, // live dot ring (7.18)
 };
 
 // Icon sizes (4.2)

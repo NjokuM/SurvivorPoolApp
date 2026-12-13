@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { light, dark, space, radius, elevation, layout, motion, iconSize } from './tokens';
+import { light, dark, space, radius, elevation, layout, motion, iconSize, opacity } from './tokens';
 import { type } from './typography';
 
 export const THEME_STORAGE_KEY = 'theme';
@@ -29,6 +29,7 @@ const buildTheme = (isDark, preference, setPreference) => ({
   layout,
   motion,
   iconSize,
+  opacity,
 });
 
 const ThemeContext = createContext(buildTheme(false, DEFAULT_PREFERENCE, () => {}));
