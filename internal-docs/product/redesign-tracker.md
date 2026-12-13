@@ -62,7 +62,7 @@ Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4
 |---|---|---|---|---|---|
 | S1 | ⚡ emoji in UI text | M | In progress | 2 (plain-text replacement), 3 (DoubleWeekTag icon) | Fixes on parked `fix/double-week-admin-and-confirm` (`e9a192d`, `969c3bc`) did not land on `main`; all 5 ⚡ listed above remain |
 | S2 | ✓/✗ glyphs mixed with letters for results | M | Not started | 3 | Result colours decided 2026-12-12; ResultBadge specified in `design-system.md` |
-| S4 | App icon looks AI-generated | M | Not started | 3 | App mark being designed (Phase 1 icon spec) |
+| S4 | App icon looks AI-generated | M | Not started | 3 | Direction reopened 2026-12-13: Michael found the flat crest-tick "too plain"; W8 open |
 | S5 | Login logo is clip art | M | Not started | 3 | App mark being designed (Phase 1 icon spec) |
 | S3 | Typed bullet characters | S | Not started | 2 | - |
 | S6 | No icon rules | S | Not started | 3 | Phosphor chosen; rules being written on `docs/design-system` |
@@ -132,7 +132,7 @@ Unblocked 2026-12-12 by decisions W1-W3 (brand B, Phosphor, "Survivor Pool"): S4
 | P6 | Three different segmented controls | S | Not started | 3 | - |
 | P7 | Log out styled as destructive | S | Not started | 3 | - |
 | P8 | Auth screen mixes concerns (theme toggle) | S | Not started | 3 | - |
-| P9 | Ties look like a clear ranking | S | Not started | 3 | Blocked on W5 (designer proposes "=1") |
+| P9 | Ties look like a clear ranking | S | Not started | 3 | W5 decided 2026-12-13: points, GD, goals scored, then "=1". Needs backend tiebreak (Phase 2) and app using backend rank (Phase 3) |
 | P10 | Archived pool card repeats itself | N | Not started | 3 | - |
 
 ## States (6)
