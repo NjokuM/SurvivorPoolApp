@@ -1,10 +1,26 @@
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 import { MIN_PASSWORD_LENGTH } from '../config/password';
 import { createStyles } from './styles/ChangePasswordScreen.styles';
+import { describeError } from '../api/errors';
+import InlineError from '../components/feedback/InlineError';
+import { toast } from '../components/feedback/toast';
+import { space } from '../theme';
+
+const fieldErrorStyle = { marginTop: space.xs };
+
+// Field messages (voice.md 6.1). Each returns null when the value is fine.
+const checkCurrent = (current) => (current ? null : 'Enter your current password.');
+const checkNew = (next, current) => {
+  if (!next) return 'Enter a new password.';
+  if (next.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  if (current && next === current) return "Choose a password you haven't used here.";
+  return null;
+};
+const checkConfirm = (confirm, next) => (confirm && confirm === next ? null : "Passwords don't match.");
 
 export default function ChangePasswordScreen({ navigation }) {
   const { colors } = useTheme();
@@ -20,6 +36,10 @@ export default function ChangePasswordScreen({ navigation }) {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  // Shown on blur or submit, cleared as soon as the value changes.
+  const [errors, setErrors] = useState({});
+  const setFieldError = (field, message) => setErrors((prev) => ({ ...prev, [field]: message }));
+
   const validatePassword = (password) => {
     const checks = {
       length: password.length >= MIN_PASSWORD_LENGTH,
@@ -31,45 +51,32 @@ export default function ChangePasswordScreen({ navigation }) {
   const isPasswordValid = Object.values(passwordChecks).every(Boolean);
 
   const handleChangePassword = async () => {
-    // Validation
-    if (!currentPassword) {
-      Alert.alert('Error', 'Please enter your current password');
-      return;
-    }
-    if (!newPassword) {
-      Alert.alert('Error', 'Please enter a new password');
-      return;
-    }
-    if (!isPasswordValid) {
-      Alert.alert('Error', 'New password does not meet requirements');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      Alert.alert('Error', 'New passwords do not match');
-      return;
-    }
-    if (currentPassword === newPassword) {
-      Alert.alert('Error', 'New password must be different from current password');
-      return;
-    }
+    const nextErrors = {
+      current: checkCurrent(currentPassword),
+      next: checkNew(newPassword, currentPassword),
+      confirm: checkConfirm(confirmPassword, newPassword),
+    };
+    setErrors(nextErrors);
+    if (nextErrors.current || nextErrors.next || nextErrors.confirm) return;
 
     setSaving(true);
     try {
       await apiService.changePassword(currentPassword, newPassword);
-
-      Alert.alert(
-        'Success',
-        'Your password has been changed successfully!',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      navigation.goBack();
+      toast.success('Password changed');
     } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to change password. Please check your current password.');
+      const described = describeError(error);
+      if (described.field === 'currentPassword') {
+        setFieldError('current', described.message);
+      } else {
+        toast.error("Couldn't change your password", { error });
+      }
     } finally {
       setSaving(false);
     }
   };
 
-  const canSubmit = currentPassword && newPassword && confirmPassword && isPasswordValid && newPassword === confirmPassword;
+  const canSubmit = currentPassword && newPassword && confirmPassword && isPasswordValid && newPassword === confirmPassword && newPassword !== currentPassword;
 
   return (
     <View style={styles.container}>
@@ -114,7 +121,13 @@ export default function ChangePasswordScreen({ navigation }) {
                   placeholder="Enter current password"
                   placeholderTextColor={colors.placeholder}
                   value={currentPassword}
-                  onChangeText={setCurrentPassword}
+                  onChangeText={(text) => {
+                    setCurrentPassword(text);
+                    setFieldError('current', null);
+                  }}
+                  onBlur={() => setFieldError('current', checkCurrent(currentPassword))}
+                  textContentType="password"
+                  autoComplete="current-password"
                   secureTextEntry={!showCurrent}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -122,6 +135,8 @@ export default function ChangePasswordScreen({ navigation }) {
                 <TouchableOpacity 
                   style={styles.eyeButton}
                   onPress={() => setShowCurrent(!showCurrent)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showCurrent ? 'Hide password' : 'Show password'}
                 >
                   <Ionicons 
                     name={showCurrent ? 'eye-off' : 'eye'} 
@@ -130,6 +145,7 @@ export default function ChangePasswordScreen({ navigation }) {
                   />
                 </TouchableOpacity>
               </View>
+              <InlineError message={errors.current} style={fieldErrorStyle} />
             </View>
 
             {/* New Password */}
@@ -141,7 +157,13 @@ export default function ChangePasswordScreen({ navigation }) {
                   placeholder="Enter new password"
                   placeholderTextColor={colors.placeholder}
                   value={newPassword}
-                  onChangeText={setNewPassword}
+                  onChangeText={(text) => {
+                    setNewPassword(text);
+                    setFieldError('next', null);
+                  }}
+                  onBlur={() => setFieldError('next', checkNew(newPassword, currentPassword))}
+                  textContentType="newPassword"
+                  autoComplete="new-password"
                   secureTextEntry={!showNew}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -149,6 +171,8 @@ export default function ChangePasswordScreen({ navigation }) {
                 <TouchableOpacity 
                   style={styles.eyeButton}
                   onPress={() => setShowNew(!showNew)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showNew ? 'Hide password' : 'Show password'}
                 >
                   <Ionicons 
                     name={showNew ? 'eye-off' : 'eye'} 
@@ -157,6 +181,7 @@ export default function ChangePasswordScreen({ navigation }) {
                   />
                 </TouchableOpacity>
               </View>
+              <InlineError message={errors.next} style={fieldErrorStyle} />
             </View>
 
             {/* Password Requirements */}
@@ -188,7 +213,13 @@ export default function ChangePasswordScreen({ navigation }) {
                   placeholder="Confirm new password"
                   placeholderTextColor={colors.placeholder}
                   value={confirmPassword}
-                  onChangeText={setConfirmPassword}
+                  onChangeText={(text) => {
+                    setConfirmPassword(text);
+                    setFieldError('confirm', null);
+                  }}
+                  onBlur={() => setFieldError('confirm', confirmPassword ? checkConfirm(confirmPassword, newPassword) : null)}
+                  textContentType="newPassword"
+                  autoComplete="new-password"
                   secureTextEntry={!showConfirm}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -196,6 +227,8 @@ export default function ChangePasswordScreen({ navigation }) {
                 <TouchableOpacity 
                   style={styles.eyeButton}
                   onPress={() => setShowConfirm(!showConfirm)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showConfirm ? 'Hide password' : 'Show password'}
                 >
                   <Ionicons 
                     name={showConfirm ? 'eye-off' : 'eye'} 
@@ -204,12 +237,7 @@ export default function ChangePasswordScreen({ navigation }) {
                   />
                 </TouchableOpacity>
               </View>
-              {confirmPassword.length > 0 && newPassword !== confirmPassword && (
-                <Text style={styles.errorText}>Passwords do not match</Text>
-              )}
-              {confirmPassword.length > 0 && newPassword === confirmPassword && (
-                <Text style={styles.successText}>Passwords match!</Text>
-              )}
+              <InlineError message={errors.confirm} style={fieldErrorStyle} />
             </View>
           </View>
 
