@@ -163,7 +163,7 @@ describe('Auth API', () => {
       const result = await signup({
         userName: 'testuser',
         email: 'test@test.com',
-        password: 'pass123',
+        password: 'pass1234',
         firstName: 'Test',
         lastName: 'User',
       });
@@ -172,6 +172,21 @@ describe('Auth API', () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       expect(result.user_id).toBe(5);
+    });
+
+    it('throws the server\'s reason instead of the generic axios message', async () => {
+      API.post.mockRejectedValueOnce({
+        message: 'Request failed with status code 400',
+        response: { status: 400, data: { detail: 'Use at least 8 characters for your password.' } },
+      });
+
+      await expect(signup({
+        userName: 'shorty',
+        email: 'short@test.com',
+        password: 'short',
+        firstName: 'S',
+        lastName: 'P',
+      })).rejects.toThrow('Use at least 8 characters for your password.');
     });
   });
 

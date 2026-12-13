@@ -83,14 +83,20 @@ export const signup = async (userData) => {
   formData.append('password', userData.password);
   formData.append('firstName', userData.firstName);
   formData.append('lastName', userData.lastName);
-  const res = await API.post('/signup', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  if (res.data.success) {
-    await storeTokens(res.data.access_token, res.data.refresh_token);
-    await storeUser(res.data.user);
+  try {
+    const res = await API.post('/signup', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    if (res.data.success) {
+      await storeTokens(res.data.access_token, res.data.refresh_token);
+      await storeUser(res.data.user);
+    }
+    return res.data;
+  } catch (error) {
+    // Show the server's reason ("Email already in use", "Use at least 8
+    // characters...") rather than axios's "Request failed with status code 400".
+    throw new Error(getErrorMessage(error));
   }
-  return res.data;
 };
 
 // Exchange a Google ID token (from @react-native-google-signin/google-signin)

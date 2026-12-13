@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from '../config/password';
 // Same card layout as the login screen this is reached from.
 import { createStyles } from './styles/LoginScreen.styles';
 
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function ForgotPasswordScreen({ route, navigation }) {
   const { colors } = useTheme();
@@ -46,7 +46,7 @@ export default function ForgotPasswordScreen({ route, navigation }) {
       return;
     }
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+      setError(PASSWORD_TOO_SHORT);
       return;
     }
     if (newPassword !== confirmPassword) {

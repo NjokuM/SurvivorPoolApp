@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from '../config/password';
 import { createStyles } from './styles/SignupScreen.styles';
 
 export default function SignupScreen({ navigation }) {
@@ -25,8 +26,8 @@ export default function SignupScreen({ navigation }) {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(PASSWORD_TOO_SHORT);
       return;
     }
 
@@ -165,7 +166,7 @@ export default function SignupScreen({ navigation }) {
                   <Text style={styles.label}>Password</Text>
                   <TextInput
                     style={getInputStyle('password')}
-                    placeholder="Min. 6 characters"
+                    placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
                     placeholderTextColor={colors.placeholder}
                     value={password}
                     onChangeText={setPassword}

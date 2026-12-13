@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
+import { MIN_PASSWORD_LENGTH } from '../config/password';
 import { createStyles } from './styles/ChangePasswordScreen.styles';
 
 export default function ChangePasswordScreen({ navigation }) {
@@ -21,10 +22,7 @@ export default function ChangePasswordScreen({ navigation }) {
 
   const validatePassword = (password) => {
     const checks = {
-      length: password.length >= 8,
-      uppercase: /[A-Z]/.test(password),
-      lowercase: /[a-z]/.test(password),
-      number: /[0-9]/.test(password),
+      length: password.length >= MIN_PASSWORD_LENGTH,
     };
     return checks;
   };
@@ -164,7 +162,7 @@ export default function ChangePasswordScreen({ navigation }) {
             {/* Password Requirements */}
             {newPassword.length > 0 && (
               <View style={styles.requirementsCard}>
-                <Text style={styles.requirementsTitle}>Password Requirements</Text>
+                <Text style={styles.requirementsTitle}>Password requirements</Text>
                 <View style={styles.requirementItem}>
                   <Ionicons 
                     name={passwordChecks.length ? 'checkmark-circle' : 'ellipse-outline'} 
@@ -175,46 +173,7 @@ export default function ChangePasswordScreen({ navigation }) {
                     styles.requirementText,
                     passwordChecks.length && styles.requirementMet
                   ]}>
-                    At least 8 characters
-                  </Text>
-                </View>
-                <View style={styles.requirementItem}>
-                  <Ionicons 
-                    name={passwordChecks.uppercase ? 'checkmark-circle' : 'ellipse-outline'} 
-                    size={18} 
-                    color={passwordChecks.uppercase ? colors.success : colors.textMuted} 
-                  />
-                  <Text style={[
-                    styles.requirementText,
-                    passwordChecks.uppercase && styles.requirementMet
-                  ]}>
-                    One uppercase letter
-                  </Text>
-                </View>
-                <View style={styles.requirementItem}>
-                  <Ionicons 
-                    name={passwordChecks.lowercase ? 'checkmark-circle' : 'ellipse-outline'} 
-                    size={18} 
-                    color={passwordChecks.lowercase ? colors.success : colors.textMuted} 
-                  />
-                  <Text style={[
-                    styles.requirementText,
-                    passwordChecks.lowercase && styles.requirementMet
-                  ]}>
-                    One lowercase letter
-                  </Text>
-                </View>
-                <View style={styles.requirementItem}>
-                  <Ionicons 
-                    name={passwordChecks.number ? 'checkmark-circle' : 'ellipse-outline'} 
-                    size={18} 
-                    color={passwordChecks.number ? colors.success : colors.textMuted} 
-                  />
-                  <Text style={[
-                    styles.requirementText,
-                    passwordChecks.number && styles.requirementMet
-                  ]}>
-                    One number
+                    At least {MIN_PASSWORD_LENGTH} characters
                   </Text>
                 </View>
               </View>
