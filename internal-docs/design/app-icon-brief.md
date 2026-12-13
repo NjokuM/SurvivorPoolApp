@@ -20,3 +20,17 @@ Suggested tools: ChatGPT image generation first (best prompt adherence and plain
 ## Once one is chosen
 
 Produce from the chosen image: `assets/icon.png` (1024, no transparency), the Android adaptive icon (foreground inside the 66dp safe zone, plus a background colour) and the splash image. Check at 29, 40 and 60pt on light and dark wallpapers, then put it in a phone build.
+
+## Round 1 result (2026-12-13)
+
+ChatGPT produced both. Michael: "really good but they seem TOO realistic to be an app icon". F2 is the favourite: "i think f2 would be a great icon". Next step is to restyle F2 as a stylised 3D icon rather than a photo, by uploading it back to ChatGPT with this prompt:
+
+> Turn this image into a stylised 3D app icon in the style of a modern iOS app icon, like a polished Pixar-style or Apple-style render. Keep the same composition: a football sitting in a glossy pool of crimson liquid on a pitch at night, with two floodlights behind. Simplify everything:
+> - The ball: a clean, smooth white football with crisp black panels. No dirt, scuffs or water droplets.
+> - The grass: a smooth, softly shaded green surface with only a hint of blade texture at the front edge.
+> - The pool: smooth and glossy, with simple soft ripples and a clean reflection, deep crimson, stylised rather than realistic.
+> - The background: a smooth dark navy-to-black gradient with two simple glowing floodlights and soft light beams.
+>
+> Make the ball bigger, about 55–60% of the width, centred slightly above the middle, so it reads clearly at small sizes. Soft studio lighting, smooth gradients, slightly rounded and chunky forms, rich but limited colours: white, black, green and crimson on dark navy. Square, 1024×1024, full bleed, no border, no rounded corners, no text, no logos.
+
+Follow-up nudges: "simpler, fewer details", "make the ball bigger", "less shiny", "more like a 3D render than a photo". Export the original file, not a screenshot (screenshots include the tool's Edit/share buttons).
