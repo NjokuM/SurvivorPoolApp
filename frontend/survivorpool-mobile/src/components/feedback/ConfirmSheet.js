@@ -4,7 +4,20 @@
 //
 // Toasts can't show above an iOS Modal, so errors here are inline and the
 // caller's success toast runs in onDone, after the sheet has closed.
-import { useEffect, useRef, useState } from 'react';
+//
+// Animation (fix for "the screen darkens but no sheet appears", Michael's
+// phone review 2026-12-13): the scrim and sheet share one native-driven
+// value. Every Animated node the sheet uses must be attached BEFORE that
+// animation starts and must not change while it runs. With the new
+// architecture, a node attached mid-animation (the old translateY
+// interpolation rebuilt from onLayout's measured height, or the style
+// switch when Reduce Motion resolved) is committed at the value's JS-side
+// start value and never updated, so the sheet stayed off screen or
+// transparent while the scrim faded in. So: the slide starts from a fixed
+// distance (the window height at mount, no measuring), and the open
+// animation only starts after the render that knows the Reduce Motion
+// setting has committed.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -50,9 +63,12 @@ export default function ConfirmSheet({ request, onClosed }) {
   const [typed, setTyped] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [sheetHeight, setSheetHeight] = useState(height);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  // null until AccessibilityInfo answers; the open animation waits for it.
+  const [reduceMotion, setReduceMotion] = useState(null);
   const progress = useRef(new Animated.Value(0)).current;
+  // Fixed slide distance: always at least the sheet's height (maxHeight is
+  // below the window height), and never changes once the sheet is mounted.
+  const slideFrom = useRef(height).current;
   const titleRef = useRef(null);
   const closing = useRef(false);
 
@@ -61,23 +77,30 @@ export default function ConfirmSheet({ request, onClosed }) {
 
   useEffect(() => {
     let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((on) => {
-      if (!alive) return;
-      setReduceMotion(on);
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: motion.base,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start(() => {
-        const node = titleRef.current && findNodeHandle(titleRef.current);
-        if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((on) => {
+        if (alive) setReduceMotion(Boolean(on));
       });
-    });
     return () => {
       alive = false;
     };
-  }, [progress, motion.base]);
+  }, []);
+
+  // Runs after the render with the final animated styles has committed.
+  const ready = reduceMotion !== null;
+  useEffect(() => {
+    if (!ready) return;
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: motion.base,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      const node = titleRef.current && findNodeHandle(titleRef.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    });
+  }, [ready, progress, motion.base]);
 
   const close = (result) => {
     if (closing.current) return;
@@ -112,9 +135,11 @@ export default function ConfirmSheet({ request, onClosed }) {
     }
   };
 
-  const translateY = reduceMotion
-    ? 0
-    : progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
+  // Built once per mode; reduce motion fades instead of sliding.
+  const translateY = useMemo(
+    () => (reduceMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [slideFrom, 0] })),
+    [reduceMotion, progress, slideFrom]
+  );
 
   const bottomPad = Math.max(insets.bottom, space.lg) + space.lg;
 
@@ -137,7 +162,6 @@ export default function ConfirmSheet({ request, onClosed }) {
       >
         <Animated.View
           accessibilityViewIsModal
-          onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
           style={[
             styles.sheet,
             wide ? styles.sheetWide : null,
