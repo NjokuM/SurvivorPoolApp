@@ -1,7 +1,9 @@
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, Image } from 'react-native';
 import { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import Toast from 'react-native-toast-message';
+import { EmptyState } from '../components/EmptyState';
+import { describeError } from '../api/errors';
+import { toast } from '../components/feedback/toast';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 // Reuses PoolDetailScreen's styles (team grid / gameweek selector) rather
@@ -28,6 +30,8 @@ export default function AdminEditPicksScreen({ route, navigation }) {
   const [selectedTeam, setSelectedTeam] = useState(null);
   // { allowance, used, is_custom } - points pools only
   const [memberDoubleWeeks, setMemberDoubleWeeks] = useState(null);
+  // { kind, message } when the member's picks couldn't load
+  const [loadError, setLoadError] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -35,6 +39,7 @@ export default function AdminEditPicksScreen({ route, navigation }) {
       // the target member's id (not the admin's own) gives back exactly
       // their picks/stats for this pool, which is all we need here.
       const data = await apiService.getHomeScreenData(targetUserId, poolId);
+      setLoadError(null);
       setPool(data.pool);
       setTeams(data.teams);
       setFixtures(data.fixtures);
@@ -53,8 +58,7 @@ export default function AdminEditPicksScreen({ route, navigation }) {
         return firstMissing ?? data.currentGameweek ?? allGws[0] ?? 1;
       });
     } catch (error) {
-      console.error('Error loading admin pick editor data:', error);
-      Toast.show({ type: 'error', text1: 'Failed to load', text2: error.message });
+      setLoadError(describeError(error));
     } finally {
       setLoading(false);
     }
@@ -77,7 +81,7 @@ export default function AdminEditPicksScreen({ route, navigation }) {
     try {
       setMemberDoubleWeeks(await apiService.setMemberDoubleWeeks(poolId, targetUserId, value));
     } catch (error) {
-      Toast.show({ type: 'error', text1: 'Could not update double weeks', text2: error.message });
+      toast.error("Couldn't save double weeks", { error });
     }
   };
 
@@ -93,16 +97,17 @@ export default function AdminEditPicksScreen({ route, navigation }) {
       const result = await apiService.adminSetUserPicks(poolId, targetUserId, [
         { fixture_id: fixture.id, team_id: selectedTeam },
       ]);
-      const livesNote = pool?.has_lives ? `, ${result.lives_left} lives left` : '';
-      Toast.show({
-        type: 'success',
-        text1: 'Pick updated',
-        text2: `${targetUsername}'s stats recomputed - ${result.total_points} pts${livesNote}`,
+      const points = `${result.total_points} ${result.total_points === 1 ? 'point' : 'points'}`;
+      const lives = `${result.lives_left} ${result.lives_left === 1 ? 'life' : 'lives'}`;
+      toast.success(`Pick saved for ${targetUsername}`, {
+        detail: pool?.has_lives
+          ? `${targetUsername} now has ${points} and ${lives}.`
+          : `${targetUsername} now has ${points}.`,
       });
       setSelectedTeam(null);
       await loadData();
     } catch (error) {
-      Toast.show({ type: 'error', text1: 'Failed to update pick', text2: error.message });
+      toast.error("Couldn't save the pick", { error });
     } finally {
       setSubmitting(false);
     }
@@ -117,12 +122,9 @@ export default function AdminEditPicksScreen({ route, navigation }) {
     );
   }
 
-  return (
-    <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-
+  const header = (
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 56, paddingBottom: 12 }}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 12 }}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginRight: 12 }} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
         <View>
@@ -132,6 +134,32 @@ export default function AdminEditPicksScreen({ route, navigation }) {
           <Text style={{ fontSize: 13, color: colors.textMuted }}>{pool?.name}</Text>
         </View>
       </View>
+  );
+
+  if (loadError) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
+        {header}
+        <EmptyState
+          type={loadError.kind === 'offline' ? 'offline' : 'error'}
+          title={`Couldn't load ${targetUsername}'s picks`}
+          subtitle={loadError.message}
+          actionLabel="Try again"
+          onAction={() => {
+            setLoading(true);
+            loadData();
+          }}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
+
+      {header}
 
       <ScrollView>
         {memberDoubleWeeks && (
