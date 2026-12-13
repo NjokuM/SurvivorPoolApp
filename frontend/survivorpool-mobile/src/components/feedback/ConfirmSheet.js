@@ -71,6 +71,9 @@ export default function ConfirmSheet({ request, onClosed }) {
   const slideFrom = useRef(height).current;
   const titleRef = useRef(null);
   const closing = useRef(false);
+  // The destructive button ignores taps until the sheet has finished opening,
+  // so a tap can never land on it while it's off screen or invisible.
+  const [opened, setOpened] = useState(false);
 
   const matches = !requireText || typed.trim() === requireText;
   const wide = width > layout.maxContentWidth;
@@ -96,7 +99,8 @@ export default function ConfirmSheet({ request, onClosed }) {
       duration: motion.base,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
-    }).start(() => {
+    }).start(({ finished }) => {
+      if (finished) setOpened(true);
       const node = titleRef.current && findNodeHandle(titleRef.current);
       if (node) AccessibilityInfo.setAccessibilityFocus(node);
     });
@@ -118,7 +122,7 @@ export default function ConfirmSheet({ request, onClosed }) {
   };
 
   const confirm = async () => {
-    if (loading) return;
+    if (loading || !opened || closing.current) return;
     if (!matches) {
       setError(requireTextMismatch);
       return;
@@ -215,7 +219,7 @@ export default function ConfirmSheet({ request, onClosed }) {
               label={confirmLabel}
               onPress={confirm}
               loading={loading}
-              disabled={!matches}
+              disabled={!matches || !opened}
               accessibilityHint={permanent ? PERMANENT_HINT : undefined}
             />
             <Button variant="secondary" label="Cancel" onPress={cancel} disabled={loading} />
