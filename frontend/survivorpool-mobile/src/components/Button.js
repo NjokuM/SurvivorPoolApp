@@ -20,6 +20,9 @@ export default function Button({
   style,
   labelStyle,
   pressedOverlayColor,
+  // Overrides the default small-size hit slop, for text buttons laid out
+  // inline at their text height (e.g. "Forgot password?" in a label row).
+  hitSlop,
   testID,
 }) {
   const { colors, layout } = useTheme();
@@ -54,7 +57,7 @@ export default function Button({
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      hitSlop={smallHitSlop}
+      hitSlop={hitSlop ?? smallHitSlop}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}

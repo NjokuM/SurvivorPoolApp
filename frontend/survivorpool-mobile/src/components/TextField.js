@@ -7,9 +7,11 @@ import InlineError from './feedback/InlineError';
 import { useTheme, makeStyles, fontScale } from '../theme';
 
 const TextField = forwardRef(function TextField(
-  { label, error, helper, trailing, editable = true, variant, style, inputStyle, onFocus, onBlur, ...inputProps },
+  { label, labelAccessory, error, helper, trailing, editable = true, variant, style, inputStyle, onFocus, onBlur, ...inputProps },
   ref
 ) {
+  // labelAccessory: a node at the right of the label row, e.g. the
+  // "Forgot password?" text button on Sign in (sign-in.md 2).
   const { colors } = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
@@ -19,7 +21,14 @@ const TextField = forwardRef(function TextField(
 
   return (
     <View style={style}>
-      {label ? (
+      {label && labelAccessory ? (
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, styles.labelInRow, !editable && styles.disabled]} maxFontSizeMultiplier={fontScale.body}>
+            {label}
+          </Text>
+          {labelAccessory}
+        </View>
+      ) : label ? (
         <Text style={[styles.label, !editable && styles.disabled]} maxFontSizeMultiplier={fontScale.body}>
           {label}
         </Text>
@@ -61,6 +70,8 @@ export default TextField;
 
 const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
   label: { ...type.footnoteStrong, color: colors.textSecondary, marginBottom: space.xs },
+  labelRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm, marginBottom: space.xs },
+  labelInRow: { flexShrink: 1, marginBottom: 0 },
   field: {
     minHeight: layout.fieldHeight,
     flexDirection: 'row',

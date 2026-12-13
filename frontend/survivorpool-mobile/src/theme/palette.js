@@ -120,3 +120,14 @@ export const extra = {
   black: '#000000',
   white: '#FFFFFF',
 };
+
+// Third-party brand marks drawn in code, in the owner's fixed brand colours.
+// Used for the Google "G" on Sign in and nothing else.
+export const brandMarks = {
+  google: {
+    blue: '#4285F4',
+    green: '#34A853',
+    yellow: '#FBBC05',
+    red: '#EA4335',
+  },
+};
