@@ -1,0 +1,85 @@
+// Pure helpers for the Create Pool flow (create-pool.md). The rules logic is
+// the same as the old JoinCreatePoolScreen; only the presentation moved.
+
+export const LIVES_MIN = 1;
+export const LIVES_MAX = 5;
+export const LIVES_DEFAULT = 3;
+export const TIMES_PER_TEAM_MAX = 5;
+export const TIMES_PER_TEAM_FALLBACK = 2;
+export const DOUBLE_WEEKS_MAX = 5;
+export const SEARCH_THRESHOLD = 8; // search shows above this many competitions
+
+// The backend keeps one row per (league, season) so history stays intact.
+// Pool creation only offers the current season: the newest row per league.
+export function latestSeasonPerLeague(competitions = []) {
+  const latest = new Map();
+  for (const league of competitions) {
+    const existing = latest.get(league.external_id);
+    if (!existing || league.season > existing.season) latest.set(league.external_id, league);
+  }
+  return Array.from(latest.values());
+}
+
+export function filterCompetitions(competitions, query) {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) return competitions;
+  return competitions.filter(
+    (c) => c.name.toLowerCase().includes(q) || (c.country && c.country.toLowerCase().includes(q))
+  );
+}
+
+// A pool created now covers the whole season.
+export function isFullSeason(limits) {
+  if (!limits) return true;
+  return limits.remaining_gameweeks >= limits.total_gameweeks;
+}
+
+export const seasonStarted = (limits) => Boolean(limits) && !isFullSeason(limits);
+
+// Double weeks that let every team be picked exactly `maxPicks` times; only
+// for a pool covering the whole season, and only a gap of 1 to 5 (mirrors
+// the backend's suggested_double_weeks).
+export function suggestedDoubleWeeks(limits, maxPicks) {
+  if (!limits) return 0;
+  const { team_count, remaining_gameweeks } = limits;
+  const gap = (team_count || 0) * (parseInt(maxPicks, 10) || 0) - remaining_gameweeks;
+  return isFullSeason(limits) && gap > 0 && gap <= DOUBLE_WEEKS_MAX ? gap : 0;
+}
+
+// Smallest and default times-per-team for a competition.
+export function timesPerTeamRange(limits) {
+  const min = limits?.min_max_picks_per_team || 1;
+  const initial = limits
+    ? limits.default_max_picks_per_team || limits.min_max_picks_per_team || TIMES_PER_TEAM_FALLBACK
+    : TIMES_PER_TEAM_FALLBACK;
+  // Never offer a ceiling below the minimum the competition needs.
+  return { min, max: Math.max(TIMES_PER_TEAM_MAX, min), initial };
+}
+
+// Copy (create-pool.md 9), pluralised.
+export const livesSummary = (n) => (n === 1 ? '1 life each' : `${n} lives each`);
+export const timesPerTeamSummary = (n) => (n === 1 ? 'Each team up to 1 time' : `Each team up to ${n} times`);
+export const doubleWeeksSummary = (n) =>
+  n === 0 ? 'No double weeks' : n === 1 ? '1 double week each' : `${n} double weeks each`;
+
+export const timesPerTeamHelper = (min) =>
+  min > 1
+    ? `Stops everyone backing the favourites every week. This competition needs at least ${min}.`
+    : 'Stops everyone backing the favourites every week.';
+
+export const shareMessage = (poolName, code) =>
+  `Join my pool “${poolName}” on Survivor Pool. Invite code: ${code}`;
+
+// The fields POST /pools/create gets. Description is no longer sent
+// (create-pool.md, C16); the rest is unchanged from the old screen.
+export function buildCreatePoolRequest({ name, competitionId, hasLives, totalLives, maxPicks, doubleWeeks, userId }) {
+  return {
+    name,
+    competition_id: competitionId,
+    has_lives: hasLives,
+    total_lives: hasLives ? parseInt(totalLives, 10) || LIVES_DEFAULT : 0,
+    max_picks_per_team: parseInt(maxPicks, 10) || TIMES_PER_TEAM_FALLBACK,
+    double_weeks: hasLives ? 0 : doubleWeeks,
+    creator_id: userId,
+  };
+}

@@ -19,6 +19,7 @@ import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
+import { CircleIcon } from 'phosphor-react-native/src/icons/Circle';
 import { CircleDashedIcon } from 'phosphor-react-native/src/icons/CircleDashed';
 import { CircleHalfIcon } from 'phosphor-react-native/src/icons/CircleHalf';
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
@@ -142,6 +143,13 @@ const ICONS = {
   showPassword: { component: EyeIcon, color: NEUTRAL },
   hidePassword: { component: EyeSlashIcon, color: NEUTRAL },
   selected: { component: CheckIcon, color: 'brandText' },
+  // Option rows and cards (create-pool.md 5, 6): fill 24 / regular 24.
+  radioOn: { component: CheckCircleIcon, color: 'brandText', duotone: 'brand' },
+  radioOff: { component: CircleIcon, color: 'textTertiary' },
+  // Create Pool: the chooser row and the success screen (crest tick).
+  createPool: { component: CrestTickIcon, color: NEUTRAL, duotone: 'brand' },
+  // An inline note beside footnote text (create-pool.md 6).
+  note: { component: InfoIcon, color: NEUTRAL },
   signInApple: { component: AppleLogoIcon, color: 'textPrimary' },
 };
 

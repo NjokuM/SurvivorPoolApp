@@ -20,7 +20,11 @@ import SignupScreen from './src/screens/SignupScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import MyPoolsScreen from './src/screens/MyPoolsScreen';
 import PoolDetailScreen from './src/screens/PoolDetailScreen';
-import JoinCreatePoolScreen from './src/screens/JoinCreatePoolScreen';
+import NewPoolScreen from './src/screens/NewPoolScreen';
+import JoinPoolScreen from './src/screens/JoinPoolScreen';
+import CreatePoolCompetitionScreen from './src/screens/CreatePoolCompetitionScreen';
+import CreatePoolFormatScreen from './src/screens/CreatePoolFormatScreen';
+import CreatePoolNameScreen from './src/screens/CreatePoolNameScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
 import ChangePasswordScreen from './src/screens/ChangePasswordScreen';
@@ -111,9 +115,9 @@ function MainTabs({ route }) {
       />
       <Tab.Screen 
         name="JoinCreate" 
-        component={JoinCreatePoolScreen}
+        component={NewPoolScreen}
         initialParams={{ userId }}
-        options={{ tabBarLabel: 'Join/Create' }}
+        options={{ tabBarLabel: 'New pool' }}
       />
       <Tab.Screen 
         name="Profile" 
@@ -150,6 +154,10 @@ function AppNavigator({ initialRouteName, initialMainParams }) {
         <Stack.Screen name="ArchivedPools" component={ArchivedPoolsScreen} />
         <Stack.Screen name="TeamPicks" component={TeamPicksScreen} />
         <Stack.Screen name="PlayerPicks" component={PlayerPicksScreen} />
+        <Stack.Screen name="JoinPool" component={JoinPoolScreen} />
+        <Stack.Screen name="CreatePoolCompetition" component={CreatePoolCompetitionScreen} />
+        <Stack.Screen name="CreatePoolFormat" component={CreatePoolFormatScreen} />
+        <Stack.Screen name="CreatePoolName" component={CreatePoolNameScreen} />
         {showGallery && (
           <Stack.Screen
             name="ComponentGallery"

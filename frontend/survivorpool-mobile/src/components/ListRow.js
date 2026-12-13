@@ -18,6 +18,8 @@
 //   value        subhead textSecondary, tabular
 //   trailing     node (Pill, TeamResultChip, ...)
 //   selected     CheckIcon bold brandText; title becomes bodyStrong
+//   strong       bodyStrong title without the check (e.g. a chosen row
+//                that shows its own trailing mark)
 //   chevron      CaretRight 16 textTertiary (only when the row navigates)
 //   switchValue + onSwitchChange: a platform Switch; the row is role switch
 // Behaviour:
@@ -47,6 +49,7 @@ export default function ListRow({
   trailing,
   chevron = false,
   selected = false,
+  strong = false,
   you = false,
   muted = false,
   destructive = false,
@@ -80,7 +83,7 @@ export default function ListRow({
       : muted
         ? colors.textSecondary
         : colors.textPrimary;
-  const strong = selected || you;
+  const titleStrong = strong || selected || you;
 
   let leadingNode = null;
   if (squircle && icon) {
@@ -137,7 +140,7 @@ export default function ListRow({
               <Text
                 numberOfLines={you ? 1 : titleLines}
                 maxFontSizeMultiplier={fontScale.body}
-                style={[strong ? styles.titleStrong : styles.title, { color: titleColor }, you && styles.shrink]}
+                style={[titleStrong ? styles.titleStrong : styles.title, { color: titleColor }, you && styles.shrink]}
               >
                 {title}
               </Text>

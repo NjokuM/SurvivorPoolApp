@@ -7,9 +7,11 @@ import InlineError from './feedback/InlineError';
 import { useTheme, makeStyles, fontScale } from '../theme';
 
 const TextField = forwardRef(function TextField(
-  { label, error, helper, trailing, editable = true, variant, style, inputStyle, onFocus, onBlur, ...inputProps },
+  { label, labelAccessory, error, helper, leading, trailing, editable = true, variant, style, inputStyle, onFocus, onBlur, ...inputProps },
   ref
 ) {
+  // labelAccessory: a node at the right of the label row, e.g. the
+  // "Forgot password?" text button on Sign in (sign-in.md 2).
   const { colors } = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
@@ -19,12 +21,20 @@ const TextField = forwardRef(function TextField(
 
   return (
     <View style={style}>
-      {label ? (
+      {label && labelAccessory ? (
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, styles.labelInRow, !editable && styles.disabled]} maxFontSizeMultiplier={fontScale.body}>
+            {label}
+          </Text>
+          {labelAccessory}
+        </View>
+      ) : label ? (
         <Text style={[styles.label, !editable && styles.disabled]} maxFontSizeMultiplier={fontScale.body}>
           {label}
         </Text>
       ) : null}
       <View style={[styles.field, { borderColor }]}>
+        {leading ? <View style={styles.leading}>{leading}</View> : null}
         <TextInput
           ref={ref}
           editable={editable}
@@ -42,7 +52,7 @@ const TextField = forwardRef(function TextField(
           }}
           {...(isCode ? { autoCapitalize: 'characters', autoCorrect: false, maxLength: 6 } : null)}
           {...inputProps}
-          style={[styles.input, isCode && styles.code, !editable && styles.disabled, inputStyle]}
+          style={[styles.input, leading && styles.inputAfterLeading, isCode && styles.code, !editable && styles.disabled, inputStyle]}
         />
         {trailing}
       </View>
@@ -61,6 +71,8 @@ export default TextField;
 
 const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
   label: { ...type.footnoteStrong, color: colors.textSecondary, marginBottom: space.xs },
+  labelRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm, marginBottom: space.xs },
+  labelInRow: { flexShrink: 1, marginBottom: 0 },
   field: {
     minHeight: layout.fieldHeight,
     flexDirection: 'row',
@@ -76,6 +88,9 @@ const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
     paddingHorizontal: space.md,
     paddingVertical: space.md,
   },
+  // A leading icon (e.g. search) sits at the field's inner padding.
+  leading: { paddingLeft: space.md },
+  inputAfterLeading: { paddingLeft: space.sm },
   code: { ...type.code, textAlign: 'center' },
   disabled: { color: colors.textDisabled },
   below: { marginTop: space.xs },

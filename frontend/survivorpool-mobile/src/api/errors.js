@@ -26,6 +26,8 @@ const BY_STATUS = [
 // be a function of the regex match for captured numbers.
 const KNOWN = [
   { re: /^invalid session code/, message: "That code doesn't match a pool. Check it and try again.", field: 'inviteCode' },
+  // Join a pool you're already in (audit, Create Pool copy, Join).
+  { re: /^user already joined this pool/, message: "You're already in this pool.", field: 'inviteCode' },
   { re: /^invalid credentials/, message: 'Email or password is wrong.' },
   { re: /signed up with google and has no password/, message: 'This account uses Google. Choose Continue with Google.' },
   { re: /^current password is incorrect/, message: "That's not your current password.", field: 'currentPassword' },

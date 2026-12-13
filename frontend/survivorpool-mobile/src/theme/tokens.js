@@ -188,6 +188,9 @@ export const radius = {
   lg: 14,
   full: 999,
   brandTile: 16,
+  // The login mark (4.6): the app icon artwork clipped at the iOS app-icon
+  // ratio, 22.37% of 88. Used nowhere else.
+  loginMark: 20,
   // radius.md - 2: the segmented-control thumb (7.7) and the team result
   // chip on Summary (Michael, 2026-12-13).
   inner: 8,
@@ -237,6 +240,12 @@ export const layout = {
   sectionHeaderHeight: 44, // ListGroup header with trailing controls
   iconButtonPressed: 36, // pressed circle and outlined stepper button
   segmentedHeight: 36,
+  loginMark: 88, // sign-in.md 2: the app icon artwork, same size at all widths
+  socialButtonHeight: 48, // Continue with Apple / Google (sign-in.md 2)
+  tallScreen: 700, // sign-in.md 2: screens at least this tall get space.huge above the form
+  progressHeight: 4, // Create Pool step progress bar (create-pool.md 4)
+  stepperValueMinWidth: 32, // value between the stepper buttons (create-pool.md 7)
+  stepperRowMinHeight: 76, // create-pool.md 7
   segmentedPadding: 2,
   tabIndicator: 2,
   dot: 8, // live dot, attention dot
