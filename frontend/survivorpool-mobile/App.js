@@ -28,6 +28,12 @@ import AdminEditPicksScreen from './src/screens/AdminEditPicksScreen';
 import ArchivedPoolsScreen from './src/screens/ArchivedPoolsScreen';
 import TeamPicksScreen from './src/screens/TeamPicksScreen';
 import PlayerPicksScreen from './src/screens/PlayerPicksScreen';
+import { FEATURES } from './src/config/features';
+
+// Dev-only component gallery, loaded only when its flag is on.
+const ComponentGalleryScreen = FEATURES.componentGallery
+  ? require('./src/screens/ComponentGalleryScreen').default
+  : null;
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -121,11 +127,12 @@ function MainTabs({ route }) {
 
 function AppNavigator({ initialRouteName, initialMainParams }) {
   const { colors } = useTheme();
+  const showGallery = Boolean(ComponentGalleryScreen);
 
   return (
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
-        initialRouteName={initialRouteName}
+        initialRouteName={showGallery ? 'ComponentGallery' : initialRouteName}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
@@ -143,6 +150,13 @@ function AppNavigator({ initialRouteName, initialMainParams }) {
         <Stack.Screen name="ArchivedPools" component={ArchivedPoolsScreen} />
         <Stack.Screen name="TeamPicks" component={TeamPicksScreen} />
         <Stack.Screen name="PlayerPicks" component={PlayerPicksScreen} />
+        {showGallery && (
+          <Stack.Screen
+            name="ComponentGallery"
+            component={ComponentGalleryScreen}
+            initialParams={{ next: initialRouteName, nextParams: initialMainParams }}
+          />
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
