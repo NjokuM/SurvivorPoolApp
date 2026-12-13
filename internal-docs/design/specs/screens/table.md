@@ -79,7 +79,7 @@ Same container and row rules. Columns change because lives come first and GD is 
 
 Same container and column grid as 2.3, with:
 - Team column: `TeamLabel` `inline` with `form="name"`: crest 24 + `body` name, gap `space.sm`, one line, tail truncation exactly as today ("Manchest…"). Header "Team".
-- Rank: shared ranks show "=" the same way, if the backend returns a shared rank (it does for equal points and goal difference).
+- Rank: a plain position, 1 to 20, in table order. Teams never show "=" even when level (Michael, 2026-12-13); ties keep the backend order (points, goal difference, times picked).
 - Row opens Team picks (out of scope for this prototype; link to a placeholder).
 - **Never picked** (0 picks): rank shown, then "Not picked yet" in `footnote` `textTertiary` spanning P to Pts, right-aligned. No chevron, not pressable.
 - No "You" row.
@@ -293,3 +293,5 @@ Checks: 11 wins, 4 draws, 37 points, goals 35 for and 14 against (+21).
   - Points pool: rank 26, player flex, P/W/D/L 20 each, GD 34, Pts 30, chevron 16. Column gap 4, row padding 12.
   - Survivor: same, with Pts 30 and lives 34 in place of GD and Pts.
   - Numbers are right-aligned and tabular. GD is 34 wide, so "+21" and "−3" never touch the L column.
+- **Teams table:** plain positions, never "=" (Michael: "no" to tied teams sharing a position).
+- **Decided:** Make Pick keeps the list of matches; Create Pool starts with Points selected.

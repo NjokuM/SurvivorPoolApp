@@ -88,7 +88,7 @@ Vertical budget on SE: safe area 20 + header 44 + bar 4 + 16 + title 28 + 16 = 1
   - Radio (24, `space.sm` from the card edge): selected `CheckCircleIcon` fill 24 `brandText`; unselected `CircleIcon` regular 24 `textTertiary` (add `radioOff` = `CircleIcon` to the icon inventory).
   - Whole card is one pressable, role `radio`, `accessibilityState.checked`.
 - Order: Points first, then Survivor.
-- **Default: Points selected** (audit proposal; today's form defaults to survivor, see the open question in the handback).
+- **Default: Points selected** (decided by Michael, 2026-12-13).
 - Survivor card, when the chosen competition has already started: one more line under the example, `space.sm`: `InfoIcon` regular 16 `textSecondary` + "The season has started, but everyone in the pool starts level." `footnote` `textSecondary`.
 - Bottom bar: "Continue" (always enabled, a format is always selected).
 
