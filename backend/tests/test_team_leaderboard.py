@@ -154,6 +154,26 @@ class TestLeaderboardGoalDifference:
         assert (by_name["bob"]["rank"], by_name["alice"]["rank"]) == (1, 2)
 
     @pytest.mark.asyncio
+    async def test_double_week_goals_add_up(self, db_session, setup):
+        """Two scored picks in one gameweek (a double week) both count:
+        Arsenal won 4-2 and Chelsea won 2-0, so 6 goals scored and +4."""
+        s, comp = db_session, setup["comp"]
+        now = datetime.now(timezone.utc)
+        f4 = Fixture(external_id=104, competition_id=comp.id, home_team_id=setup["ars"].id, away_team_id=setup["tot"].id,
+                     gameweek=4, kickoff_time=now - timedelta(days=6), status="FT", home_goals=4, away_goals=2)
+        f5 = Fixture(external_id=105, competition_id=comp.id, home_team_id=setup["che"].id, away_team_id=setup["ars"].id,
+                     gameweek=4, kickoff_time=now - timedelta(days=6), status="FT", home_goals=2, away_goals=0)
+        s.add_all([f4, f5])
+        await s.flush()
+        s.add_all([_pick(setup, setup["alice"], setup["ars"], f4), _pick(setup, setup["alice"], setup["che"], f5)])
+        await s.commit()
+        await process_gameweek_results(s, comp.id, 4)
+
+        alice = next(r for r in await get_leaderboard(s, setup["pool"].id) if r["username"] == "alice")
+        assert alice["goals_scored"] == 6
+        assert alice["goal_difference"] == 4
+
+    @pytest.mark.asyncio
     async def test_equal_goals_scored_shares_rank(self, db_session, setup):
         """Everything equal - points, goal difference and goals scored - is a shared rank (=1)."""
         db_session.add_all([
