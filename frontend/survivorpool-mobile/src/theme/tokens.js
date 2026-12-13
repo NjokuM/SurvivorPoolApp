@@ -262,6 +262,20 @@ export const layout = {
     headerHeight: 36,
     stackAbove: 1.3, // font scale above which rows stack (X4)
   },
+  // Pool screens (pool-summary.md, make-pick.md, table.md)
+  pool: {
+    heroTopLine: 20, // "Gameweek 15" line on the Summary hero
+    heroPickLine: 56, // min height of a hero pick line
+    stepperLabel: 104, // min width of "Gameweek 15" between the arrows
+    stepperRow: 52, // Make Pick gameweek stepper
+    fixtureCentre: 64, // kick-off / score column in a match row
+    fixtureCell: 56, // min height of a team cell in a match row
+    fixtureRow: 64, // min height of a match row
+    cellBorder: 2, // selected team cell outline (always drawn, transparent at rest)
+    choiceChip: 36, // double-week "Change" chips
+    gwColumn: 32, // Player picks gameweek column
+    ptsColumn: 32, // Player picks points column
+  },
 };
 
 // Opacity values with a single documented use each.
