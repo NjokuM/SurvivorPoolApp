@@ -11,9 +11,12 @@
 //   accessibilityLabel  optional; defaults to the visible text
 //   style       aligns to flex-start by default (so it never stretches in a
 //               column); pass alignSelf: 'center' inside rows
+//   onBrand     on the brand hero, which is dark in both themes: uses the
+//               dark-theme values of the tone (pool-summary.md 2.3.A)
 import { Text, View } from 'react-native';
 import Icon from './Icon';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
+import { dark } from '../theme/tokens';
 
 // tone -> [fill, label colour, icon colour]
 const TONES = {
@@ -37,10 +40,12 @@ export default function Pill({
   iconWeight = 'fill',
   count,
   accessibilityLabel,
+  onBrand = false,
   style,
   testID,
 }) {
-  const { colors } = useTheme();
+  const { colors: themeColors } = useTheme();
+  const colors = onBrand ? dark : themeColors;
   const styles = useStyles();
   const [fill, text, iconColor] = TONES[tone] ?? TONES.neutral;
   const isCount = count !== undefined && count !== null;
@@ -59,7 +64,7 @@ export default function Pill({
         style,
       ]}
     >
-      {icon && !isCount && <Icon name={icon} size="xs" weight={iconWeight} color={iconColor} />}
+      {icon && !isCount && <Icon name={icon} size="xs" weight={iconWeight} color={colors[iconColor]} />}
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={fontScale.compact}

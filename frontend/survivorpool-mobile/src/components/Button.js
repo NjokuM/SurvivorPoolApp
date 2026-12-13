@@ -85,7 +85,7 @@ export default function Button({
               <Text
                 numberOfLines={1}
                 maxFontSizeMultiplier={fontScale.body}
-                style={[styles[`${size}Label`], { color: labelColor }, labelStyle]}
+                style={[styles[`${size}Label`], styles.labelShrink, { color: labelColor }, labelStyle]}
               >
                 {label}
               </Text>
@@ -108,7 +108,10 @@ const useStyles = makeStyles(({ space, radius, type }) => ({
   large: { paddingHorizontal: space.xl },
   medium: { paddingHorizontal: space.lg },
   small: { paddingHorizontal: space.md },
-  content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // maxWidth + a shrinking label: a long label truncates its tail (the team
+  // name in "Change pick to ...") instead of overflowing the button.
+  content: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  labelShrink: { flexShrink: 1 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   largeLabel: type.headline,
   mediumLabel: type.subheadStrong,
