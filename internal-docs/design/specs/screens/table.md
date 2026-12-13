@@ -295,3 +295,16 @@ Checks: 11 wins, 4 draws, 37 points, goals 35 for and 14 against (+21).
   - Numbers are right-aligned and tabular. GD is 34 wide, so "+21" and "−3" never touch the L column.
 - **Teams table:** plain positions, never "=" (Michael: "no" to tied teams sharing a position).
 - **Decided:** Make Pick keeps the list of matches; Create Pool starts with Points selected.
+
+## 11. Changes from Michael's phone review (2026-12-13)
+
+- **Numbers never shrink.** The auto-shrink on table numbers is gone: some rows (Killian in Players, Tottenham in Teams) rendered smaller because iOS judged them marginally tight. Columns are wide enough instead; above font scale 1.3 rows still stack (X4).
+- **Spacing follows the original pre-redesign table** (Michael: "it was probably better formatted in our original version"). Replaces the grid in section 10:
+  - Header row: padding 10 vertical, 8 horizontal; text 12 bold.
+  - Body rows: padding 14 vertical, 8 horizontal; number cells 14 semibold; points 14 heavy (800).
+  - Columns, no gap between them: rank 36 (plain number, 13 bold, no medal colours) | name flex, padding 6 each side, 15 | P/W/D/L 26 each | GD 36 | Pts 36 | chevron 16.
+  - Survivor: Pts 36 and lives 28 in place of GD and Pts.
+  - Teams: crest 20, 6 before the team name.
+  - Player picks: the Pts column is 36, the same as the table's Pts.
+- **Kept from the redesign:** theme colours, the "You" pill and row fill, "=1" for shared player ranks, plain positions for teams, footnotes, tabular numbers right-aligned under their headings.
+- Tokens: `layout.table.*` (geometry) and `type.tableHeader`, `tableRank`, `tableCell`, `tablePoints`, `tableName`, `tableNameStrong`.
