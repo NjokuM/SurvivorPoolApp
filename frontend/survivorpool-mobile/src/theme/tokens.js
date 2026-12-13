@@ -1,0 +1,232 @@
+// Semantic design tokens (design-system.md sections 1.3 and 3).
+// `light` and `dark` have identical keys. Screens get them via useTheme().
+import { Platform, StyleSheet } from 'react-native';
+import {
+  purple,
+  green,
+  neutralLight as nl,
+  neutralDark as nd,
+  red,
+  crimson,
+  amber,
+  orange,
+  blue,
+  extra,
+} from './palette';
+
+export const light = {
+  // Surfaces and text
+  bg: nl[25],
+  surface: nl[0],
+  surfaceRaised: nl[0],
+  surfaceSunken: nl[50],
+  border: nl[150],
+  borderStrong: nl[200],
+  pressed: 'rgba(27,20,34,0.06)',
+  overlay: 'rgba(17,12,21,0.48)',
+  skeleton: extra.skeletonLight,
+  textPrimary: nl[900],
+  textSecondary: nl[600],
+  textTertiary: nl[500],
+  textDisabled: nl[400],
+  disabledFill: nl[100],
+
+  // Brand and action
+  brand: purple[800],
+  onBrand: extra.white,
+  onBrandSecondary: purple[200],
+  brandText: purple[800],
+  brandSubtle: purple[100],
+  accent: green[550],
+  accentPressed: green[600],
+  onAccent: extra.onAccent,
+  accentText: green[800],
+  accentSubtle: green[100],
+
+  // Results and game states
+  win: green[700],
+  winText: green[750],
+  winSubtle: green[120],
+  draw: amber[500],
+  onDraw: amber.ink,
+  drawText: amber[700],
+  drawSubtle: amber[100],
+  loss: red[600],
+  lossText: red[700],
+  lossSubtle: red[100],
+  waiting: nl[500],
+  waitingText: nl[600],
+  waitingSubtle: nl[75],
+  lives: crimson[600],
+  livesText: crimson[700],
+  livesSubtle: crimson[100],
+  double: blue[600],
+  doubleText: blue[700],
+  doubleSubtle: blue[100],
+  warning: orange[600],
+  warningText: orange[700],
+  warningSubtle: orange[100],
+  danger: red[600],
+  onDanger: extra.white,
+  dangerPressedOverlay: 'rgba(0,0,0,0.12)',
+  dangerText: red[700],
+  dangerSubtle: red[100],
+
+  // Toast: a dark chip in both themes (section 7.9)
+  toastBg: extra.toastBgLight,
+  toastBorder: 'transparent',
+  toastText: nd[900],
+  toastTextSecondary: nd[750],
+  toastSuccess: green[450],
+  toastError: red[300],
+  toastInfo: nd[750],
+  toastAction: green[400],
+  toastPressed: 'rgba(255,255,255,0.08)',
+
+  statusBar: 'dark-content',
+};
+
+export const dark = {
+  bg: nd[50],
+  surface: nd[100],
+  surfaceRaised: nd[150],
+  surfaceSunken: nd[0],
+  border: nd[200],
+  borderStrong: nd[300],
+  pressed: 'rgba(245,242,248,0.08)',
+  overlay: 'rgba(0,0,0,0.6)',
+  skeleton: extra.skeletonDark,
+  textPrimary: nd[900],
+  textSecondary: nd[700],
+  textTertiary: nd[600],
+  textDisabled: nd[500],
+  disabledFill: nd[175],
+
+  brand: purple[850],
+  onBrand: extra.white,
+  onBrandSecondary: purple[200],
+  brandText: purple[300],
+  brandSubtle: extra.brandSubtleDark,
+  accent: green[500],
+  accentPressed: green[650],
+  onAccent: extra.onAccent,
+  accentText: green[400],
+  accentSubtle: green[950],
+
+  win: green[700],
+  winText: green[450],
+  winSubtle: green[960],
+  draw: amber[500],
+  onDraw: amber.ink,
+  drawText: amber[400],
+  drawSubtle: amber[950],
+  loss: red[600],
+  lossText: red[300],
+  lossSubtle: red[950],
+  waiting: nd[600],
+  waitingText: nd[700],
+  waitingSubtle: nd[175],
+  lives: crimson[400],
+  livesText: crimson[300],
+  livesSubtle: crimson[950],
+  double: blue[400],
+  doubleText: blue[300],
+  doubleSubtle: blue[950],
+  warning: orange[400],
+  warningText: orange[400],
+  warningSubtle: orange[950],
+  danger: red[600],
+  onDanger: extra.white,
+  dangerPressedOverlay: 'rgba(0,0,0,0.12)',
+  dangerText: red[300],
+  dangerSubtle: red[950],
+
+  toastBg: nd[250],
+  toastBorder: nd[300],
+  toastText: nd[900],
+  toastTextSecondary: nd[750],
+  toastSuccess: green[450],
+  toastError: red[300],
+  toastInfo: nd[750],
+  toastAction: green[400],
+  toastPressed: 'rgba(255,255,255,0.08)',
+
+  statusBar: 'light-content',
+};
+
+// 4pt spacing scale (3.1)
+export const space = {
+  xxs: 2,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+  huge: 48,
+};
+
+// Four radii (3.2). `brandTile` is the one documented exception: the 72pt
+// login tile, matching the iOS app icon mask ratio.
+export const radius = {
+  sm: 6,
+  md: 10,
+  lg: 14,
+  full: 999,
+  brandTile: 16,
+};
+
+// Two elevation levels (3.3). Android uses `elevation`, iOS the shadow props.
+export const elevation = (isDark) => {
+  const colors = isDark ? dark : light;
+  return {
+    flat: {
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+    },
+    raised: Platform.select({
+      ios: {
+        shadowColor: extra.shadow,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: isDark ? 0.4 : 0.12,
+        shadowRadius: 24,
+      },
+      default: {
+        elevation: 8,
+      },
+    }),
+  };
+};
+
+// Layout (3.4)
+export const layout = {
+  gutter: 16,
+  maxContentWidth: 600,
+  rowMinHeight: 52,
+  rowMinHeightWithSubtitle: 64,
+  hitTarget: 44,
+  headerHeight: 44,
+  tabBarHeight: 56,
+  buttonHeight: { large: 52, medium: 44, small: 32 },
+  toastMaxWidth: 480,
+  toastMinHeight: 52,
+  sheetMaxWidth: 560,
+};
+
+// Motion (3.5)
+export const motion = {
+  fast: 150,
+  base: 250,
+  slow: 350,
+  sheetOut: 200,
+};
+
+// Icon sizes (4.2)
+export const iconSize = {
+  xs: 16,
+  sm: 20,
+  md: 24,
+  lg: 32,
+  xl: 48,
+};
