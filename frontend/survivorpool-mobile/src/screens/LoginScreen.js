@@ -165,7 +165,6 @@ export default function LoginScreen({ navigation }) {
                   <Text style={styles.label}>Password</Text>
                   <TextInput
                     style={[styles.input, passwordFocused && styles.inputFocused]}
-                    placeholder="••••••••"
                     placeholderTextColor={colors.placeholder}
                     value={password}
                     onChangeText={(text) => {

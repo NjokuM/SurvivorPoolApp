@@ -7,6 +7,7 @@ import apiService from '../api/apiService';
 import { createStyles } from './styles/PoolDetailScreen.styles';
 import { formatGoalDifference } from '../utils/format';
 import { FEATURES } from '../config/features';
+import Icon from '../components/Icon';
 import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 
@@ -299,7 +300,7 @@ export default function PoolDetailScreen({ route, navigation }) {
               pick.result === 'LOSS' && styles.historyResultLoss,
             ]}>
               <Text style={styles.historyResultText}>
-                {pick.result === 'WIN' ? '✓' : pick.result === 'DRAW' ? 'D' : pick.result === 'LOSS' ? '✗' : '-'}
+                {pick.result === 'WIN' ? 'W' : pick.result === 'DRAW' ? 'D' : pick.result === 'LOSS' ? 'L' : '-'}
               </Text>
             </View>
           </View>
@@ -814,21 +815,28 @@ export default function PoolDetailScreen({ route, navigation }) {
               const isEditMode = !!getEditTarget(pickGameweek);
               const isSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;
               const teamName = teams.find(t => t.id === selectedTeam)?.name;
+              const firstTeamName = isSecondPick
+                ? teams.find(t => t.id === weekPicksFor(pickGameweek)[0]?.team_id)?.name
+                : null;
               
               return (
                 <View style={styles.confirmContainer}>
                   <TouchableOpacity 
                     style={[styles.confirmButton, isEditMode && styles.confirmButtonEdit]} 
                     onPress={handleMakePick}
+                    accessibilityRole="button"
                   >
-                    <Text style={styles.confirmButtonText}>
-                      {isEditMode
-                        ? `Confirm Pick Edit: ${teamName}`
-                        : isSecondPick
-                          ? `⚡ Confirm Second Pick: ${teamName}`
-                          : `Confirm Pick: ${teamName}`
-                      }
-                    </Text>
+                    <View style={styles.confirmButtonContent}>
+                      {isSecondPick && <Icon name="doubleWeek" size="sm" weight="fill" color={colors.textOnAccent} />}
+                      <Text style={styles.confirmButtonText}>
+                        {isEditMode
+                          ? `Change pick to ${teamName}`
+                          : isSecondPick
+                            ? `Confirm picks: ${firstTeamName} and ${teamName}`
+                            : `Confirm pick: ${teamName}`
+                        }
+                      </Text>
+                    </View>
                   </TouchableOpacity>
                 </View>
               );
@@ -1127,7 +1135,7 @@ export default function PoolDetailScreen({ route, navigation }) {
                     <View style={styles.historyUserSelectInfo}>
                       <Text style={styles.historyUsername}>{entry.username}</Text>
                       <Text style={styles.historyUserSelectSub}>
-                        {entry.total_points || 0} pts{pool?.has_lives !== false ? ` • ${entry.lives_left || 0} lives` : ''}
+                        {entry.total_points || 0} pts{pool?.has_lives !== false ? `, ${entry.lives_left || 0} lives` : ''}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
@@ -1155,7 +1163,7 @@ export default function PoolDetailScreen({ route, navigation }) {
                   </View>
                   <Text style={styles.historyUserName}>{selectedHistoryUser.username}</Text>
                   <Text style={styles.historyUserStats}>
-                    {selectedHistoryUser.total_points || 0} pts{pool?.has_lives !== false ? ` • ${selectedHistoryUser.lives_left || 0} lives` : ''}
+                    {selectedHistoryUser.total_points || 0} pts{pool?.has_lives !== false ? `, ${selectedHistoryUser.lives_left || 0} lives` : ''}
                   </Text>
                 </View>
 

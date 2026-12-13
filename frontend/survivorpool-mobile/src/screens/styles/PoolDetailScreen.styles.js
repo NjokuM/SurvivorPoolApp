@@ -468,6 +468,11 @@ export const createStyles = (colors) => StyleSheet.create({
   confirmButtonEdit: {
     backgroundColor: colors.warning,
   },
+  confirmButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   confirmButtonText: {
     color: colors.textOnAccent,
     fontSize: 16,

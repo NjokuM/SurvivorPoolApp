@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { EmptyState } from '../components/EmptyState';
 import { describeError } from '../api/errors';
 import { toast } from '../components/feedback/toast';
+import Icon from '../components/Icon';
+import { space } from '../theme';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 // Reuses PoolDetailScreen's styles (team grid / gameweek selector) rather
@@ -164,7 +166,10 @@ export default function AdminEditPicksScreen({ route, navigation }) {
       <ScrollView>
         {memberDoubleWeeks && (
           <View style={[styles.infoCard, { marginHorizontal: 16 }]}>
-            <Text style={styles.infoTitle}>⚡ Double Weeks</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md }}>
+              <Icon name="doubleWeek" size="sm" weight="fill" />
+              <Text style={[styles.infoTitle, { marginBottom: 0 }]}>Double weeks</Text>
+            </View>
             <Text style={styles.infoSubtitle}>
               Give {targetUsername} their own number - e.g. one extra for each gameweek they missed by joining late.
             </Text>
@@ -224,9 +229,12 @@ export default function AdminEditPicksScreen({ route, navigation }) {
             <View style={{ alignItems: 'center' }}>
               <Text style={styles.weekText}>Gameweek {gameweek}</Text>
               {existingPickForGw && (
-                <Text style={{ color: colors.info, fontSize: 11 }}>
-                  {isDoubleWeekForGw ? '⚡ Double week - saving replaces both picks' : 'Currently picked'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                  {isDoubleWeekForGw && <Icon name="doubleWeek" size="xs" weight="fill" />}
+                  <Text style={{ color: colors.info, fontSize: 11 }}>
+                    {isDoubleWeekForGw ? 'Double week. Saving replaces both picks.' : 'Currently picked'}
+                  </Text>
+                </View>
               )}
             </View>
             <TouchableOpacity

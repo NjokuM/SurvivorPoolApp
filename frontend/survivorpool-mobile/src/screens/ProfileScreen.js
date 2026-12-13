@@ -335,8 +335,7 @@ export default function ProfileScreen({ route, navigation }) {
                     <Switch
                       value={item.value}
                       onValueChange={item.onToggle}
-                      trackColor={{ false: colors.border, true: colors.accent + '60' }}
-                      thumbColor={item.value ? colors.accent : colors.textMuted}
+                      trackColor={{ false: colors.borderStrong, true: colors.accent }}
                     />
                   ) : (
                     <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
