@@ -56,6 +56,7 @@ describe('describeError', () => {
   describe('known server messages', () => {
     it.each([
       ['Invalid session code', "That code doesn't match a pool. Check it and try again.", 'inviteCode'],
+      ['User already joined this pool', "You're already in this pool.", 'inviteCode'],
       ['Current password is incorrect', "That's not your current password.", 'currentPassword'],
       ['Email already in use', 'An account already uses this email. Sign in instead.', 'email'],
       ['Username already taken', 'That username is taken. Try another.', 'username'],
