@@ -1,9 +1,24 @@
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useState, useEffect } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
 import { createStyles } from './styles/EditProfileScreen.styles';
+import { describeError } from '../api/errors';
+import { EmptyState } from '../components/EmptyState';
+import InlineError from '../components/feedback/InlineError';
+import { toast } from '../components/feedback/toast';
+import { space } from '../theme';
+
+const fieldErrorStyle = { marginTop: space.xs };
+
+// Field messages (voice.md 6.1). Each returns null when the value is fine.
+const checkUsername = (value) => (value.trim() ? null : 'Enter a username.');
+const checkEmail = (value) => {
+  if (!value.trim()) return 'Enter your email.';
+  if (!value.includes('@')) return 'Enter a valid email, like name@example.com.';
+  return null;
+};
 
 export default function EditProfileScreen({ route, navigation }) {
   const { userId } = route.params;
@@ -19,12 +34,18 @@ export default function EditProfileScreen({ route, navigation }) {
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  // { kind, message } when the profile couldn't load
+  const [loadError, setLoadError] = useState(null);
+  // Shown on blur or submit, cleared as soon as the value changes.
+  const [errors, setErrors] = useState({});
+  const setFieldError = (field, message) => setErrors((prev) => ({ ...prev, [field]: message }));
 
   useEffect(() => {
     loadUser();
   }, []);
 
   const loadUser = async () => {
+    setLoadError(null);
     try {
       const userData = await apiService.getUser(userId);
       setUser(userData);
@@ -33,27 +54,16 @@ export default function EditProfileScreen({ route, navigation }) {
       setFirstName(userData.firstName || '');
       setLastName(userData.lastName || '');
     } catch (error) {
-      console.error('Error loading user:', error);
-      Alert.alert('Error', 'Failed to load profile data');
+      setLoadError(describeError(error));
     } finally {
       setLoading(false);
     }
   };
 
   const handleSave = async () => {
-    // Validation
-    if (!username.trim()) {
-      Alert.alert('Error', 'Username is required');
-      return;
-    }
-    if (!email.trim()) {
-      Alert.alert('Error', 'Email is required');
-      return;
-    }
-    if (!email.includes('@')) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
+    const nextErrors = { username: checkUsername(username), email: checkEmail(email) };
+    setErrors(nextErrors);
+    if (nextErrors.username || nextErrors.email) return;
 
     setSaving(true);
     try {
@@ -64,14 +74,15 @@ export default function EditProfileScreen({ route, navigation }) {
         lastName: lastName.trim(),
       });
       setUser(updated);
-
-      Alert.alert(
-        'Success',
-        'Your profile has been updated!',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      navigation.goBack();
+      toast.success('Profile saved');
     } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to update profile');
+      const described = describeError(error);
+      if (described.field === 'username' || described.field === 'email') {
+        setFieldError(described.field, described.message);
+      } else {
+        toast.error("Couldn't save your profile", { error });
+      }
     } finally {
       setSaving(false);
     }
@@ -86,6 +97,8 @@ export default function EditProfileScreen({ route, navigation }) {
       lastName !== (user.lastName || '')
     );
   };
+
+  const canSave = hasChanges() && username.trim().length > 0 && email.trim().length > 0;
 
   if (loading) {
     return (
@@ -107,20 +120,34 @@ export default function EditProfileScreen({ route, navigation }) {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Edit Profile</Text>
         <TouchableOpacity 
-          style={[styles.saveButton, !hasChanges() && styles.saveButtonDisabled]}
+          style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
           onPress={handleSave}
-          disabled={!hasChanges() || saving}
+          disabled={!canSave || saving || !!loadError}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canSave || saving, busy: saving }}
         >
           {saving ? (
             <ActivityIndicator size="small" color={colors.accent} />
           ) : (
-            <Text style={[styles.saveButtonText, !hasChanges() && styles.saveButtonTextDisabled]}>
+            <Text style={[styles.saveButtonText, !canSave && styles.saveButtonTextDisabled]}>
               Save
             </Text>
           )}
         </TouchableOpacity>
       </View>
 
+      {loadError ? (
+        <EmptyState
+          type={loadError.kind === 'offline' ? 'offline' : 'error'}
+          title="Couldn't load your profile"
+          subtitle={loadError.message}
+          actionLabel="Try again"
+          onAction={() => {
+            setLoading(true);
+            loadUser();
+          }}
+        />
+      ) : (
       <KeyboardAvoidingView 
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -146,35 +173,49 @@ export default function EditProfileScreen({ route, navigation }) {
           {/* Form */}
           <View style={styles.form}>
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Username *</Text>
+              <Text style={styles.label}>Username</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Enter username"
                 placeholderTextColor={colors.placeholder}
                 value={username}
-                onChangeText={setUsername}
+                onChangeText={(text) => {
+                  setUsername(text);
+                  setFieldError('username', null);
+                }}
+                onBlur={() => setFieldError('username', checkUsername(username))}
+                textContentType="username"
+                autoComplete="username"
                 autoCapitalize="none"
                 autoCorrect={false}
               />
+              <InlineError message={errors.username} style={fieldErrorStyle} />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Email *</Text>
+              <Text style={styles.label}>Email</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Enter email"
                 placeholderTextColor={colors.placeholder}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  setFieldError('email', null);
+                }}
+                onBlur={() => setFieldError('email', checkEmail(email))}
+                textContentType="emailAddress"
+                autoComplete="email"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
               />
+              <InlineError message={errors.email} style={fieldErrorStyle} />
             </View>
 
             <View style={styles.inputRow}>
               <View style={[styles.inputGroup, { flex: 1 }]}>
-                <Text style={styles.label}>First Name</Text>
+                <Text style={styles.label}>First name (optional)</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="First name"
@@ -185,7 +226,7 @@ export default function EditProfileScreen({ route, navigation }) {
               </View>
               <View style={{ width: 12 }} />
               <View style={[styles.inputGroup, { flex: 1 }]}>
-                <Text style={styles.label}>Last Name</Text>
+                <Text style={styles.label}>Last name (optional)</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Last name"
@@ -207,6 +248,7 @@ export default function EditProfileScreen({ route, navigation }) {
 
         </ScrollView>
       </KeyboardAvoidingView>
+      )}
     </View>
   );
 }
