@@ -1,0 +1,207 @@
+// Pool screen, Table tab (internal-docs/design/specs/screens/table.md 2 to 4
+// and 10). Players and Teams via SegmentedControl, rows on the shared
+// TableRow grid.
+//
+// Players: the backend `rank` is shown, not the list position. Shared
+// ranks show "=1" on every row that shares them. Survivor pools add the
+// lives column and move players who are out to their own "Out" group.
+// Teams: a plain position 1 to 20 in the backend's order, never "=".
+import { Text } from 'react-native';
+import EmptyState from '../../components/EmptyState';
+import ListGroup from '../../components/ListGroup';
+import SegmentedControl from '../../components/SegmentedControl';
+import TableRow, { TableHeader } from '../../components/TableRow';
+import { makeStyles, fontScale } from '../../theme';
+import { plural } from '../../utils/format';
+import { isOut, isSharedRank, recordFor } from '../../utils/pool';
+
+const SEGMENTS = [
+  { key: 'players', label: 'Players' },
+  { key: 'teams', label: 'Teams' },
+];
+
+const FOOTNOTE = {
+  points: 'Level on points: goal difference, then goals scored. A missed week counts as a loss.',
+  survivor: 'Ranked by lives left, then points, goal difference and goals scored. A missed week costs a life.',
+  teams: 'Points players have earned picking each team. Level on points: goal difference, then times picked.',
+};
+
+export default function TableTab({
+  pool,
+  userId,
+  view,
+  onChangeView,
+  leaderboard,
+  allPoolPicks,
+  teamLeaderboard,
+  teamBoardFailed,
+  onRetry,
+  onOpenPlayer,
+  onOpenTeam,
+}) {
+  const styles = useStyles();
+  const survivor = pool?.has_lives !== false;
+
+  return (
+    <>
+      <SegmentedControl segments={SEGMENTS} value={view} onChange={onChangeView} />
+      {view === 'players' ? (
+        <PlayersTable
+          survivor={survivor}
+          userId={userId}
+          leaderboard={leaderboard}
+          allPoolPicks={allPoolPicks}
+          onOpenPlayer={onOpenPlayer}
+          styles={styles}
+        />
+      ) : (
+        <TeamsTable
+          teamLeaderboard={teamLeaderboard}
+          failed={teamBoardFailed}
+          onRetry={onRetry}
+          onOpenTeam={onOpenTeam}
+          styles={styles}
+        />
+      )}
+    </>
+  );
+}
+
+function PlayersTable({ survivor, userId, leaderboard, allPoolPicks, onOpenPlayer, styles }) {
+  const variant = survivor ? 'survivor' : 'points';
+  const anyResults = allPoolPicks.some((p) => p.result);
+
+  const row = (entry) => {
+    const record = recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id));
+    const out = isOut(entry, survivor);
+    const shared = isSharedRank(leaderboard, entry);
+    return (
+      <TableRow
+        key={entry.user_id}
+        variant={variant}
+        rank={entry.rank}
+        shared={shared}
+        name={entry.username}
+        you={entry.user_id === userId}
+        out={out}
+        played={record.played}
+        won={record.won}
+        drawn={record.drawn}
+        lost={record.lost}
+        goalDifference={entry.goal_difference}
+        points={entry.total_points || 0}
+        lives={entry.lives_left || 0}
+        onPress={() => onOpenPlayer(entry, { record, shared })}
+        accessibilityHint="Opens picks."
+      />
+    );
+  };
+
+  const stillIn = survivor ? leaderboard.filter((e) => !isOut(e, true)) : leaderboard;
+  const outPlayers = survivor ? leaderboard.filter((e) => isOut(e, true)) : [];
+
+  return (
+    <>
+      <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />
+      <ListGroup>
+        <TableHeader variant={variant} divider={false} />
+        {anyResults ? (
+          stillIn.map(row)
+        ) : (
+          <EmptyState
+            variant="inline"
+            icon="table"
+            duotoneColor="brand"
+            title="The table starts after Gameweek 1"
+            body="Everyone is level until the first results come in."
+          />
+        )}
+      </ListGroup>
+      {anyResults && outPlayers.length ? (
+        <ListGroup header="Out" style={styles.outGroup}>
+          {outPlayers.map(row)}
+        </ListGroup>
+      ) : null}
+      <Footnote text={survivor ? FOOTNOTE.survivor : FOOTNOTE.points} styles={styles} />
+    </>
+  );
+}
+
+function TeamsTable({ teamLeaderboard, failed, onRetry, onOpenTeam, styles }) {
+  const anyPicked = teamLeaderboard.some((t) => t.times_picked > 0);
+
+  let content;
+  if (failed) {
+    content = <EmptyState variant="error" inline title="Couldn’t load the teams" onRetry={onRetry} />;
+  } else if (!anyPicked) {
+    content = (
+      <EmptyState
+        variant="inline"
+        icon="table"
+        duotoneColor="brand"
+        title="No teams picked yet"
+        body="Teams appear here once players have picked them."
+      />
+    );
+  }
+
+  return (
+    <>
+      <Count text={failed ? '' : plural(teamLeaderboard.length, 'team', 'teams')} styles={styles} />
+      <ListGroup>
+        <TableHeader variant="teams" divider={false} />
+        {content ??
+          teamLeaderboard.map((team, index) => {
+            const notPicked = !team.times_picked;
+            return (
+              <TableRow
+                key={team.team_id}
+                variant="teams"
+                rank={index + 1}
+                team={{ id: team.team_id, name: team.team_name, short_name: team.short_name, logo: team.logo }}
+                played={team.wins + team.draws + team.losses}
+                won={team.wins}
+                drawn={team.draws}
+                lost={team.losses}
+                goalDifference={team.goal_difference}
+                points={team.total_points}
+                notPicked={notPicked}
+                onPress={notPicked ? undefined : () => onOpenTeam(team)}
+                accessibilityHint={notPicked ? undefined : 'Opens who picked them.'}
+              />
+            );
+          })}
+      </ListGroup>
+      {content ? null : <Footnote text={FOOTNOTE.teams} styles={styles} />}
+    </>
+  );
+}
+
+function Count({ text, styles }) {
+  return (
+    <Text maxFontSizeMultiplier={fontScale.body} style={styles.count}>
+      {text}
+    </Text>
+  );
+}
+
+function Footnote({ text, styles }) {
+  return (
+    <Text maxFontSizeMultiplier={fontScale.body} style={styles.footnote}>
+      {text}
+    </Text>
+  );
+}
+
+const useStyles = makeStyles(({ colors, space, type }) => ({
+  count: {
+    ...type.footnote,
+    color: colors.textSecondary,
+    paddingHorizontal: space.lg,
+    marginTop: space.lg,
+    marginBottom: space.sm,
+    minHeight: type.footnote.lineHeight,
+  },
+  outGroup: { marginTop: space.lg },
+  footnote: { ...type.footnote, color: colors.textSecondary, paddingHorizontal: space.lg, marginTop: space.sm },
+}));
