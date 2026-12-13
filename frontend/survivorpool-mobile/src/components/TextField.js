@@ -7,7 +7,7 @@ import InlineError from './feedback/InlineError';
 import { useTheme, makeStyles, fontScale } from '../theme';
 
 const TextField = forwardRef(function TextField(
-  { label, labelAccessory, error, helper, trailing, editable = true, variant, style, inputStyle, onFocus, onBlur, ...inputProps },
+  { label, labelAccessory, error, helper, leading, trailing, editable = true, variant, style, inputStyle, onFocus, onBlur, ...inputProps },
   ref
 ) {
   // labelAccessory: a node at the right of the label row, e.g. the
@@ -34,6 +34,7 @@ const TextField = forwardRef(function TextField(
         </Text>
       ) : null}
       <View style={[styles.field, { borderColor }]}>
+        {leading ? <View style={styles.leading}>{leading}</View> : null}
         <TextInput
           ref={ref}
           editable={editable}
@@ -51,7 +52,7 @@ const TextField = forwardRef(function TextField(
           }}
           {...(isCode ? { autoCapitalize: 'characters', autoCorrect: false, maxLength: 6 } : null)}
           {...inputProps}
-          style={[styles.input, isCode && styles.code, !editable && styles.disabled, inputStyle]}
+          style={[styles.input, leading && styles.inputAfterLeading, isCode && styles.code, !editable && styles.disabled, inputStyle]}
         />
         {trailing}
       </View>
@@ -87,6 +88,9 @@ const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
     paddingHorizontal: space.md,
     paddingVertical: space.md,
   },
+  // A leading icon (e.g. search) sits at the field's inner padding.
+  leading: { paddingLeft: space.md },
+  inputAfterLeading: { paddingLeft: space.sm },
   code: { ...type.code, textAlign: 'center' },
   disabled: { color: colors.textDisabled },
   below: { marginTop: space.xs },
