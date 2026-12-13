@@ -5,6 +5,8 @@ import { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } from '@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
+import { describeError } from '../api/errors';
+import InlineError from '../components/feedback/InlineError';
 import { createStyles } from './styles/LoginScreen.styles';
 
 export default function LoginScreen({ navigation }) {
@@ -15,6 +17,12 @@ export default function LoginScreen({ navigation }) {
   const [isAppleLoading, setIsAppleLoading] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  // One form-level message above Sign in, for every sign-in method.
+  const [formError, setFormError] = useState(null);
+  const canSignIn = email.trim().length > 0 && password.length > 0;
+
+  const GOOGLE_FALLBACK = "Google sign-in didn't complete. Try again.";
+  const APPLE_FALLBACK = "Apple sign-in didn't complete. Try again.";
 
   const goToMain = (userId) => {
     navigation.reset({
@@ -24,11 +32,9 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      alert('Please enter both email and password');
-      return;
-    }
+    if (!canSignIn) return;
 
+    setFormError(null);
     setIsLoading(true);
 
     try {
@@ -37,17 +43,17 @@ export default function LoginScreen({ navigation }) {
       if (response.success) {
         goToMain(response.user.id);
       } else {
-        alert(response.message || "Invalid credentials");
+        setFormError(describeError({ detail: response.message }, { fallback: 'Email or password is wrong.' }).message);
       }
     } catch (error) {
-      console.error("Login error:", error.message);
-      alert("Login failed. Please try again.");
+      setFormError(describeError(error).message);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
+    setFormError(null);
     setIsGoogleLoading(true);
     try {
       await GoogleSignin.hasPlayServices();
@@ -62,12 +68,11 @@ export default function LoginScreen({ navigation }) {
       if (result.success) {
         goToMain(result.user.id);
       } else {
-        alert(result.message || 'Google sign-in failed');
+        setFormError(describeError({ detail: result.message }, { fallback: GOOGLE_FALLBACK }).message);
       }
     } catch (error) {
       if (!isErrorWithCode(error) || error.code !== statusCodes.SIGN_IN_CANCELLED) {
-        console.error('Google sign-in error:', error);
-        alert('Google sign-in failed. Please try again.');
+        setFormError(describeError(error, { fallback: GOOGLE_FALLBACK }).message);
       }
     } finally {
       setIsGoogleLoading(false);
@@ -75,6 +80,7 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleAppleSignIn = async () => {
+    setFormError(null);
     setIsAppleLoading(true);
     try {
       const credential = await AppleAuthentication.signInAsync({
@@ -93,12 +99,11 @@ export default function LoginScreen({ navigation }) {
       if (result.success) {
         goToMain(result.user.id);
       } else {
-        alert(result.message || 'Apple sign-in failed');
+        setFormError(describeError({ detail: result.message }, { fallback: APPLE_FALLBACK }).message);
       }
     } catch (error) {
       if (error.code !== 'ERR_REQUEST_CANCELED') {
-        console.error('Apple sign-in error:', error);
-        alert('Apple sign-in failed. Please try again.');
+        setFormError(describeError(error, { fallback: APPLE_FALLBACK }).message);
       }
     } finally {
       setIsAppleLoading(false);
@@ -145,7 +150,10 @@ export default function LoginScreen({ navigation }) {
                     placeholder="email@example.com"
                     placeholderTextColor={colors.placeholder}
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(text) => {
+                      setEmail(text);
+                      setFormError(null);
+                    }}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     onFocus={() => setEmailFocused(true)}
@@ -160,7 +168,10 @@ export default function LoginScreen({ navigation }) {
                     placeholder="••••••••"
                     placeholderTextColor={colors.placeholder}
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      setFormError(null);
+                    }}
                     secureTextEntry
                     onFocus={() => setPasswordFocused(true)}
                     onBlur={() => setPasswordFocused(false)}
@@ -174,10 +185,14 @@ export default function LoginScreen({ navigation }) {
                   Forgot password?
                 </Text>
 
+                <InlineError message={formError} />
+
                 <TouchableOpacity 
-                  style={[styles.button, isLoading && styles.buttonDisabled]} 
+                  style={[styles.button, (isLoading || !canSignIn) && styles.buttonDisabled]} 
                   onPress={handleLogin}
-                  disabled={isLoading}
+                  disabled={isLoading || !canSignIn}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isLoading || !canSignIn, busy: isLoading }}
                   activeOpacity={0.8}
                 >
                   {isLoading ? (
