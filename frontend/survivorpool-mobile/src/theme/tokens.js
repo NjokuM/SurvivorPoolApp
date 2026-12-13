@@ -209,6 +209,7 @@ export const layout = {
   headerHeight: 44,
   tabBarHeight: 56,
   buttonHeight: { large: 52, medium: 44, small: 32 },
+  fieldHeight: 48,
   toastMaxWidth: 480,
   toastMinHeight: 52,
   sheetMaxWidth: 560,

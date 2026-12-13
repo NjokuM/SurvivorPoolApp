@@ -4,10 +4,13 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import Toast from 'react-native-toast-message';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { AppProvider } from './src/context/AppContext';
-import { ThemeProvider, useTheme } from './src/theme/colors';
+import { ThemeProvider } from './src/theme';
+import { useTheme } from './src/theme/colors';
+import AppToast from './src/components/feedback/AppToast';
+import { ConfirmSheetProvider } from './src/components/feedback/ConfirmSheetProvider';
 import apiService from './src/api/apiService';
 import { authEvents } from './src/api/api';
 import { GOOGLE_WEB_CLIENT_ID } from './src/config/google';
@@ -178,15 +181,19 @@ export default function App() {
   }, []);
 
   return (
-    <ThemeProvider>
-      <AppProvider>
-        {isReady ? (
-          <AppNavigator initialRouteName={initialRouteName} initialMainParams={initialMainParams} />
-        ) : (
-          <SplashLoader />
-        )}
-        <Toast />
-      </AppProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppProvider>
+          <ConfirmSheetProvider>
+            {isReady ? (
+              <AppNavigator initialRouteName={initialRouteName} initialMainParams={initialMainParams} />
+            ) : (
+              <SplashLoader />
+            )}
+          </ConfirmSheetProvider>
+          <AppToast />
+        </AppProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
