@@ -34,3 +34,9 @@ ChatGPT produced both. Michael: "really good but they seem TOO realistic to be a
 > Make the ball bigger, about 55–60% of the width, centred slightly above the middle, so it reads clearly at small sizes. Soft studio lighting, smooth gradients, slightly rounded and chunky forms, rich but limited colours: white, black, green and crimson on dark navy. Square, 1024×1024, full bleed, no border, no rounded corners, no text, no logos.
 
 Follow-up nudges: "simpler, fewer details", "make the ball bigger", "less shiny", "more like a 3D render than a photo". Export the original file, not a screenshot (screenshots include the tool's Edit/share buttons).
+
+## Decision (2026-12-13)
+
+Michael approved the restyled F2 render. It ships as `assets/icon.png` (source kept at `assets/brand/app-icon-source.png`), with the Android adaptive icon (art inset to 700px on 1024, background `#010c22`) and a navy splash. He also chose to use the artwork as the login mark. A second render, `assets/brand/matchday-artwork.png`, is kept for later use and not assigned yet. Full spec: `design-system.md` 4.6.
+
+Still to do: check commercial-use terms of the image tool, and the 29/40/60pt wallpaper check in a phone build.
