@@ -2,9 +2,19 @@
 
 Ideas, requests and known issues that are not scheduled. Items move into `roadmap.md` only when Michael agrees. Size: S hours, M a day or two, L more.
 
-_Last updated: 2026-12-13 (the `apiService` error item was built on `feat/redesign-foundation`, `d8a6fcf`, and removed from here). Migrated from `internal-docs/bugfixes-and-features.md` (last updated 2026-09-04) on the same day._
+_Last updated: 2026-12-16 (added Michael's next three projects; the Irish clubs that the FAI Cup had claimed were moved back to their leagues on prod and the cups deleted, 2026-12-16. Before that, 2026-12-13: the `apiService` error item was built on `feat/redesign-foundation`, `d8a6fcf`, and removed from here). Migrated from `internal-docs/bugfixes-and-features.md` (last updated 2026-09-04) on the same day._
 
 Already scheduled on the roadmap, so not repeated here: the token-logging fix, forgot-password email (domain + provider), push notification copy, competition list cleanup, the Android closed test and store forms, and capturing the missing screens.
+
+## Next up, in Michael's order (2026-12-16)
+
+After the 1.2.0 (8) TestFlight round with his testers. Not scheduled on the roadmap yet.
+
+| # | Item | Notes | Size |
+|---|---|---|---|
+| 1 | **Live matchday.** Picks with live scores, the table moving as games are played, players moving up and down, points added to tallies as goals go in. | Builds on the planned live-score polling (football-data.org for in-game scores, free tier, a few minutes delayed; API-Football stays the source of results). Needs a football-data.org API key from Michael. | L |
+| 2 | **Light and dark mode pass.** Make sure the two are properly distinct, everything contrasts well, nothing is unreadable, accessibility holds, including league and team colours. | Includes switching `userInterfaceStyle` to `"automatic"` (item below), so it needs a build. | M |
+| 3 | **QR code invites.** Scan to join a pool; if the app isn't installed, install it and land in that pool straight after (deferred deep link). | The most complex of the three (universal/app links, store redirect, deferred link after install). Michael's long-term goal. | L |
 
 ## Known issues
 
