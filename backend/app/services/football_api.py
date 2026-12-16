@@ -182,15 +182,21 @@ async def get_fixtures_by_id(fixture_id: int):
     
 def extract_gameweek(round_str: str) -> int:
     """
-    Extracts the matchweek number from a round string like
-    "Regular Season - 1" or "Playoffs - 2" and returns it as an integer.
+    The gameweek of a regular-season round: "Regular Season - 10" -> 10.
+
+    Every other round is 0 (not a gameweek): play-offs ("Promotion
+    Play-offs - Semi-finals", "Final") and split-season rounds
+    ("Relegation Round - 3", "Championship Round - 2"). Only some teams
+    play those, and a numbered one would otherwise be read as regular
+    gameweek 3 or 2 and mixed into it. Pools end with the regular season.
     """
     if not round_str:
         return 0  # fallback if string is missing
-    match = re.search(r'(\d+)$', round_str)
+    match = re.fullmatch(r"\s*Regular Season\s*-\s*(\d+)\s*", round_str, flags=re.IGNORECASE)
     if match:
         return int(match.group(1))
-    return 0  # fallback if no number found
+    return 0
+
 
 async def store_fixtures_from_api(db: AsyncSession, filters: FixtureFilters):
     api_response = await get_fixtures(filters)
