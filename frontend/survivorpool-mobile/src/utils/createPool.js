@@ -58,7 +58,7 @@ export function timesPerTeamRange(limits) {
 
 // Copy (create-pool.md 9), pluralised.
 export const livesSummary = (n) => (n === 1 ? '1 life each' : `${n} lives each`);
-export const timesPerTeamSummary = (n) => (n === 1 ? 'Each team up to 1 time' : `Each team up to ${n} times`);
+export const timesPerTeamSummary = (n) => (n === 1 ? '1 pick per team' : `${n} picks per team`);
 export const doubleWeeksSummary = (n) =>
   n === 0 ? 'No double weeks' : n === 1 ? '1 double week each' : `${n} double weeks each`;
 

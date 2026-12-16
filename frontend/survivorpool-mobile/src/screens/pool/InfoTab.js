@@ -37,7 +37,7 @@ export default function InfoTab({
         {!isPointsPool ? (
           <ListRow icon="lives" iconColor="lives" iconWeight="fill" title="Lives each" value={String(pool?.total_lives || 3)} />
         ) : null}
-        <ListRow icon="timesPerTeam" title="Times each team can be picked" value={String(limit)} />
+        <ListRow icon="timesPerTeam" title="Picks per team" value={String(limit)} />
         {isPointsPool ? (
           <ListRow
             icon="doubleWeek"

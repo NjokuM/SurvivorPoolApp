@@ -75,6 +75,21 @@ export function ThemeProvider({ children }) {
 
 export const useTheme = () => useContext(ThemeContext);
 
+// A single card in another brand colour (the Summary card in the picked
+// team's colour). Text on it stays white; secondary text is white at 78%.
+export function BrandColorProvider({ color, children }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo(() => {
+    if (!color) return parent;
+    return {
+      ...parent,
+      colors: { ...parent.colors, brand: color, onBrand: '#FFFFFF', onBrandSecondary: 'rgba(255,255,255,0.78)' },
+      themeKey: `${parent.themeKey}|brand:${color}`,
+    };
+  }, [parent, color]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 // Inside a pool: swaps the brand and accent colours for the pool's league
 // (theme/leagues.js). `league` is the API-Football league id; unknown
 // leagues and null keep the app's own colours.

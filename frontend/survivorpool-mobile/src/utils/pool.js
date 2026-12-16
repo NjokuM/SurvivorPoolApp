@@ -81,15 +81,11 @@ export const groupFixturesByDay = (fixtures, gameweek, now = new Date(), nameOf 
     .filter((f) => f.gameweek === gameweek)
     .sort((a, b) => time(a) - time(b) || String(nameOf(a.home_team_id)).localeCompare(String(nameOf(b.home_team_id))));
   const days = [];
+  // Kicked-off matches stay in their day, greyed out, rather than moving to
+  // a separate group (Michael, 2026-12-16). `kickedOff` stays in the return
+  // shape, always empty.
   const kickedOff = [];
-  // Once every match has kicked off (a past gameweek, or late in this one)
-  // there's nothing left to pick, so the whole week shows by day.
-  const allKickedOff = sorted.length > 0 && sorted.every((f) => hasKickedOff(f, now));
   sorted.forEach((f) => {
-    if (!allKickedOff && hasKickedOff(f, now)) {
-      kickedOff.push(f);
-      return;
-    }
     const key = dayKey(f.kickoff_time);
     let day = days.find((d) => d.key === key);
     if (!day) {

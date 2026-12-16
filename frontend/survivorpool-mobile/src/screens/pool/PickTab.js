@@ -1,7 +1,7 @@
 // Pool screen, Pick tab (internal-docs/design/specs/screens/make-pick.md).
 // A list of matches grouped by day, home team left, away team right; each
-// team is one tap target. Matches that have kicked off move to a "Kicked
-// off" group at the bottom. The sticky confirm bar lives in
+// team is one tap target. Matches that have kicked off stay in their day,
+// greyed out (Michael, 2026-12-16). The sticky confirm bar lives in
 // PoolDetailScreen, outside the scroll view.
 //
 // Pick rules: the times-per-team limit, no changes after your pick's match
@@ -142,8 +142,8 @@ export default function PickTab({
     };
   };
 
-  const { days, kickedOff } = groupFixturesByDay(fixtures, gameweek, now, nameOf);
-  const noFixtures = days.length === 0 && kickedOff.length === 0;
+  const { days } = groupFixturesByDay(fixtures, gameweek, now, nameOf);
+  const noFixtures = days.length === 0;
   const weekFixtures = fixtures.filter((f) => f.gameweek === gameweek);
   const allKickedOff = weekFixtures.length > 0 && weekFixtures.every((f) => hasKickedOff(f, now));
   const missed = allKickedOff && !weekPicks.some((p) => p.team_id);
@@ -159,12 +159,12 @@ export default function PickTab({
         ? `Starts ${formatShortDate(start)}`
         : null;
 
-  const renderRow = (fixture, kickedOffGroup) => (
+  const renderRow = (fixture) => (
     <FixtureRow
       key={fixture.id}
       fixture={fixture}
-      home={cellFor(fixture.home_team_id, fixture, kickedOffGroup)}
-      away={cellFor(fixture.away_team_id, fixture, kickedOffGroup)}
+      home={cellFor(fixture.home_team_id, fixture, hasKickedOff(fixture, now))}
+      away={cellFor(fixture.away_team_id, fixture, hasKickedOff(fixture, now))}
       nameOf={nameOf}
       stacked={stacked}
       now={now}
@@ -260,14 +260,9 @@ export default function PickTab({
       ) : null}
       {days.map((day) => (
         <ListGroup key={day.key} header={formatDayHeader(day.date)} style={styles.group}>
-          {day.fixtures.map((f) => renderRow(f, false))}
+          {day.fixtures.map((f) => renderRow(f))}
         </ListGroup>
       ))}
-      {kickedOff.length ? (
-        <ListGroup header="Kicked off" style={styles.group}>
-          {kickedOff.map((f) => renderRow(f, true))}
-        </ListGroup>
-      ) : null}
     </>
   );
 }
@@ -499,7 +494,7 @@ function DoubleWeekCard({ gameweek, doubleWeeks, doubleOn, draft, open, weekPick
                   maxFontSizeMultiplier={fontScale.body}
                   style={[styles.chipText, active && !started && styles.chipTextActive, started && styles.chipTextDisabled]}
                 >
-                  {started ? `${name}, kicked off` : name}
+                  {name}
                 </Text>
               </Pressable>
             );

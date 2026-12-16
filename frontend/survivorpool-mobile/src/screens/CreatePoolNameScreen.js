@@ -80,7 +80,7 @@ export default function CreatePoolNameScreen({ route, navigation }) {
     }
   };
 
-  const timesTitle = 'Times each team can be picked';
+  const timesTitle = 'Picks per team'; // shortened from "Times each team can be picked" (Michael, 2026-12-16)
   const doubleWeeksNote = started ? 'The season has started, so double weeks are off unless you add them.' : undefined;
 
   const rows = hasLives

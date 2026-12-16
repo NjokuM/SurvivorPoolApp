@@ -53,7 +53,6 @@ import { SignOutIcon } from 'phosphor-react-native/src/icons/SignOut';
 import { SoccerBallIcon } from 'phosphor-react-native/src/icons/SoccerBall';
 import { TicketIcon } from 'phosphor-react-native/src/icons/Ticket';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
-import { TrophyIcon } from 'phosphor-react-native/src/icons/Trophy';
 import { UserCircleIcon } from 'phosphor-react-native/src/icons/UserCircle';
 import { UsersThreeIcon } from 'phosphor-react-native/src/icons/UsersThree';
 import { WarningIcon } from 'phosphor-react-native/src/icons/Warning';
@@ -63,9 +62,9 @@ import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 
 import BallPuddleIcon from './icons/BallPuddleIcon';
-import CrestTickIcon from './icons/CrestTickIcon';
 import DoubleBoltIcon from './icons/DoubleBoltIcon';
-import ShieldHeartIcon from './icons/ShieldHeartIcon';
+import PointsIcon from './icons/PointsIcon';
+import { HeartbeatIcon } from 'phosphor-react-native/src/icons/Heartbeat';
 
 // Semantic name -> component, default colour token and duotone colour token
 // (inventory in design-system.md 4.4, colours in 4.3). `color` and
@@ -86,7 +85,7 @@ const ICONS = {
   missed: { component: ProhibitIcon, color: 'lossText', duotone: 'loss' },
   deadline: { component: ClockCountdownIcon, color: NEUTRAL },
   locked: { component: LockSimpleIcon, color: NEUTRAL },
-  points: { component: TrophyIcon, color: NEUTRAL },
+  points: { component: PointsIcon, color: NEUTRAL }, // +3 scoreboard (Michael, 2026-12-16)
   table: { component: RankingIcon, color: NEUTRAL },
   rankUp: { component: CaretUpIcon, color: 'winText' },
   rankDown: { component: CaretDownIcon, color: 'lossText' },
@@ -95,7 +94,7 @@ const ICONS = {
   inviteCode: { component: TicketIcon, color: NEUTRAL },
   share: { component: Platform.OS === 'ios' ? ExportIcon : ShareNetworkIcon, color: NEUTRAL },
   copy: { component: CopyIcon, color: NEUTRAL },
-  survivor: { component: ShieldHeartIcon, color: 'lives', duotone: 'lives' },
+  survivor: { component: HeartbeatIcon, color: 'lives', duotone: 'lives' }, // a heart that's still beating (Michael, 2026-12-16)
   competition: { component: SoccerBallIcon, color: NEUTRAL },
   players: { component: UsersThreeIcon, color: NEUTRAL },
   timesPerTeam: { component: RepeatIcon, color: NEUTRAL },
@@ -150,7 +149,7 @@ const ICONS = {
   radioOn: { component: CheckCircleIcon, color: 'brandText', duotone: 'brand' },
   radioOff: { component: CircleIcon, color: 'textTertiary' },
   // Create Pool: the chooser row and the success screen (crest tick).
-  createPool: { component: CrestTickIcon, color: NEUTRAL, duotone: 'brand' },
+  createPool: { component: BallPuddleIcon, color: NEUTRAL, duotone: 'brand' }, // same as the Pick tab (Michael, 2026-12-16)
   // An inline note beside footnote text (create-pool.md 6).
   note: { component: InfoIcon, color: NEUTRAL },
   signInApple: { component: AppleLogoIcon, color: 'textPrimary' },

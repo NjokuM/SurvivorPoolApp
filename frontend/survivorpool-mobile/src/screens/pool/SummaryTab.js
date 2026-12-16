@@ -17,7 +17,7 @@ import ResultBadge from '../../components/ResultBadge';
 import StatBlock, { LivesHearts } from '../../components/StatBlock';
 import TeamLabel from '../../components/TeamLabel';
 import TeamResultChip from '../../components/TeamResultChip';
-import { useTheme, makeStyles, fontScale, tabular } from '../../theme';
+import { BrandColorProvider, teamColorFor, useTheme, makeStyles, fontScale, tabular } from '../../theme';
 import { dark } from '../../theme/tokens';
 import {
   formatDayTime,
@@ -66,17 +66,23 @@ export default function SummaryTab({
   const styles = useStyles();
   const hasLives = pool?.has_lives !== false;
   const me = leaderboard.find((e) => e.user_id === userId);
+  const myPicks = allPoolPicks
+    .filter((p) => p.user_id === userId && p.gameweek === currentGameweek)
+    .sort((a, b) => a.id - b.id);
+  // The card takes the (first) picked team's colour (Michael, 2026-12-16);
+  // the league colour until a pick is made or for an unlisted team.
+  const firstTeamPick = myPicks.find((p) => p.team_id);
+  const heroColor = firstTeamPick ? teamColorFor(teamsById[firstTeamPick.team_id]) : null;
 
   return (
     <>
+      <BrandColorProvider color={heroColor}>
       <Hero
         pool={pool}
         me={me}
         userStats={userStats}
         leaderboard={leaderboard}
-        myPicks={allPoolPicks
-          .filter((p) => p.user_id === userId && p.gameweek === currentGameweek)
-          .sort((a, b) => a.id - b.id)}
+        myPicks={myPicks}
         fixtures={fixtures}
         fixturesById={fixturesById}
         teamsById={teamsById}
@@ -86,6 +92,7 @@ export default function SummaryTab({
         onOpenPick={onOpenPick}
         now={now}
       />
+      </BrandColorProvider>
       <View style={styles.sectionGap} />
       <PicksList
         userId={userId}

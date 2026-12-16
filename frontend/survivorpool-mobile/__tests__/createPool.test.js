@@ -101,8 +101,8 @@ describe('copy', () => {
   it('pluralises the rules summary', () => {
     expect(livesSummary(1)).toBe('1 life each');
     expect(livesSummary(3)).toBe('3 lives each');
-    expect(timesPerTeamSummary(1)).toBe('Each team up to 1 time');
-    expect(timesPerTeamSummary(2)).toBe('Each team up to 2 times');
+    expect(timesPerTeamSummary(1)).toBe('1 pick per team');
+    expect(timesPerTeamSummary(2)).toBe('2 picks per team');
     expect(doubleWeeksSummary(0)).toBe('No double weeks');
     expect(doubleWeeksSummary(1)).toBe('1 double week each');
     expect(doubleWeeksSummary(2)).toBe('2 double weeks each');

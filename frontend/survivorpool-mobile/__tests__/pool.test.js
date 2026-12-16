@@ -91,16 +91,16 @@ describe('groupFixturesByDay', () => {
     expect(days.flatMap((d) => d.fixtures.map((f) => f.id)).sort()).toEqual([10, 11, 12, 13]);
   });
 
-  it('groups the gameweek by day and moves kicked-off matches last', () => {
+  it('groups the gameweek by day, keeping kicked-off matches in their day', () => {
     const { days, kickedOff } = groupFixturesByDay(fixtures, 15, now, nameOf);
-    expect(days.map((d) => d.fixtures.map((f) => f.id))).toEqual([[12, 11], [13]]);
-    expect(kickedOff.map((f) => f.id)).toEqual([10]);
+    expect(kickedOff).toEqual([]);
+    expect(days.map((d) => d.fixtures.map((f) => f.id))).toEqual([[10, 12, 11], [13]]);
   });
 
   it('sorts same-time matches by home team name', () => {
     const { days } = groupFixturesByDay(fixtures, 15, now, nameOf);
     // Fulham before Ipswich at 15:00
-    expect(days[0].fixtures.map((f) => nameOf(f.home_team_id))).toEqual(['Fulham', 'Ipswich']);
+    expect(days[0].fixtures.slice(1).map((f) => nameOf(f.home_team_id))).toEqual(['Fulham', 'Ipswich']);
   });
 
   it('is empty for a gameweek with no fixtures', () => {
