@@ -10,6 +10,8 @@ import {
   recordFor,
   isSharedRank,
   isOut,
+  toggleDoubleSelection,
+  sharesMatch,
 } from '../src/utils/pool';
 
 const now = new Date(2026, 11, 12, 13, 10); // Saturday 13:10
@@ -121,5 +123,36 @@ describe('table helpers', () => {
     expect(isOut({ lives_left: 0 }, true)).toBe(true);
     expect(isOut({ lives_left: 1 }, true)).toBe(false);
     expect(isOut({ lives_left: 0 }, false)).toBe(false);
+  });
+});
+
+describe('toggleDoubleSelection', () => {
+  it('adds teams until the week is full', () => {
+    expect(toggleDoubleSelection([], 1, 2)).toEqual([1]);
+    expect(toggleDoubleSelection([1], 2, 2)).toEqual([1, 2]);
+  });
+  it('clears a team that is tapped again', () => {
+    expect(toggleDoubleSelection([1, 2], 1, 2)).toEqual([2]);
+  });
+  it('replaces the most recent choice when full', () => {
+    expect(toggleDoubleSelection([1, 2], 3, 2)).toEqual([1, 3]);
+  });
+  it('needs one team when a pick was already made that week', () => {
+    expect(toggleDoubleSelection([], 5, 1)).toEqual([5]);
+    expect(toggleDoubleSelection([5], 6, 1)).toEqual([6]);
+  });
+  it('selects nothing when the week needs nothing', () => {
+    expect(toggleDoubleSelection([], 5, 0)).toEqual([]);
+  });
+});
+
+describe('sharesMatch', () => {
+  it('spots two picks from the same match', () => {
+    expect(sharesMatch([100, 100])).toBe(true);
+  });
+  it('is false for different matches or a single pick', () => {
+    expect(sharesMatch([100, 101])).toBe(false);
+    expect(sharesMatch([100])).toBe(false);
+    expect(sharesMatch([100, undefined])).toBe(false);
   });
 });

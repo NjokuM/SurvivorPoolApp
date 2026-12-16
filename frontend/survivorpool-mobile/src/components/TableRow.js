@@ -18,7 +18,7 @@
 //   rank         backend rank (players) or position (teams)
 //   shared       players only: prefix "=" (teams never show "=")
 //   name         player name; or `team` for the teams variant
-//   team         { name, short_name, logo }, shown as a 20pt crest + name
+//   team         { name, short_name, logo }, shown as a 22pt crest + name
 //   you          brandSubtle fill, bodyStrong name, "You" pill
 //   out          survivor: name secondary, heart-break in the lives cell
 //   played won drawn lost goalDifference points lives

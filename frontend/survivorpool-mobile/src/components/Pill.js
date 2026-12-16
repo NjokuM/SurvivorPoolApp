@@ -61,6 +61,7 @@ export default function Pill({
         isCount ? styles.count : styles.pill,
         icon && !isCount && styles.withIcon,
         { backgroundColor: colors[fill] },
+        tone === 'waiting' && { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.waitingBorder },
         style,
       ]}
     >

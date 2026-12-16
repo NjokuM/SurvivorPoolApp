@@ -44,11 +44,12 @@ export const type = {
   caption: style(12, 16, weight.regular),
   captionStrong: style(12, 16, weight.semibold),
   code: style(28, 34, weight.semibold, { ...tabular, letterSpacing: 2 }),
-  // Table grid (table.md 11): the original pre-redesign table sizes.
-  tableHeader: style(12, 16, weight.bold, tabular),
-  tableRank: style(13, 18, weight.bold, tabular),
-  tableCell: style(14, 18, weight.semibold, tabular),
-  tablePoints: style(14, 18, weight.heavy, tabular),
-  tableName: style(15, 20, weight.regular),
-  tableNameStrong: style(15, 20, weight.semibold),
+  // Table grid (table.md 11), one step up from the original table so it
+  // matches the Summary picks list (Michael, 2026-12-16, accessibility).
+  tableHeader: style(13, 18, weight.bold, tabular),
+  tableRank: style(15, 20, weight.bold, tabular),
+  tableCell: style(15, 20, weight.semibold, tabular),
+  tablePoints: style(16, 22, weight.heavy, tabular),
+  tableName: style(16, 22, weight.regular),
+  tableNameStrong: style(16, 22, weight.semibold),
 };

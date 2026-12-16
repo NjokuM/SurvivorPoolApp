@@ -30,6 +30,7 @@ import {
   getTeamPicks,
   getDoubleWeeks,
   activateDoubleWeek,
+  playDoubleWeek,
   deactivateDoubleWeek,
   setDoubleWeekAllowance,
   getMemberDoubleWeeks,
@@ -386,6 +387,24 @@ describe('Pools API', () => {
     API.post.mockResolvedValueOnce({ data: { allowance: 2, used: 1, remaining: 1, active_gameweeks: [5] } });
     await activateDoubleWeek(1, 5);
     expect(API.post).toHaveBeenCalledWith('/pools/1/double-weeks', { gameweek: 5 });
+  });
+
+  it('playDoubleWeek posts the gameweek and both picks together', async () => {
+    API.post.mockResolvedValueOnce({ data: { allowance: 2, used: 1, remaining: 1, active_gameweeks: [5] } });
+    const picks = [
+      { team_id: 10, fixture_id: 100 },
+      { team_id: 11, fixture_id: 100 },
+    ];
+    const status = await playDoubleWeek(1, 5, picks);
+    expect(API.post).toHaveBeenCalledWith('/pools/1/double-weeks/picks', { gameweek: 5, picks });
+    expect(status.active_gameweeks).toEqual([5]);
+  });
+
+  it('playDoubleWeek turns a 400 into the server message', async () => {
+    API.post.mockRejectedValueOnce({ response: { status: 400, data: { detail: 'You have no double weeks left in this pool' } } });
+    await expect(playDoubleWeek(1, 5, [{ team_id: 10, fixture_id: 100 }])).rejects.toThrow(
+      'You have no double weeks left in this pool'
+    );
   });
 
   it('deactivateDoubleWeek deletes the gameweek', async () => {

@@ -35,6 +35,8 @@ export default function PlayerPicksScreen({ route, navigation }) {
     record,
     gameweeks = [],
     picks = [],
+    teams = [],
+    maxPicksPerTeam = 2,
   } = route.params;
   const styles = useStyles();
   const { layout } = useTheme();
@@ -98,6 +100,9 @@ export default function PlayerPicksScreen({ route, navigation }) {
             </Text>
           </View>
 
+          {/* 2. Picks left per team (the old pick grid, Michael 2026-12-16) */}
+          {teams.length ? <PicksLeftGrid teams={teams} picks={picks} limit={maxPicksPerTeam} /> : null}
+
           {/* 3. Picks */}
           <ListGroup header="Picks" style={styles.picks}>
             {weeks.length ? (
@@ -106,10 +111,6 @@ export default function PlayerPicksScreen({ route, navigation }) {
                   GW
                 </Text>
                 <View style={styles.flex} />
-                <Text maxFontSizeMultiplier={fontScale.compact} style={[styles.columnText, styles.ptsColumn]}>
-                  Pts
-                </Text>
-                <View style={styles.badgeColumn} />
               </View>
             ) : null}
             {weeks.length ? (
@@ -189,21 +190,6 @@ function PickBlock({ pick, hasLives, stacked }) {
     line2 = pick.kickoffTime ? `${vs} · ${formatDayTime(pick.kickoffTime)}` : vs;
   }
 
-  // Pts column: survivor losses show a heart break; survivor wins and
-  // draws show nothing; points pools show "+3" / "+1" / "0". Empty while
-  // the match is still to be played.
-  let pts = null;
-  if (scored) {
-    if (hasLives) {
-      pts = kind === 'loss' || kind === 'missed' ? <Icon name="lifeLost" size="xs" weight="fill" color="lives" /> : null;
-    } else {
-      pts = (
-        <Text maxFontSizeMultiplier={fontScale.body} style={styles.ptsText}>
-          {formatSigned(pick.points ?? 0)}
-        </Text>
-      );
-    }
-  }
 
   return (
     <View style={styles.block}>
@@ -225,9 +211,46 @@ function PickBlock({ pick, hasLives, stacked }) {
           </Text>
         ) : null}
       </View>
-      <View style={styles.ptsColumn}>{pts}</View>
-      <ResultBadge result={kind} size="md" accessible={false} />
+      {/* No points column (Michael, 2026-12-16): the bigger W / D / L badge says it. */}
+      <ResultBadge result={kind} size="lg" accessible={false} />
     </View>
+  );
+}
+
+// How many more times this player can pick each team.
+function PicksLeftGrid({ teams, picks, limit }) {
+  const styles = useStyles();
+  const { layout } = useTheme();
+  const used = {};
+  picks.forEach((p) => {
+    if (p.teamId) used[p.teamId] = (used[p.teamId] ?? 0) + 1;
+  });
+  const sorted = [...teams].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+  return (
+    <ListGroup header="Picks left" style={styles.picksLeft}>
+      <View style={styles.grid} divider={false}>
+        {sorted.map((team) => {
+          const left = Math.max(0, limit - (used[team.id] ?? 0));
+          const none = left === 0;
+          return (
+            <View
+              key={team.id}
+              style={styles.tile}
+              accessible
+              accessibilityLabel={`${team.name}, ${none ? 'none left' : `${plural(left, 'pick', 'picks')} left`}`}
+            >
+              <TeamCrest uri={team.logo} size={layout.crest.stacked} disabled={none} />
+              <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.tileName, none && styles.tileMuted]}>
+                {team.short_name || team.name}
+              </Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.tileCount, none && styles.tileMuted]}>
+                {`${left}/${limit} left`}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </ListGroup>
   );
 }
 
@@ -276,7 +299,6 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     borderBottomColor: colors.border,
   },
   columnText: { ...type.caption, color: colors.textSecondary },
-  badgeColumn: { width: layout.badge.md },
 
   // Gameweek row
   row: {
@@ -304,6 +326,12 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   line1: { ...type.body, color: colors.textPrimary },
   line2: { ...type.subhead, color: colors.textSecondary },
   live: { color: colors.accentText },
-  ptsColumn: { width: layout.table.pts, alignItems: 'flex-end', textAlign: 'right' },
-  ptsText: { ...type.subhead, ...tabular, color: colors.textSecondary, textAlign: 'right' },
+
+  // Picks left grid: 4 columns of crest, short name, count.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', padding: space.sm },
+  tile: { width: '25%', alignItems: 'center', gap: space.xxs, paddingVertical: space.md, paddingHorizontal: space.xxs },
+  tileName: { ...type.footnoteStrong, color: colors.textPrimary, textAlign: 'center' },
+  tileCount: { ...type.caption, ...tabular, color: colors.textSecondary, textAlign: 'center' },
+  tileMuted: { color: colors.textDisabled },
+  picksLeft: { marginTop: space.xxl },
 }));

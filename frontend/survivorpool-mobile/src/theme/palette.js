@@ -79,16 +79,6 @@ export const crimson = {
   950: '#3D1424',
 };
 
-// Draw
-export const amber = {
-  400: '#FFC233',
-  500: '#F2B01E',
-  700: '#8A5A00',
-  100: '#FDF1D6',
-  950: '#3A2C0C',
-  ink: '#2B1A00',
-};
-
 // Warning
 export const orange = {
   400: '#F7A54A',

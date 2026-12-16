@@ -4,22 +4,26 @@
 // off" group at the bottom. The sticky confirm bar lives in
 // PoolDetailScreen, outside the scroll view.
 //
-// Every rule about what can be picked is today's, unchanged: the
-// times-per-team limit, no changes after your pick's match kicks off, a
-// second double-week pick must come from a different match, and future
-// gameweeks are pickable. The double-week card keeps today's behaviour
-// (no confirmation, Undo toast), restyled.
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Button from '../../components/Button';
+// Pick rules: the times-per-team limit, no changes after your pick's match
+// kicks off, and future gameweeks are pickable. A double week's two picks
+// may come from the same match (Michael, 2026-12-16): the app checks it was
+// meant before saving.
+//
+// Double weeks are a toggle (Michael, 2026-12-16): switch it on, tap two
+// teams, confirm. Nothing is used up until the picks are saved. Once both
+// picks are saved, the "Change" chips choose which one a new team replaces.
+import { Pressable, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
 import IconButton from '../../components/IconButton';
+import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import LiveDot from '../../components/LiveDot';
 import { TeamCrest } from '../../components/TeamLabel';
-import { useTheme, makeStyles, fontScale, tabular } from '../../theme';
+import { useTheme, makeStyles, fontScale, tabular, opacity } from '../../theme';
 import { formatDayHeader, formatDayTimeLong, formatScore, formatShortDate, formatTime, plural } from '../../utils/format';
 import { firstKickoff, fixtureState, groupFixturesByDay, hasKickedOff, versusSpoken } from '../../utils/pool';
+import { DOUBLE_WEEKS_INFO } from '../../utils/createPool';
 
 const LAST_GAMEWEEK = 38; // today's upper limit for the stepper
 // The 36pt chips reach the 44pt touch target with 4pt above and below.
@@ -45,8 +49,9 @@ export default function PickTab({
   fixtureStarted,
   gameweekOpen,
   onSetEditPick,
-  onActivateDoubleWeek,
-  onDeactivateDoubleWeek,
+  doubleDraft = false,
+  doubleSelection = [],
+  onToggleDoubleWeek,
   onViewTable,
   now,
 }) {
@@ -71,25 +76,23 @@ export default function PickTab({
     );
   }
 
-  // ---- Today's pick rules, unchanged ----
+  // ---- Pick rules ----
   const usedTeamIds = userPicks.map((p) => p.team_id);
   const weekPicks = weekPicksFor(gameweek);
-  // The pick a selection would replace (null = adding a new pick).
+  // The pick a selection would replace (null = adding a new pick). With the
+  // double-week toggle on, the week's picks are only ever added to.
   // Editing is locked once that pick's match has started.
-  const existingPick = getEditTarget(gameweek);
+  const existingPick = doubleDraft ? null : getEditTarget(gameweek);
   const currentPickStarted = existingPick ? fixtureStarted(existingPick.fixture_id) : false;
-  // Adding a second pick: it must come from a different match.
-  const takenFixtureIds = existingPick ? [] : weekPicks.map((p) => p.fixture_id);
 
   const cellFor = (teamId, fixture, kickedOffGroup) => {
     const team = teamsById[teamId] ?? { id: teamId, name: nameOf(teamId) };
-    const isSelected = selectedTeam === teamId;
+    const isSelected = doubleDraft ? doubleSelection.includes(teamId) : selectedTeam === teamId;
     const usedCount = usedTeamIds.filter((id) => id === teamId).length;
     const isMaxed = usedCount >= limit;
     const isUserPick = weekPicks.some((p) => p.team_id === teamId);
     const matchStarted = hasKickedOff(fixture, now);
-    const sameMatch = takenFixtureIds.includes(fixture.id);
-    const blocked = isMaxed || matchStarted || (currentPickStarted && !isUserPick) || isUserPick || sameMatch;
+    const blocked = isMaxed || matchStarted || (currentPickStarted && !isUserPick) || isUserPick;
     // While saving, nothing is pressable, but nothing greys out either.
     const disabled = blocked || saving;
 
@@ -107,9 +110,6 @@ export default function PickTab({
     } else if (isMaxed) {
       line2 = { text: 'None left', tone: 'muted' };
       spokenState = 'not available, none left';
-    } else if (sameMatch) {
-      line2 = { text: 'Same match', tone: 'muted' };
-      spokenState = 'not available, same match as your first pick';
     } else if (currentPickStarted) {
       spokenState = 'not available';
     } else if (usedCount > 0) {
@@ -134,7 +134,8 @@ export default function PickTab({
       // Your own pick is not pressable (as today) but doesn't look disabled.
       disabled,
       looksDisabled: blocked && !isUserPick && !isSelected,
-      onPress: () => onSelectTeam(isSelected ? null : teamId),
+      // Double-week toggle on: the parent adds or clears the team.
+      onPress: () => onSelectTeam(doubleDraft || !isSelected ? teamId : null),
       label,
     };
   };
@@ -200,14 +201,15 @@ export default function PickTab({
           gameweek={gameweek}
           doubleWeeks={doubleWeeks}
           doubleOn={isDoubleWeekOn(gameweek)}
+          draft={doubleDraft}
           open={gameweekOpen(gameweek)}
           weekPicks={weekPicks}
           target={existingPick}
           teamsById={teamsById}
           fixtureStarted={fixtureStarted}
           onSetEditPick={onSetEditPick}
-          onActivate={onActivateDoubleWeek}
-          onDeactivate={onDeactivateDoubleWeek}
+          onToggle={onToggleDoubleWeek}
+          disabled={saving}
         />
       ) : null}
 
@@ -401,52 +403,62 @@ function TeamCell({ team, line2, selected, disabled, looksDisabled, onPress, lab
 }
 
 // ---------------------------------------------------------------------------
-// Double-week card (make-pick.md 2.3.C): today's behaviour, restyled.
+// Double-week toggle (Michael, 2026-12-16): "Double week", an info button,
+// how many are used ("1/2") and a blue switch. Greyed out once they're all
+// used. With both picks saved, the "Change" chips choose which pick a new
+// team replaces (unchanged).
 
-function DoubleWeekCard({ gameweek, doubleWeeks, doubleOn, open, weekPicks, target, teamsById, fixtureStarted, onSetEditPick, onActivate, onDeactivate }) {
+function DoubleWeekCard({ gameweek, doubleWeeks, doubleOn, draft, open, weekPicks, target, teamsById, fixtureStarted, onSetEditPick, onToggle, disabled }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   if (!doubleOn && !open) return null;
 
-  const left = doubleWeeks.remaining;
-  let title;
-  let subtitle = null;
-  let action = null;
-  if (doubleOn) {
-    title = 'Double week on';
-    subtitle = weekPicks.length < 2 ? 'Pick a second team from a different match.' : 'Both picks count this gameweek.';
-    if (open) action = { label: 'Turn off', onPress: onDeactivate };
-  } else if (left > 0) {
-    title = 'Double week';
-    subtitle = `Pick two teams this gameweek. ${left} of ${doubleWeeks.allowance} left.`;
-    action = { label: 'Play', onPress: onActivate };
-  } else {
-    title = `Double weeks used (${doubleWeeks.used} of ${doubleWeeks.allowance})`;
-  }
+  const on = doubleOn || draft;
+  const usedUp = !doubleOn && doubleWeeks.remaining <= 0;
+  // A saved double week can only be switched off while a pick can still change.
+  const locked = usedUp || (doubleOn && !open) || disabled;
+  const count = `${doubleWeeks.used}/${doubleWeeks.allowance}`;
+  const countSpoken = `${doubleWeeks.used} of ${doubleWeeks.allowance} used`;
+  const hint = draft
+    ? weekPicks.length > 0
+      ? 'Pick a second team.'
+      : 'Pick two teams.'
+    : null;
 
   return (
-    <View style={[styles.card, doubleOn && styles.cardOn]}>
+    <View style={[styles.card, on && styles.cardOn]}>
       <View style={styles.cardRow}>
-        <Icon name="doubleWeek" size="md" weight={doubleOn ? 'fill' : 'regular'} color="double" />
-        <View style={styles.cardText} accessible accessibilityLabel={[title, subtitle].filter(Boolean).join('. ')}>
-          <Text maxFontSizeMultiplier={fontScale.body} style={styles.cardTitle}>
-            {title}
+        <Icon name="doubleWeek" size="md" weight={on ? 'fill' : 'regular'} color={usedUp ? 'textDisabled' : 'double'} />
+        <View style={styles.cardTitleLine}>
+          <Text maxFontSizeMultiplier={fontScale.body} style={[styles.cardTitle, usedUp && styles.textDisabled]}>
+            Double week
           </Text>
-          {subtitle ? (
-            <Text numberOfLines={2} maxFontSizeMultiplier={fontScale.body} style={styles.cardSubtitle}>
-              {subtitle}
-            </Text>
-          ) : null}
+          <InfoButton title="Double weeks" body={DOUBLE_WEEKS_INFO} style={styles.info} />
         </View>
-        {action ? (
-          <Button
-            label={action.label}
-            variant="secondary"
-            size="small"
-            onPress={action.onPress}
-            accessibilityLabel={`${action.label === 'Play' ? 'Play a double week' : 'Turn off the double week'}, Gameweek ${gameweek}`}
-          />
-        ) : null}
+        <Text
+          maxFontSizeMultiplier={fontScale.body}
+          style={[styles.cardCount, usedUp && styles.textDisabled]}
+          accessibilityLabel={countSpoken}
+        >
+          {count}
+        </Text>
+        <Switch
+          value={on}
+          onValueChange={onToggle}
+          disabled={locked}
+          trackColor={{ false: colors.borderStrong, true: colors.double }}
+          ios_backgroundColor={colors.borderStrong}
+          thumbColor={colors.surfaceRaised}
+          accessibilityLabel={`Double week, Gameweek ${gameweek}, ${countSpoken}`}
+          accessibilityHint={usedUp ? 'All your double weeks are used' : undefined}
+          style={usedUp && styles.switchUsedUp}
+        />
       </View>
+      {hint ? (
+        <Text maxFontSizeMultiplier={fontScale.body} style={styles.cardHint}>
+          {hint}
+        </Text>
+      ) : null}
 
       {/* With both picks made, choose which one a new selection replaces */}
       {doubleOn && weekPicks.length === 2 ? (
@@ -572,9 +584,14 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     },
     cardOn: { backgroundColor: colors.doubleSubtle, borderWidth: 0 },
     cardRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    cardText: { flex: 1, minWidth: 0 },
-    cardTitle: { ...type.headline, color: colors.textPrimary },
-    cardSubtitle: { ...type.subhead, color: colors.textSecondary },
+    cardTitleLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
+    // The 44pt hit area overlaps the card padding instead of growing the card.
+    info: { marginVertical: -space.md, marginLeft: -space.xs },
+    cardTitle: { ...type.headline, color: colors.textPrimary, flexShrink: 1 },
+    cardCount: { ...type.subheadStrong, ...tabular, color: colors.textSecondary },
+    cardHint: { ...type.subhead, color: colors.textSecondary, marginTop: space.sm },
+    textDisabled: { color: colors.textDisabled },
+    switchUsedUp: { opacity: opacity.disabledImage },
     chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.md },
     chipsLabel: { ...type.footnoteStrong, color: colors.textSecondary },
     chip: {

@@ -26,7 +26,7 @@ import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { useTheme, makeStyles } from '../theme';
-import { firstKickoff, fixtureState, isOut, pickScore } from '../utils/pool';
+import { firstKickoff, fixtureState, isOut, pickScore, sharesMatch, toggleDoubleSelection } from '../utils/pool';
 import SummaryTab from './pool/SummaryTab';
 import PickTab from './pool/PickTab';
 import TableTab from './pool/TableTab';
@@ -73,6 +73,11 @@ export default function PoolDetailScreen({ route, navigation }) {
   const [doubleWeeks, setDoubleWeeks] = useState({ allowance: 0, used: 0, remaining: 0, active_gameweeks: [] });
   // In a double week with both picks made, which of the two a new selection replaces
   const [editPickId, setEditPickId] = useState(null);
+  // Double-week toggle switched on but not saved yet: the player is choosing
+  // the week's teams (Michael, 2026-12-16). Nothing is used up until they
+  // confirm, which turns the double week on and saves both picks together.
+  const [doubleDraft, setDoubleDraft] = useState(false);
+  const [doubleSelection, setDoubleSelection] = useState([]);
   const [adminDoubleWeeks, setAdminDoubleWeeks] = useState(null);
   const [barHeight, setBarHeight] = useState(0);
 
@@ -202,52 +207,123 @@ export default function PoolDetailScreen({ route, navigation }) {
     return team?.short_name || team?.name || 'TBD';
   };
 
+  const teamFullName = (teamId) => teamsById[teamId]?.name || teamShortName(teamId);
+  const fixtureForTeam = (teamId, gw) =>
+    fixtures.find((f) => (f.home_team_id === teamId || f.away_team_id === teamId) && f.gameweek === gw);
+
+  // Both picks from one match is allowed (it's the player's call), but check
+  // it was meant before saving (Michael, 2026-12-16).
+  const checkSameMatch = (teamIds, save) => {
+    const [a, b] = teamIds.map(teamFullName);
+    confirm({
+      variant: 'primary',
+      title: 'Both teams are in the same match',
+      body: `${a} play ${b} in Gameweek ${pickGameweek}. Only one of them can win, but a draw scores for both. Pick both anyway?`,
+      confirmLabel: 'Pick both',
+      errorTitle: "Couldn't save your picks.",
+      onConfirm: async () => {
+        await save.run();
+      },
+      onDone: save.done,
+    });
+  };
+
+  // Double-week toggle on: save the double week and its new picks together.
+  const confirmDoublePicks = async () => {
+    const gw = pickGameweek;
+    const existing = weekPicksFor(gw);
+    const picks = doubleSelection.map((teamId) => ({ team_id: teamId, fixture_id: fixtureForTeam(teamId, gw)?.id }));
+    if (picks.some((p) => !p.fixture_id)) {
+      toast.error("Couldn't save your picks", { detail: `One of those teams doesn't play in Gameweek ${gw}.` });
+      return;
+    }
+    const allTeams = [...existing.map((p) => p.team_id), ...doubleSelection];
+    const save = {
+      run: async () => {
+        setDoubleWeeks(await apiService.playDoubleWeek(poolId, gw, picks));
+      },
+      done: () => {
+        setDoubleDraft(false);
+        setDoubleSelection([]);
+        setEditPickId(null);
+        toast.success('Double week saved', {
+          detail: `${teamFullName(allTeams[0])} and ${teamFullName(allTeams[1])} for Gameweek ${gw}.`,
+        });
+        loadData();
+      },
+    };
+    if (sharesMatch([...existing.map((p) => p.fixture_id), ...picks.map((p) => p.fixture_id)])) {
+      checkSameMatch(allTeams, save);
+      return;
+    }
+    setSaving(true);
+    try {
+      await save.run();
+      save.done();
+    } catch (error) {
+      toast.error("Couldn't save your picks", { error });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleMakePick = async () => {
+    if (doubleDraft) {
+      if (!saving) confirmDoublePicks();
+      return;
+    }
     // The confirm button only renders once a team is selected.
     if (!selectedTeam || saving) return;
-    const teamFullName = (teamId) => teamsById[teamId]?.name || teamShortName(teamId);
+
+    // Find fixture for the selected team in the selected gameweek
+    const fixture = fixtureForTeam(selectedTeam, pickGameweek);
+    if (!fixture) {
+      toast.error("Couldn't save your pick", { detail: `That team doesn't play in Gameweek ${pickGameweek}.` });
+      return;
+    }
+
+    // Edit an existing pick, or add one (a second pick in a double week)
+    const gw = pickGameweek;
+    const teamId = selectedTeam;
+    const weekPicks = weekPicksFor(gw);
+    const existingPick = getEditTarget(gw);
+    const firstPick = weekPicks[0];
+    const isSecondPick = !existingPick && !!firstPick;
+    // The week's other pick, if this one lands in a double week
+    const otherPick = existingPick ? weekPicks.find((p) => p.id !== existingPick.id) : firstPick;
+
+    const save = {
+      run: async () => {
+        if (existingPick) {
+          await apiService.updatePick(existingPick.id, { team_id: teamId, fixture_id: fixture.id });
+        } else {
+          await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: teamId, fixture_id: fixture.id });
+        }
+      },
+      done: () => {
+        if (existingPick) {
+          toast.success('Pick changed', { detail: `${teamFullName(teamId)} for Gameweek ${gw}.` });
+        } else if (isSecondPick) {
+          toast.success('Double week saved', {
+            detail: `${teamFullName(firstPick.team_id)} and ${teamFullName(teamId)} for Gameweek ${gw}.`,
+          });
+        } else {
+          toast.success('Pick saved', { detail: `${teamFullName(teamId)} for Gameweek ${gw}.` });
+        }
+        setSelectedTeam(null);
+        loadData();
+      },
+    };
+
+    if (otherPick && isDoubleWeekOn(gw) && otherPick.fixture_id === fixture.id) {
+      checkSameMatch([otherPick.team_id, teamId], save);
+      return;
+    }
 
     setSaving(true);
     try {
-      // Find fixture for the selected team in the selected gameweek
-      const fixture = fixtures.find(
-        (f) => (f.home_team_id === selectedTeam || f.away_team_id === selectedTeam) && f.gameweek === pickGameweek
-      );
-
-      if (!fixture) {
-        toast.error("Couldn't save your pick", { detail: `That team doesn't play in Gameweek ${pickGameweek}.` });
-        return;
-      }
-
-      // Edit an existing pick, or add one (a second pick in a double week)
-      const existingPick = getEditTarget(pickGameweek);
-      const firstPick = weekPicksFor(pickGameweek)[0];
-      const isSecondPick = !existingPick && !!firstPick;
-
-      if (existingPick) {
-        await apiService.updatePick(existingPick.id, {
-          team_id: selectedTeam,
-          fixture_id: fixture.id,
-        });
-        toast.success('Pick changed', { detail: `${teamFullName(selectedTeam)} for Gameweek ${pickGameweek}.` });
-      } else {
-        await apiService.createPick({
-          pool_id: poolId,
-          user_id: userId,
-          team_id: selectedTeam,
-          fixture_id: fixture.id,
-        });
-        if (isSecondPick) {
-          toast.success('Double week saved', {
-            detail: `${teamFullName(firstPick.team_id)} and ${teamFullName(selectedTeam)} for Gameweek ${pickGameweek}.`,
-          });
-        } else {
-          toast.success('Pick saved', { detail: `${teamFullName(selectedTeam)} for Gameweek ${pickGameweek}.` });
-        }
-      }
-
-      setSelectedTeam(null);
-      loadData();
+      await save.run();
+      save.done();
     } catch (error) {
       toast.error("Couldn't save your pick", { error });
     } finally {
@@ -255,9 +331,9 @@ export default function PoolDetailScreen({ route, navigation }) {
     }
   };
 
-  // ---- Double weeks (points-only pools; behaviour unchanged) ----
-  // A double week is reversible, so no confirmation: it turns on or off
-  // straight away and the toast offers Undo (toast spec 5.6).
+  // ---- Double weeks (points-only pools) ----
+  // Turning a saved double week off is reversible, so no confirmation: the
+  // toast offers Undo (toast spec 5.6).
   const turnOnDoubleWeek = async (gw) => {
     setDoubleWeeks(await apiService.activateDoubleWeek(poolId, gw));
     setEditPickId(null);
@@ -269,26 +345,6 @@ export default function PoolDetailScreen({ route, navigation }) {
     setEditPickId(null);
     setSelectedTeam(null);
     loadData();
-  };
-
-  const handleActivateDoubleWeek = async () => {
-    const gw = pickGameweek;
-    try {
-      await turnOnDoubleWeek(gw);
-      toast.undo(
-        'Double week on',
-        async () => {
-          try {
-            await turnOffDoubleWeek(gw);
-          } catch (error) {
-            toast.error("Couldn't turn off the double week", { error });
-          }
-        },
-        { detail: `Pick a second team for Gameweek ${gw}.` }
-      );
-    } catch (error) {
-      toast.error("Couldn't turn on the double week", { error });
-    }
   };
 
   const handleDeactivateDoubleWeek = async () => {
@@ -326,6 +382,30 @@ export default function PoolDetailScreen({ route, navigation }) {
       );
     } catch (error) {
       toast.error("Couldn't turn off the double week", { error });
+    }
+  };
+
+  // The double-week toggle (Michael, 2026-12-16). Switching it on starts
+  // choosing teams; nothing is saved until the player confirms. Switching
+  // off a saved double week works as before (Undo toast).
+  const handleToggleDoubleWeek = (on) => {
+    if (isDoubleWeekOn(pickGameweek)) {
+      if (!on) handleDeactivateDoubleWeek();
+      return;
+    }
+    setDoubleDraft(on);
+    setEditPickId(null);
+    // A team already tapped before switching on counts as the first choice.
+    setDoubleSelection(on && selectedTeam ? [selectedTeam] : []);
+    setSelectedTeam(null);
+  };
+
+  const doubleNeeded = doubleDraft ? Math.max(0, 2 - weekPicksFor(pickGameweek).length) : 0;
+  const handleSelectTeam = (teamId) => {
+    if (doubleDraft) {
+      setDoubleSelection((current) => toggleDoubleSelection(current, teamId, doubleNeeded));
+    } else {
+      setSelectedTeam(teamId);
     }
   };
 
@@ -375,6 +455,9 @@ export default function PoolDetailScreen({ route, navigation }) {
       sharedRank: shared,
       record,
       gameweeks: playedGameweeks,
+      // For the "Picks left" grid: every team and the per-team limit.
+      teams: teams.map((t) => ({ id: t.id, name: t.name, short_name: t.short_name, logo: t.logo })),
+      maxPicksPerTeam: pool?.max_picks_per_team || 2,
       // Scored, pending and missed (NP) picks, with what each row shows.
       picks: allPoolPicks
         .filter((p) => p.user_id === entry.user_id)
@@ -387,6 +470,7 @@ export default function PoolDetailScreen({ route, navigation }) {
           const team = teamsById[p.team_id];
           return {
             id: p.id,
+            teamId: p.team_id ?? null,
             gameweek: p.gameweek,
             result: p.result ? String(p.result).toUpperCase() : null,
             points: p.points,
@@ -417,6 +501,8 @@ export default function PoolDetailScreen({ route, navigation }) {
   const changePickGameweek = (gw) => {
     setPickGameweek(gw);
     setEditPickId(null);
+    setDoubleDraft(false);
+    setDoubleSelection([]);
     // make-pick.md 6: switching gameweeks scrolls to the top.
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
@@ -430,7 +516,8 @@ export default function PoolDetailScreen({ route, navigation }) {
   }
 
   // ---- Sticky confirm bar (make-pick.md 2.3.F) ----
-  const showBar = activeTab === 'pick' && !!selectedTeam && !loading && !loadError && !out;
+  const showBar =
+    activeTab === 'pick' && (doubleDraft ? doubleSelection.length > 0 : !!selectedTeam) && !loading && !loadError && !out;
   const barAnim = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!showBar) return;
@@ -449,7 +536,15 @@ export default function PoolDetailScreen({ route, navigation }) {
 
   let barLabel = '';
   let barSecondPick = false;
-  if (showBar) {
+  let barReady = true;
+  if (showBar && doubleDraft) {
+    const names = [...weekPicksFor(pickGameweek).map((p) => p.team_id), ...doubleSelection].map(
+      (id) => teamsById[id]?.name
+    );
+    barSecondPick = true;
+    barReady = doubleSelection.length >= doubleNeeded;
+    barLabel = barReady ? `Confirm picks: ${names[0]} and ${names[1]}` : 'Pick one more team';
+  } else if (showBar) {
     const isEditMode = !!getEditTarget(pickGameweek);
     barSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;
     const teamName = teamsById[selectedTeam]?.name;
@@ -550,7 +645,10 @@ export default function PoolDetailScreen({ route, navigation }) {
         gameweek={pickGameweek ?? currentGameweek}
         onChangeGameweek={changePickGameweek}
         selectedTeam={selectedTeam}
-        onSelectTeam={setSelectedTeam}
+        onSelectTeam={handleSelectTeam}
+        doubleDraft={doubleDraft}
+        doubleSelection={doubleSelection}
+        onToggleDoubleWeek={handleToggleDoubleWeek}
         saving={saving}
         doubleWeeks={doubleWeeks}
         isDoubleWeekOn={isDoubleWeekOn}
@@ -562,8 +660,6 @@ export default function PoolDetailScreen({ route, navigation }) {
           setEditPickId(id);
           setSelectedTeam(null);
         }}
-        onActivateDoubleWeek={handleActivateDoubleWeek}
-        onDeactivateDoubleWeek={handleDeactivateDoubleWeek}
         onViewTable={() => setActiveTab('table')}
         now={now}
       />
@@ -665,6 +761,7 @@ export default function PoolDetailScreen({ route, navigation }) {
             size="large"
             icon={barSecondPick ? 'doubleWeek' : undefined}
             loading={saving}
+            disabled={!barReady}
             onPress={handleMakePick}
           />
         </Animated.View>

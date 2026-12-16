@@ -122,3 +122,23 @@ export const isSharedRank = (entries, entry) =>
 
 // Survivor pools only: a player with no lives left is out.
 export const isOut = (entry, hasLives) => !!hasLives && !!entry && (entry.lives_left ?? 1) <= 0;
+
+// ---- Double weeks (Michael, 2026-12-16) ----
+
+// Tapping a team while the double-week toggle is on. `selected` is the
+// team ids chosen so far, `needed` how many this week still needs (2, or 1
+// if a pick was already made). Tapping a selected team clears it; tapping a
+// new one when the week is full replaces the most recent choice.
+export const toggleDoubleSelection = (selected, teamId, needed) => {
+  if (selected.includes(teamId)) return selected.filter((id) => id !== teamId);
+  if (needed <= 0) return selected;
+  if (selected.length < needed) return [...selected, teamId];
+  return [...selected.slice(0, needed - 1), teamId];
+};
+
+// True when two of a week's picks are in the same match. Allowed (it's the
+// player's strategy) but the app checks it was meant (Michael, 2026-12-16).
+export const sharesMatch = (fixtureIds) => {
+  const ids = fixtureIds.filter((id) => id !== null && id !== undefined);
+  return new Set(ids).size < ids.length;
+};

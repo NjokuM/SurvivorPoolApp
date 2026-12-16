@@ -52,7 +52,13 @@ export default function ResultBadge({ result, size = 'md', label, accessible = t
       accessibilityLabel={accessible ? label ?? defaultLabel : undefined}
       importantForAccessibility={accessible ? 'yes' : 'no-hide-descendants'}
       testID={testID}
-      style={[styles.badge, { width: px, height: px, backgroundColor: colors[fill] }, style]}
+      style={[
+        styles.badge,
+        { width: px, height: px, backgroundColor: colors[fill] },
+        // Not played yet / live: a dashed outline, no fill (Michael, 2026-12-16)
+        (result === 'waiting' || result === 'live') && { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.waitingBorder },
+        style,
+      ]}
     >
       {content}
     </View>

@@ -62,10 +62,19 @@ export const timesPerTeamSummary = (n) => (n === 1 ? 'Each team up to 1 time' : 
 export const doubleWeeksSummary = (n) =>
   n === 0 ? 'No double weeks' : n === 1 ? '1 double week each' : `${n} double weeks each`;
 
-export const timesPerTeamHelper = (min) =>
-  min > 1
-    ? `Stops everyone backing the favourites every week. This competition needs at least ${min}.`
-    : 'Stops everyone backing the favourites every week.';
+export const timesPerTeamHelper = (min) => (min > 1 ? `This competition needs at least ${min}.` : null);
+
+// Explainers behind the "i" buttons (InfoButton). Shared with the pool's
+// Pick tab so a double week is described the same way everywhere.
+export const DOUBLE_WEEKS_INFO =
+  'In a double week you pick two teams instead of one, and both results count towards your points. ' +
+  'Each player gets the same number of double weeks and chooses when to use them. ' +
+  'Turn one on from the Pick tab before the week’s matches start.';
+export const LIVES_INFO =
+  'Each loss, or a week without a pick, costs a life. Lose them all and you’re out. The last player standing wins.';
+export const TIMES_PER_TEAM_INFO =
+  'How many times each player can pick the same team over the season. ' +
+  'A low number stops everyone backing the favourites every week.';
 
 export const shareMessage = (poolName, code) =>
   `Join my pool “${poolName}” on Survivor Pool. Invite code: ${code}`;

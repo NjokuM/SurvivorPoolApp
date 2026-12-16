@@ -8,7 +8,6 @@ import {
   neutralDark as nd,
   red,
   crimson,
-  amber,
   orange,
   blue,
   extra,
@@ -47,16 +46,18 @@ export const light = {
   win: green[700],
   winText: green[750],
   winSubtle: green[120],
-  draw: amber[500],
-  onDraw: amber.ink,
-  drawText: amber[700],
-  drawSubtle: amber[100],
+  // Draws are grey; amber is gone (Michael, 2026-12-16).
+  draw: nl[500],
+  onDraw: extra.white,
+  drawText: nl[600],
+  drawSubtle: nl[100],
   loss: red[600],
   lossText: red[700],
   lossSubtle: red[100],
   waiting: nl[500],
   waitingText: nl[600],
-  waitingSubtle: nl[75],
+  waitingSubtle: 'transparent', // pending picks: a dashed outline, no fill
+  waitingBorder: nl[200],
   lives: crimson[600],
   livesText: crimson[700],
   livesSubtle: crimson[100],
@@ -123,16 +124,17 @@ export const dark = {
   win: green[700],
   winText: green[450],
   winSubtle: green[960],
-  draw: amber[500],
-  onDraw: amber.ink,
-  drawText: amber[400],
-  drawSubtle: amber[950],
+  draw: nd[500],
+  onDraw: extra.white,
+  drawText: nd[750],
+  drawSubtle: nd[250],
   loss: red[600],
   lossText: red[300],
   lossSubtle: red[950],
   waiting: nd[600],
   waitingText: nd[700],
-  waitingSubtle: nd[175],
+  waitingSubtle: 'transparent',
+  waitingBorder: nd[300],
   lives: crimson[400],
   livesText: crimson[300],
   livesSubtle: crimson[950],
@@ -268,7 +270,7 @@ export const layout = {
     pts: 36,
     lives: 28,
     chevron: 16,
-    logo: 20, // team crest in the Teams table
+    logo: 22, // team crest in the Teams table
     namePadding: 6, // either side of the name cell; also crest-to-name gap
     gap: 0,
     rowPadding: 8, // horizontal, header and rows
@@ -293,7 +295,7 @@ export const layout = {
 
 // Opacity values with a single documented use each.
 export const opacity = {
-  disabledImage: 0.4, // crests on disabled team cells (7.12)
+  disabledImage: 0.4, // crests on disabled team cells (7.12); the used-up double-week switch
   skeletonLow: 0.55, // skeleton pulse low point (7.17)
   liveRing: 0.5, // live dot ring start (7.18)
 };

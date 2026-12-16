@@ -24,6 +24,10 @@ const RESULTS = {
   live: ['waitingSubtle', 'waitingText', 'playing now'],
 };
 
+// Not played yet / playing now: a dashed outline like an unpressed button,
+// no fill (Michael, 2026-12-16).
+const PENDING = new Set(['waiting', 'live']);
+
 export const teamResultLabel = (team, result) => {
   const spoken = (RESULTS[result] ?? RESULTS.waiting)[2];
   return team?.name ? `${team.name}, ${spoken}` : spoken;
@@ -41,7 +45,12 @@ export default function TeamResultChip({ team, result = 'waiting', accessible = 
       accessibilityLabel={accessible ? teamResultLabel(team, result) : undefined}
       importantForAccessibility={accessible ? 'yes' : 'no-hide-descendants'}
       testID={testID}
-      style={[styles.chip, { backgroundColor: colors[fill] }, style]}
+      style={[
+        styles.chip,
+        { backgroundColor: colors[fill] },
+        PENDING.has(result) && { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.waitingBorder },
+        style,
+      ]}
     >
       <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.code, { color: colors[text] }]}>
         {team?.short_name ?? team?.name ?? ''}

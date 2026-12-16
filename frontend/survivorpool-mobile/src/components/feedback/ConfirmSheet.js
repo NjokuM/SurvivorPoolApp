@@ -1,5 +1,6 @@
-// ConfirmSheet (specs/toast-and-confirm-sheet.md section 3). Only before
-// destructive or irreversible actions. Opened through useConfirmSheet(),
+// ConfirmSheet (specs/toast-and-confirm-sheet.md section 3). Before
+// destructive or irreversible actions, a non-destructive check ('primary'),
+// or an explainer behind an info button ('info'). Opened through useConfirmSheet(),
 // rendered once by ConfirmSheetProvider.
 //
 // Toasts can't show above an iOS Modal, so errors here are inline and the
@@ -52,8 +53,13 @@ export default function ConfirmSheet({ request, onClosed }) {
     requireTextMismatch = DEFAULT_MISMATCH,
     errorTitle,
     permanent = false,
+    // 'destructive' (default) for delete/leave; 'primary' for a check that
+    // isn't destructive (e.g. both double-week picks from one match);
+    // 'info' shows the text with a single "Got it" button (InfoButton).
+    variant = 'destructive',
     onConfirm,
   } = request;
+  const info = variant === 'info';
 
   const { colors, isDark, layout, motion, space } = useTheme();
   const styles = useStyles();
@@ -214,15 +220,21 @@ export default function ConfirmSheet({ request, onClosed }) {
             {error ? <InlineError message={error} style={styles.error} /> : null}
           </ScrollView>
           <View style={styles.buttons}>
-            <Button
-              variant="destructive"
-              label={confirmLabel}
-              onPress={confirm}
-              loading={loading}
-              disabled={!matches || !opened}
-              accessibilityHint={permanent ? PERMANENT_HINT : undefined}
-            />
-            <Button variant="secondary" label="Cancel" onPress={cancel} disabled={loading} />
+            {info ? (
+              <Button variant="secondary" label={confirmLabel ?? 'Got it'} onPress={cancel} />
+            ) : (
+              <>
+                <Button
+                  variant={variant === 'primary' ? 'primary' : 'destructive'}
+                  label={confirmLabel}
+                  onPress={confirm}
+                  loading={loading}
+                  disabled={!matches || !opened}
+                  accessibilityHint={permanent ? PERMANENT_HINT : undefined}
+                />
+                <Button variant="secondary" label="Cancel" onPress={cancel} disabled={loading} />
+              </>
+            )}
           </View>
         </Animated.View>
       </KeyboardAvoidingView>

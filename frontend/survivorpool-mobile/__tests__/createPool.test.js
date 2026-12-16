@@ -109,7 +109,7 @@ describe('copy', () => {
   });
   it('mentions the minimum only when it is above 1', () => {
     expect(timesPerTeamHelper(2)).toMatch(/needs at least 2\.$/);
-    expect(timesPerTeamHelper(1)).not.toMatch(/needs at least/);
+    expect(timesPerTeamHelper(1)).toBeNull();
   });
   it('writes the share message with typographic quotes', () => {
     expect(shareMessage('Five-a-side lads', 'K7Q2MX')).toBe(

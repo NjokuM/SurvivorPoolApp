@@ -586,6 +586,19 @@ export const activateDoubleWeek = async (poolId, gameweek) => {
   }
 };
 
+// Switch on a double week and save its picks in one request, so a double
+// week is never used up without both teams. `picks` is
+// [{ team_id, fixture_id }]: both teams, or just the second if a pick was
+// already made that gameweek. Returns the new double-week status.
+export const playDoubleWeek = async (poolId, gameweek, picks) => {
+  try {
+    const res = await API.post(`/pools/${poolId}/double-weeks/picks`, { gameweek, picks });
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
 // Also removes the second pick for that week if it hasn't kicked off.
 export const deactivateDoubleWeek = async (poolId, gameweek) => {
   try {
@@ -960,6 +973,7 @@ export default {
   getTeamPicks,
   getDoubleWeeks,
   activateDoubleWeek,
+  playDoubleWeek,
   deactivateDoubleWeek,
   setDoubleWeekAllowance,
   getMemberDoubleWeeks,

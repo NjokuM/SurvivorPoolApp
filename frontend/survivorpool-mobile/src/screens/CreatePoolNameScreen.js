@@ -18,6 +18,9 @@ import {
   LIVES_MIN,
   buildCreatePoolRequest,
   doubleWeeksSummary,
+  DOUBLE_WEEKS_INFO,
+  LIVES_INFO,
+  TIMES_PER_TEAM_INFO,
   livesSummary,
   seasonStarted,
   timesPerTeamHelper,
@@ -86,7 +89,8 @@ export default function CreatePoolNameScreen({ route, navigation }) {
           <StepperRow
             key="lives"
             title="Lives"
-            helper="How many losses a player can take. 1 to 5."
+            helper="1 to 5."
+            info={{ body: LIVES_INFO }}
             value={totalLives}
             min={LIVES_MIN}
             max={LIVES_MAX}
@@ -103,6 +107,7 @@ export default function CreatePoolNameScreen({ route, navigation }) {
             key="times"
             title={timesTitle}
             helper={timesPerTeamHelper(minPicks)}
+            info={{ body: TIMES_PER_TEAM_INFO }}
             value={maxPicks}
             min={minPicks}
             max={maxPicksCeiling}
@@ -124,6 +129,7 @@ export default function CreatePoolNameScreen({ route, navigation }) {
             key="times"
             title={timesTitle}
             helper={timesPerTeamHelper(minPicks)}
+            info={{ body: TIMES_PER_TEAM_INFO }}
             value={maxPicks}
             min={minPicks}
             max={maxPicksCeiling}
@@ -139,7 +145,8 @@ export default function CreatePoolNameScreen({ route, navigation }) {
           <StepperRow
             key="double"
             title="Double weeks"
-            helper="Weeks where a player picks two teams and scores both. Players choose when to use them."
+            helper="Pick two teams in one week."
+            info={{ body: DOUBLE_WEEKS_INFO }}
             note={doubleWeeksNote}
             value={doubleWeeks}
             min={0}

@@ -9,10 +9,13 @@
 //   value={3} min={1} max={5} onChange={setLives}
 //   decreaseLabel="Fewer lives" increaseLabel="More lives"
 //   note="..."      optional footnote under the row (inside the group)
+//   info={{ title, body }}  optional "i" button after the title that opens
+//                   an explainer sheet, so the helper can stay short
 //   disabled divider
 // />
 import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import IconButton from './IconButton';
+import InfoButton from './InfoButton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 
 const STACK_ABOVE_SCALE = 1.3;
@@ -21,6 +24,7 @@ export default function StepperRow({
   title,
   helper,
   note,
+  info,
   value,
   min,
   max,
@@ -46,11 +50,14 @@ export default function StepperRow({
     <View style={style}>
       <View style={[styles.row, stacked && styles.stacked]}>
         <View style={[styles.text, stacked && styles.textStacked]}>
-          <Text maxFontSizeMultiplier={fontScale.body} style={styles.title}>
-            {title}
-          </Text>
+          <View style={styles.titleLine}>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.title}>
+              {title}
+            </Text>
+            {info ? <InfoButton title={info.title ?? title} body={info.body} style={styles.info} /> : null}
+          </View>
           {helper ? (
-            <Text numberOfLines={stacked ? undefined : 3} maxFontSizeMultiplier={fontScale.body} style={styles.helper}>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.helper}>
               {helper}
             </Text>
           ) : null}
@@ -102,7 +109,10 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => ({
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   text: { flex: 1, minWidth: 0 },
   textStacked: { flex: 0 },
-  title: { ...type.body, color: colors.textPrimary },
+  titleLine: { flexDirection: 'row', alignItems: 'center' },
+  // The 44pt hit area overlaps the row padding instead of growing the row.
+  info: { marginVertical: -space.md, marginLeft: -space.xs },
+  title: { ...type.body, color: colors.textPrimary, flexShrink: 1 },
   helper: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
   // 44 hit areas + 2 x 16 padding = the 76 minimum row height.
   stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end' },
