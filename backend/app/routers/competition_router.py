@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from typing import Optional
+from datetime import datetime, timezone
+from sqlalchemy import func
 from app.database import get_db
 from app.models.competiton_data import Competition, Team, Fixture
 from app.schemas.competition_schema import TeamFilters, FixtureFilters, LeagueFilters
@@ -25,7 +27,37 @@ async def get_leagues_in_db(filters: LeagueFilters = Depends(), db: AsyncSession
         stmt = stmt.where(Competition.season == filters.season)
 
     result = await db.execute(stmt)
-    return result.scalars().all()
+    competitions = result.scalars().all()
+
+    # When each competition's next and last matches are. The app uses
+    # next_kickoff to tell a league that's between seasons (no upcoming
+    # fixtures yet) from one that's open for new pools. Added fields only:
+    # older app versions ignore them.
+    now = datetime.now(timezone.utc)
+    ids = [c.id for c in competitions]
+    next_kickoff, last_kickoff = {}, {}
+    if ids:
+        rows = await db.execute(
+            select(Fixture.competition_id, func.min(Fixture.kickoff_time))
+            .where(Fixture.competition_id.in_(ids), Fixture.kickoff_time > now)
+            .group_by(Fixture.competition_id)
+        )
+        next_kickoff = dict(rows.all())
+        rows = await db.execute(
+            select(Fixture.competition_id, func.max(Fixture.kickoff_time))
+            .where(Fixture.competition_id.in_(ids))
+            .group_by(Fixture.competition_id)
+        )
+        last_kickoff = dict(rows.all())
+
+    return [
+        {
+            **{col.name: getattr(c, col.name) for col in Competition.__table__.columns},
+            "next_kickoff": next_kickoff.get(c.id),
+            "last_kickoff": last_kickoff.get(c.id),
+        }
+        for c in competitions
+    ]
 
 
 @router.get("/leagues/{league_id}")

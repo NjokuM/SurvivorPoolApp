@@ -101,9 +101,16 @@ class TestExternalSyncRequiresCronSecret:
 class TestPoolCreateIgnoresSpoofedIdentity:
     @pytest.mark.asyncio
     async def test_created_by_comes_from_token_not_body(
-        self, client, db_session, test_competition, test_user
+        self, client, db_session, test_competition, test_teams, test_user
     ):
         victim = await _make_user(db_session, "victim1")
+        # Pools can only be created while the season has matches to come.
+        db_session.add(Fixture(
+            external_id=990001, competition_id=test_competition.id, gameweek=1, status="NS",
+            home_team_id=test_teams[0].id, away_team_id=test_teams[1].id,
+            kickoff_time=datetime.now(timezone.utc) + timedelta(days=3),
+        ))
+        await db_session.commit()
 
         resp = await client.post(
             "/pools/create",
