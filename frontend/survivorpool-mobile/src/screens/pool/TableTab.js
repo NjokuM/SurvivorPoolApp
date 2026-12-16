@@ -6,15 +6,16 @@
 // ranks show "=1" on every row that shares them. Survivor pools add the
 // lives column and move players who are out to their own "Out" group.
 // Teams: a plain position 1 to 20 in the backend's order, never "=".
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Switch, Text, View } from 'react-native';
 import EmptyState from '../../components/EmptyState';
 import LiveDot from '../../components/LiveDot';
 import ListGroup from '../../components/ListGroup';
 import SegmentedControl from '../../components/SegmentedControl';
 import TableRow, { TableHeader } from '../../components/TableRow';
-import { makeStyles, fontScale } from '../../theme';
+import { makeStyles, fontScale, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
-import { isOut, isSharedRank, recordFor } from '../../utils/pool';
+import { isOut, isSharedRank, recordFor, withLiveRecord } from '../../utils/pool';
 
 const SEGMENTS = [
   { key: 'players', label: 'Players' },
@@ -33,10 +34,10 @@ export default function TableTab({
   view,
   onChangeView,
   leaderboard,
-  live = false,
+  liveLeaderboard,
+  liveTeamLeaderboard,
   playerMovement,
   teamMovement,
-  liveTeamIds,
   allPoolPicks,
   teamLeaderboard,
   teamBoardFailed,
@@ -46,16 +47,23 @@ export default function TableTab({
 }) {
   const styles = useStyles();
   const survivor = pool?.has_lives !== false;
+  // Live or official table while picks are being played, like the Premier
+  // League app's live table toggle (Michael, 2026-12-16). Live by default.
+  const [liveView, setLiveView] = useState(true);
+  const liveAvailable = view === 'players' ? !!liveLeaderboard : !!liveTeamLeaderboard;
+  const showLive = liveAvailable && liveView;
 
   return (
     <>
       <SegmentedControl segments={SEGMENTS} value={view} onChange={onChangeView} />
+      {liveAvailable ? <LiveToggle on={liveView} onChange={setLiveView} styles={styles} /> : null}
       {view === 'players' ? (
         <PlayersTable
           survivor={survivor}
           userId={userId}
-          leaderboard={leaderboard}
-          live={live}
+          leaderboard={showLive ? liveLeaderboard : leaderboard}
+          live={showLive}
+          hideCount={liveAvailable}
           movementOf={playerMovement}
           allPoolPicks={allPoolPicks}
           onOpenPlayer={onOpenPlayer}
@@ -63,9 +71,9 @@ export default function TableTab({
         />
       ) : (
         <TeamsTable
-          teamLeaderboard={teamLeaderboard}
+          teamLeaderboard={showLive ? liveTeamLeaderboard : teamLeaderboard}
+          hideCount={liveAvailable}
           movementOf={teamMovement}
-          liveTeamIds={liveTeamIds}
           failed={teamBoardFailed}
           onRetry={onRetry}
           onOpenTeam={onOpenTeam}
@@ -76,13 +84,17 @@ export default function TableTab({
   );
 }
 
-function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPoolPicks, onOpenPlayer, styles }) {
+function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movementOf, allPoolPicks, onOpenPlayer, styles }) {
   const variant = survivor ? 'survivor' : 'points';
   const anyResults = allPoolPicks.some((p) => p.result);
 
   const movementSlot = !!movementOf && leaderboard.some((e) => movementOf(e) !== 0);
   const row = (entry) => {
-    const record = recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id));
+    // Live view: picks being played count in P / W / D / L too.
+    const record = withLiveRecord(
+      recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id)),
+      live ? entry.liveRecord : null
+    );
     const out = isOut(entry, survivor);
     const shared = isSharedRank(leaderboard, entry);
     return (
@@ -103,7 +115,6 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
         lives={entry.lives_left || 0}
         movement={movementOf ? movementOf(entry) : 0}
         movementSlot={movementSlot}
-        live={!!entry.live}
         onPress={() => onOpenPlayer(entry, { record, shared })}
         accessibilityHint="Opens picks."
       />
@@ -115,18 +126,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
 
   return (
     <>
-      {live ? (
-        // Live matchday (Michael, 2026-12-16): the table as it would be if
-        // the matches being played ended now.
-        <View style={styles.liveLine} accessible accessibilityLabel={`${plural(leaderboard.length, 'player', 'players')}. Live: points and places change as goals go in.`}>
-          <LiveDot />
-          <Text maxFontSizeMultiplier={fontScale.body} style={styles.liveText}>
-            Live · updates as goals go in
-          </Text>
-        </View>
-      ) : (
-        <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />
-      )}
+      {hideCount ? null : <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />}
       <ListGroup>
         <TableHeader variant={variant} movementSlot={movementSlot} divider={false} />
         {anyResults ? (
@@ -151,7 +151,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
   );
 }
 
-function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry, onOpenTeam, styles }) {
+function TeamsTable({ teamLeaderboard, hideCount, movementOf, failed, onRetry, onOpenTeam, styles }) {
   const anyPicked = teamLeaderboard.some((t) => t.times_picked > 0);
   const moved = (team, index) => (movementOf && team.times_picked ? movementOf(team.team_id, index + 1) : 0);
   const movementSlot = teamLeaderboard.some((t, i) => moved(t, i) !== 0);
@@ -173,7 +173,7 @@ function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry,
 
   return (
     <>
-      <Count text={failed ? '' : plural(teamLeaderboard.length, 'team', 'teams')} styles={styles} />
+      {hideCount ? null : <Count text={failed ? '' : plural(teamLeaderboard.length, 'team', 'teams')} styles={styles} />}
       <ListGroup>
         <TableHeader variant="teams" movementSlot={movementSlot} divider={false} />
         {content ??
@@ -194,7 +194,6 @@ function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry,
                 notPicked={notPicked}
                 movement={moved(team, index)}
                 movementSlot={movementSlot}
-                live={!!liveTeamIds?.has(team.team_id)}
                 onPress={notPicked ? undefined : () => onOpenTeam(team)}
                 accessibilityHint={notPicked ? undefined : 'Opens who picked them.'}
               />
@@ -203,6 +202,33 @@ function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry,
       </ListGroup>
       {content ? null : <Footnote text={FOOTNOTE.teams} styles={styles} />}
     </>
+  );
+}
+
+// "Live table" switch, shown only while picks are being played.
+function LiveToggle({ on, onChange, styles }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.liveLine}>
+      <LiveDot animated={on} />
+      <View style={styles.liveTextWrap}>
+        <Text maxFontSizeMultiplier={fontScale.body} style={styles.liveText}>
+          Live table
+        </Text>
+        <Text maxFontSizeMultiplier={fontScale.body} style={styles.liveCaption}>
+          {on ? 'Including the matches being played' : 'Finished matches only'}
+        </Text>
+      </View>
+      <Switch
+        value={on}
+        onValueChange={onChange}
+        trackColor={{ false: colors.borderStrong, true: colors.live }}
+        ios_backgroundColor={colors.borderStrong}
+        thumbColor={colors.surfaceRaised}
+        accessibilityLabel="Live table"
+        accessibilityHint="Includes the matches being played in the table"
+      />
+    </View>
   );
 }
 
@@ -239,7 +265,9 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
     marginTop: space.lg,
     marginBottom: space.sm,
   },
-  liveText: { ...type.footnoteStrong, color: colors.accentText },
+  liveTextWrap: { flex: 1, minWidth: 0 },
+  liveText: { ...type.footnoteStrong, color: colors.liveText },
+  liveCaption: { ...type.caption, color: colors.textSecondary },
   outGroup: { marginTop: space.lg },
   footnote: { ...type.footnote, color: colors.textSecondary, paddingHorizontal: space.lg, marginTop: space.sm },
 }));

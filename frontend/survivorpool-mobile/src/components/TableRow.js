@@ -20,8 +20,6 @@
 //   name         player name; or `team` for the teams variant
 //   team         { name, short_name, logo }, shown as a 22pt crest + name
 //   you          brandSubtle fill, bodyStrong name (no marker)
-//   live         a pick / the team is being played right now: a pulsing
-//                green dot after the name (Michael, 2026-12-16)
 //   out          survivor: name secondary, heart-break in the lives cell
 //   played won drawn lost goalDifference points lives
 //   notPicked    teams: "Not picked yet" across P to Pts, not pressable
@@ -36,7 +34,6 @@
 // />
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Icon from './Icon';
-import LiveDot from './LiveDot';
 import { TeamCrest } from './TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatSigned, formatTableRank, spokenRank, spokenSigned } from '../utils/format';
@@ -122,7 +119,6 @@ export default function TableRow({
   notPicked = false,
   movement = 0,
   movementSlot = false,
-  live = false,
   onPress,
   divider = true,
   accessibilityLabel,
@@ -146,7 +142,6 @@ export default function TableRow({
   // goal difference plus 21, played 17, won 11, drew 4, lost 2."
   const parts = [displayName];
   if (you) parts.push('you');
-  if (live) parts.push('playing now');
   parts.push(`rank ${spokenRank(rank, isShared)}`);
   if (movement) parts.push(`${movement > 0 ? 'up' : 'down'} ${Math.abs(movement)} ${Math.abs(movement) === 1 ? 'place' : 'places'} this gameweek`);
   if (notPicked) parts.push(NOT_PICKED.toLowerCase());
@@ -178,13 +173,9 @@ export default function TableRow({
       </Text>
     </View>
   ) : null;
-  // Teams: the live dot sits on the crest's corner, so the name keeps its room.
   const nameNode = teams ? (
     <View style={[styles.teamName, styles.shrink]}>
-      <View>
-        <TeamCrest uri={team?.logo} size={layout.table.logo} />
-        {live ? <LiveDot style={styles.crestDot} /> : null}
-      </View>
+      <TeamCrest uri={team?.logo} size={layout.table.logo} />
       {nameText}
     </View>
   ) : (
@@ -231,7 +222,6 @@ export default function TableRow({
           {movementCell}
           <View style={[styles.name, styles.nameWrap]}>
             {nameNode}
-            {live && !teams && <LiveDot style={styles.centerSelf} />}
           </View>
           {!notPicked && (survivor ? livesCell : (
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.ptsText}>
@@ -253,7 +243,6 @@ export default function TableRow({
         {movementCell}
         <View style={[styles.name, styles.nameWrap]}>
           {nameNode}
-          {live && !teams && <LiveDot style={styles.centerSelf} />}
         </View>
         {notPicked ? (
           <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.notPicked, styles.span]}>
@@ -366,7 +355,6 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => {
     rankStacked: { minWidth: t.rank },
     movement: { flexDirection: 'row', alignItems: 'center' },
     movementSlot: { width: t.movement, flexDirection: 'row', alignItems: 'center' },
-    crestDot: { position: 'absolute', right: -3, top: -3 },
     movementText: { ...type.captionStrong, ...tabular },
     stackedLine2: { ...type.subhead, ...tabular, color: colors.textSecondary },
   };

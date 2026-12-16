@@ -169,6 +169,19 @@ export const playerWeeks = ({ gameweeks, closedGameweeks = [], picks, lastGamewe
 // ---- Live matchday (Michael, 2026-12-16) ----
 
 const POINTS = { win: 3, draw: 1, loss: 0 };
+const RECORD_KEY = { win: 'won', draw: 'drawn', loss: 'lost' };
+
+// A player's played / won / drawn / lost, plus their picks being played
+// when `liveRecord` (from liveStandings) is given.
+export const withLiveRecord = (record, liveRecord) =>
+  liveRecord
+    ? {
+        played: record.played + liveRecord.played,
+        won: record.won + liveRecord.won,
+        drawn: record.drawn + liveRecord.drawn,
+        lost: record.lost + liveRecord.lost,
+      }
+    : record;
 
 // How an unscored pick stands right now: 'win' | 'draw' | 'loss' from the
 // live (or just-finished) score, or null when it isn't being played or has
@@ -196,6 +209,7 @@ export const liveStandings = ({ leaderboard, picks, fixturesById, hasLives, now 
     let gd = entry.goal_difference || 0;
     let gs = entry.goals_scored || 0;
     let live = false;
+    const liveRecord = { played: 0, won: 0, drawn: 0, lost: 0 };
     picks
       .filter((p) => p.user_id === entry.user_id)
       .forEach((p) => {
@@ -203,6 +217,8 @@ export const liveStandings = ({ leaderboard, picks, fixturesById, hasLives, now 
         const result = provisionalResult(p, fixture, now);
         if (!result) return;
         live = true;
+        liveRecord.played += 1;
+        liveRecord[RECORD_KEY[result]] += 1;
         const [mine, theirs] = pickScore(p, fixture);
         points += POINTS[result];
         gd += mine - theirs;
@@ -210,7 +226,7 @@ export const liveStandings = ({ leaderboard, picks, fixturesById, hasLives, now 
         if (hasLives && result === 'loss') lives = Math.max(0, lives - 1);
       });
     if (live) anyLive = true;
-    return { ...entry, total_points: points, lives_left: lives, goal_difference: gd, goals_scored: gs, live, officialRank: entry.rank };
+    return { ...entry, total_points: points, lives_left: lives, goal_difference: gd, goals_scored: gs, live, liveRecord, officialRank: entry.rank };
   });
 
   const key = (e) => [-(e.lives_left ?? 0), -e.total_points, -e.goal_difference, -e.goals_scored];
@@ -309,3 +325,37 @@ function rankByKey(rows) {
 
 // Places moved since `before` (+ up, - down; 0 when unknown or level).
 export const placesMoved = (before, now) => (before && now ? before - now : 0);
+
+// The Teams table as it would be if every match being played ended now:
+// points, goal difference and W/D/L of each team's live picks added, then
+// re-ordered the way the server orders it (points, goal difference, times
+// picked, name). `live` is false when nothing is being played.
+export const liveTeamStandings = ({ teamLeaderboard, picks, fixturesById, now = new Date() }) => {
+  let anyLive = false;
+  const rows = teamLeaderboard.map((team) => {
+    const row = { ...team };
+    picks
+      .filter((p) => p.team_id === team.team_id)
+      .forEach((p) => {
+        const fixture = fixturesById[p.fixture_id];
+        const result = provisionalResult(p, fixture, now);
+        if (!result) return;
+        anyLive = true;
+        const [mine, theirs] = pickScore(p, fixture);
+        row.total_points += POINTS[result];
+        row.goal_difference += mine - theirs;
+        if (result === 'win') row.wins += 1;
+        else if (result === 'draw') row.draws += 1;
+        else row.losses += 1;
+      });
+    return row;
+  });
+  rows.sort(
+    (a, b) =>
+      b.total_points - a.total_points ||
+      b.goal_difference - a.goal_difference ||
+      b.times_picked - a.times_picked ||
+      String(a.team_name).localeCompare(String(b.team_name))
+  );
+  return { rows, live: anyLive };
+};

@@ -20,6 +20,8 @@ import {
   playerRanksAfter,
   teamPositionsAfter,
   placesMoved,
+  withLiveRecord,
+  liveTeamStandings,
 } from '../src/utils/pool';
 
 const now = new Date(2026, 11, 12, 13, 10); // Saturday 13:10
@@ -330,5 +332,44 @@ describe('weekly movement', () => {
     expect(placesMoved(3, 5)).toBe(-2);
     expect(placesMoved(5, 3)).toBe(2);
     expect(placesMoved(undefined, 3)).toBe(0);
+  });
+});
+
+describe('live table view', () => {
+  const at = new Date('2026-12-19T13:15:00Z');
+  const fixturesById = {
+    1: { id: 1, gameweek: 16, home_team_id: 1, away_team_id: 2, kickoff_time: '2026-12-19T12:30:00Z', status: '1H', home_goals: 2, away_goals: 0 },
+  };
+
+  it('counts picks being played in played / won / drawn / lost', () => {
+    const board = [{ user_id: 1, rank: 1, total_points: 9, goal_difference: 4, goals_scored: 6, lives_left: 0 }];
+    const { entries } = liveStandings({ leaderboard: board, picks: [{ user_id: 1, team_id: 1, fixture_id: 1 }], fixturesById, hasLives: false, now: at });
+    expect(entries[0].liveRecord).toEqual({ played: 1, won: 1, drawn: 0, lost: 0 });
+    expect(withLiveRecord({ played: 3, won: 3, drawn: 0, lost: 0 }, entries[0].liveRecord)).toEqual({ played: 4, won: 4, drawn: 0, lost: 0 });
+    expect(withLiveRecord({ played: 3, won: 3, drawn: 0, lost: 0 }, null)).toEqual({ played: 3, won: 3, drawn: 0, lost: 0 });
+  });
+
+  it('adds live picks to the Teams table and re-orders it', () => {
+    const teamLeaderboard = [
+      { team_id: 3, team_name: 'Chelsea', total_points: 3, goal_difference: 1, times_picked: 1, wins: 1, draws: 0, losses: 0 },
+      { team_id: 1, team_name: 'Arsenal', total_points: 0, goal_difference: 0, times_picked: 1, wins: 0, draws: 0, losses: 0 },
+      { team_id: 2, team_name: 'Brentford', total_points: 0, goal_difference: 0, times_picked: 1, wins: 0, draws: 0, losses: 0 },
+    ];
+    const picks = [
+      { user_id: 1, team_id: 1, fixture_id: 1 }, // Arsenal winning 2-0
+      { user_id: 2, team_id: 2, fixture_id: 1 }, // Brentford losing 0-2
+    ];
+    const { rows, live } = liveTeamStandings({ teamLeaderboard, picks, fixturesById, now: at });
+    expect(live).toBe(true);
+    expect(rows.map((r) => [r.team_name, r.total_points, r.goal_difference, r.wins, r.losses])).toEqual([
+      ['Arsenal', 3, 2, 1, 0],
+      ['Chelsea', 3, 1, 1, 0],
+      ['Brentford', 0, -2, 0, 1],
+    ]);
+  });
+
+  it('is not live with nothing being played', () => {
+    const { live } = liveTeamStandings({ teamLeaderboard: [], picks: [], fixturesById, now: at });
+    expect(live).toBe(false);
   });
 });
