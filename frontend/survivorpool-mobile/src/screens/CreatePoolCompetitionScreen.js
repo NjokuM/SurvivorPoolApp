@@ -11,7 +11,14 @@ import Icon from '../components/Icon';
 import { Skeleton } from '../components/Skeleton';
 import apiService from '../api/apiService';
 import { createPoolDraft, useCreatePoolDraft } from '../context/createPoolDraft';
-import { SEARCH_THRESHOLD, filterCompetitions, latestSeasonPerLeague } from '../utils/createPool';
+import {
+  BETWEEN_SEASONS_NOTE,
+  SEARCH_THRESHOLD,
+  filterCompetitions,
+  isBetweenSeasons,
+  latestSeasonPerLeague,
+  sortForCreatePool,
+} from '../utils/createPool';
 import { makeStyles } from '../theme';
 
 function Crest({ uri }) {
@@ -33,7 +40,7 @@ export default function CreatePoolCompetitionScreen({ route, navigation }) {
   const load = useCallback(async () => {
     try {
       const data = await apiService.getCompetitions();
-      setCompetitions(latestSeasonPerLeague(data));
+      setCompetitions(sortForCreatePool(latestSeasonPerLeague(data)));
       setStatus('loaded');
     } catch (error) {
       if (__DEV__) console.warn('Error fetching competitions:', error);
@@ -120,17 +127,19 @@ export default function CreatePoolCompetitionScreen({ route, navigation }) {
           <ListGroup>
             {visible.map((competition) => {
               const chosen = draft.competition?.id === competition.id;
+              // Between seasons: shown, so people know the league is
+              // supported, but not selectable until next season's
+              // fixtures are out.
+              const between = isBetweenSeasons(competition);
               return (
                 <ListRow
                   key={competition.id}
                   leading={<Crest uri={competition.logo} />}
                   title={competition.name}
-                  // The API has no season status yet (create-pool.md 5 wants
-                  // "Gameweek 15 of 38" / "Starts Fri 19 Feb"), so the
-                  // subtitle is the country alone.
-                  subtitle={competition.country || undefined}
+                  subtitle={between ? BETWEEN_SEASONS_NOTE : competition.country || undefined}
+                  disabled={between}
                   strong={chosen}
-                  chevron={!chosen}
+                  chevron={!chosen && !between}
                   trailing={chosen ? <Icon name="radioOn" size="sm" weight="fill" /> : null}
                   accessibilityHint={chosen ? 'Chosen' : undefined}
                   onPress={() => choose(competition)}

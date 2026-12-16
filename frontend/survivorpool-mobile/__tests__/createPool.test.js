@@ -11,6 +11,8 @@ import {
   timesPerTeamHelper,
   shareMessage,
   buildCreatePoolRequest,
+  isBetweenSeasons,
+  sortForCreatePool,
 } from '../src/utils/createPool';
 
 // League of Ireland Premier Division before the season: 10 teams, 36 gameweeks.
@@ -149,5 +151,23 @@ describe('buildCreatePoolRequest', () => {
 
   it('no longer sends a description', () => {
     expect(buildCreatePoolRequest({ ...base, hasLives: false, doubleWeeks: 0 })).not.toHaveProperty('description');
+  });
+});
+
+describe('between seasons', () => {
+  it('is between seasons only when the server says nothing is to come', () => {
+    expect(isBetweenSeasons({ next_kickoff: null })).toBe(true);
+    expect(isBetweenSeasons({ next_kickoff: '2027-02-06T19:45:00Z' })).toBe(false);
+    // An older server without the field: treat the league as open.
+    expect(isBetweenSeasons({})).toBe(false);
+  });
+
+  it('lists open leagues first', () => {
+    const list = [
+      { id: 1, next_kickoff: null },
+      { id: 2, next_kickoff: '2026-12-19T12:30:00Z' },
+      { id: 3 },
+    ];
+    expect(sortForCreatePool(list).map((c) => c.id)).toEqual([2, 3, 1]);
   });
 });

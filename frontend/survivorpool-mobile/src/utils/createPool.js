@@ -26,6 +26,17 @@ export function latestSeasonPerLeague(competitions = []) {
   return Array.from(latest.values());
 }
 
+// Between seasons (Michael, 2026-12-16): the season is over and next
+// season's fixtures aren't out yet, so the league can't start a pool. The
+// backend sends next_kickoff (null when there's nothing to come); an older
+// backend without the field counts as open.
+export const isBetweenSeasons = (competition) => competition?.next_kickoff === null;
+export const BETWEEN_SEASONS_NOTE = 'Season finished. Next season’s fixtures aren’t out yet.';
+
+// Open leagues first, then those between seasons; otherwise the API order.
+export const sortForCreatePool = (competitions = []) =>
+  [...competitions].sort((a, b) => Number(isBetweenSeasons(a)) - Number(isBetweenSeasons(b)));
+
 export function filterCompetitions(competitions, query) {
   const q = (query || '').trim().toLowerCase();
   if (!q) return competitions;
