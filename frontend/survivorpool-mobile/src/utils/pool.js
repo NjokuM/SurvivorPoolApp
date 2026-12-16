@@ -20,11 +20,20 @@ const time = (fixture) => new Date(fixture.kickoff_time).getTime();
 export const hasKickedOff = (fixture, now = new Date()) => !!fixture && time(fixture) <= now.getTime();
 
 // For display: 'upcoming' | 'live' | 'finished' | 'postponed' | 'unknown'.
+// live_status comes from the live-score feed (football-data.org): its
+// FINISHED shows full time a few minutes before API-Football's FT arrives.
 export const fixtureState = (fixture, now = new Date()) => {
   if (!fixture) return 'unknown';
   if (NOT_PLAYED.includes(fixture.status)) return 'postponed';
-  if (FINISHED.includes(fixture.status)) return 'finished';
+  if (FINISHED.includes(fixture.status) || fixture.live_status === 'FINISHED') return 'finished';
   return hasKickedOff(fixture, now) ? 'live' : 'upcoming';
+};
+
+// Short live label: "HT", "67'", or "Live" without a minute.
+export const liveLabel = (fixture) => {
+  if (fixture?.live_status === 'PAUSED' || fixture?.status === 'HT') return 'HT';
+  if (Number.isInteger(fixture?.live_minute)) return `${fixture.live_minute}’`;
+  return 'Live';
 };
 
 const RESULTS = { WIN: 'win', DRAW: 'draw', LOSS: 'loss', NP: 'missed' };
@@ -156,3 +165,67 @@ export const playerWeeks = ({ gameweeks, closedGameweeks = [], picks, lastGamewe
       return { gw, picks: [{ id: `missed-${gw}`, gameweek: gw, missed: true, noRecord: true }] };
     })
     .filter((w) => w.picks.length > 0);
+
+// ---- Live matchday (Michael, 2026-12-16) ----
+
+const POINTS = { win: 3, draw: 1, loss: 0 };
+
+// How an unscored pick stands right now: 'win' | 'draw' | 'loss' from the
+// live (or just-finished) score, or null when it isn't being played or has
+// no score yet. Display only: results still come from the server at FT.
+export const provisionalResult = (pick, fixture, now = new Date()) => {
+  if (!pick?.team_id || pick.result) return null;
+  const state = fixtureState(fixture, now);
+  if (state !== 'live' && state !== 'finished') return null;
+  const score = pickScore(pick, fixture);
+  if (!score) return null;
+  return score[0] > score[1] ? 'win' : score[0] < score[1] ? 'loss' : 'draw';
+};
+
+// The table as it would be if every match being played ended now. Each
+// entry gains provisional total_points, lives_left, goal_difference and
+// goals_scored, a provisional rank, `movement` (places up, + / down, -)
+// against the official rank, and `live` when one of their picks is
+// playing. Sorted and ranked like the server's table: lives, points, goal
+// difference, goals scored; a rank is shared only when all four are equal.
+export const liveStandings = ({ leaderboard, picks, fixturesById, hasLives, now = new Date() }) => {
+  let anyLive = false;
+  const entries = leaderboard.map((entry) => {
+    let points = entry.total_points || 0;
+    let lives = entry.lives_left ?? 0;
+    let gd = entry.goal_difference || 0;
+    let gs = entry.goals_scored || 0;
+    let live = false;
+    picks
+      .filter((p) => p.user_id === entry.user_id)
+      .forEach((p) => {
+        const fixture = fixturesById[p.fixture_id];
+        const result = provisionalResult(p, fixture, now);
+        if (!result) return;
+        live = true;
+        const [mine, theirs] = pickScore(p, fixture);
+        points += POINTS[result];
+        gd += mine - theirs;
+        gs += mine;
+        if (hasLives && result === 'loss') lives = Math.max(0, lives - 1);
+      });
+    if (live) anyLive = true;
+    return { ...entry, total_points: points, lives_left: lives, goal_difference: gd, goals_scored: gs, live, officialRank: entry.rank };
+  });
+
+  const key = (e) => [-(e.lives_left ?? 0), -e.total_points, -e.goal_difference, -e.goals_scored];
+  const compare = (a, b) => {
+    const ka = key(a);
+    const kb = key(b);
+    for (let i = 0; i < ka.length; i += 1) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return (a.officialRank ?? 0) - (b.officialRank ?? 0) || a.user_id - b.user_id;
+  };
+  const sorted = [...entries].sort(compare);
+  sorted.forEach((e, i) => {
+    const prev = sorted[i - 1];
+    const level = prev && key(prev).every((v, j) => v === key(e)[j]);
+    e.rank = level ? prev.rank : i + 1;
+    e.movement = e.officialRank ? e.officialRank - e.rank : 0;
+  });
+  return { entries: sorted, live: anyLive };
+};

@@ -28,7 +28,10 @@ import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { useTheme, makeStyles } from '../theme';
-import { firstKickoff, fixtureState, isOut, pickScore, sharesMatch, toggleDoubleSelection } from '../utils/pool';
+import { firstKickoff, fixtureState, isOut, liveStandings, pickScore, sharesMatch, toggleDoubleSelection } from '../utils/pool';
+import { useIsFocused } from '@react-navigation/native';
+
+const LIVE_REFRESH_MS = 45000;
 import SummaryTab from './pool/SummaryTab';
 import PickTab from './pool/PickTab';
 import TableTab from './pool/TableTab';
@@ -83,7 +86,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
   const [adminDoubleWeeks, setAdminDoubleWeeks] = useState(null);
   const [barHeight, setBarHeight] = useState(0);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ silent = false } = {}) => {
     try {
       const [data, teamBoard] = await Promise.all([
         apiService.getHomeScreenData(userId, poolId),
@@ -114,7 +117,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
       console.error('Error loading pool data:', error);
       if (hasData.current) {
         // Content is already on screen: keep it (voice.md 6.3).
-        toast.error("Couldn't refresh", { detail: 'Check your connection and try again.' });
+        // The live auto-refresh retries quietly a minute later.
+        if (!silent) toast.error("Couldn't refresh", { detail: 'Check your connection and try again.' });
       } else {
         setLoadError(describeError(error).kind);
       }
@@ -150,6 +154,20 @@ function PoolDetail({ route, navigation, onCompetition }) {
   const nameOf = (teamId) => teamsById[teamId]?.name || 'TBD';
   const me = leaderboard.find((e) => e.user_id === userId);
   const out = isOut(me, hasLives);
+
+  // ---- Live matchday (Michael, 2026-12-16) ----
+  // While picks are being played, the table shows where everyone would be
+  // if those matches ended now, and the screen refreshes every 45 seconds
+  // (the server updates live scores once a minute).
+  const standings = liveStandings({ leaderboard, picks: allPoolPicks, fixturesById, hasLives, now });
+  const shownLeaderboard = standings.live ? standings.entries : leaderboard;
+  const anyMatchLive = fixtures.some((f) => f.gameweek === currentGameweek && fixtureState(f, now) === 'live');
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (!anyMatchLive || !isFocused) return undefined;
+    const timer = setInterval(() => loadData({ silent: true }), LIVE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [anyMatchLive, isFocused, loadData]);
 
   // ---- Leave / delete (unchanged) ----
   const handleLeavePool = () => {
@@ -628,7 +646,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         pool={pool}
         userId={userId}
         userStats={userStats}
-        leaderboard={leaderboard}
+        leaderboard={shownLeaderboard}
         allPoolPicks={allPoolPicks}
         fixtures={fixtures}
         fixturesById={fixturesById}
@@ -682,7 +700,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
         userId={userId}
         view={standingsView}
         onChangeView={setStandingsView}
-        leaderboard={leaderboard}
+        leaderboard={shownLeaderboard}
+        live={standings.live}
         allPoolPicks={allPoolPicks}
         teamLeaderboard={teamLeaderboard}
         teamBoardFailed={teamBoardFailed}

@@ -6,8 +6,9 @@
 // ranks show "=1" on every row that shares them. Survivor pools add the
 // lives column and move players who are out to their own "Out" group.
 // Teams: a plain position 1 to 20 in the backend's order, never "=".
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import EmptyState from '../../components/EmptyState';
+import LiveDot from '../../components/LiveDot';
 import ListGroup from '../../components/ListGroup';
 import SegmentedControl from '../../components/SegmentedControl';
 import TableRow, { TableHeader } from '../../components/TableRow';
@@ -32,6 +33,7 @@ export default function TableTab({
   view,
   onChangeView,
   leaderboard,
+  live = false,
   allPoolPicks,
   teamLeaderboard,
   teamBoardFailed,
@@ -50,6 +52,7 @@ export default function TableTab({
           survivor={survivor}
           userId={userId}
           leaderboard={leaderboard}
+          live={live}
           allPoolPicks={allPoolPicks}
           onOpenPlayer={onOpenPlayer}
           styles={styles}
@@ -67,7 +70,7 @@ export default function TableTab({
   );
 }
 
-function PlayersTable({ survivor, userId, leaderboard, allPoolPicks, onOpenPlayer, styles }) {
+function PlayersTable({ survivor, userId, leaderboard, live, allPoolPicks, onOpenPlayer, styles }) {
   const variant = survivor ? 'survivor' : 'points';
   const anyResults = allPoolPicks.some((p) => p.result);
 
@@ -91,6 +94,7 @@ function PlayersTable({ survivor, userId, leaderboard, allPoolPicks, onOpenPlaye
         goalDifference={entry.goal_difference}
         points={entry.total_points || 0}
         lives={entry.lives_left || 0}
+        movement={live ? entry.movement : 0}
         onPress={() => onOpenPlayer(entry, { record, shared })}
         accessibilityHint="Opens picks."
       />
@@ -102,7 +106,18 @@ function PlayersTable({ survivor, userId, leaderboard, allPoolPicks, onOpenPlaye
 
   return (
     <>
-      <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />
+      {live ? (
+        // Live matchday (Michael, 2026-12-16): the table as it would be if
+        // the matches being played ended now.
+        <View style={styles.liveLine} accessible accessibilityLabel={`${plural(leaderboard.length, 'player', 'players')}. Live: points and places change as goals go in.`}>
+          <LiveDot />
+          <Text maxFontSizeMultiplier={fontScale.body} style={styles.liveText}>
+            Live · updates as goals go in
+          </Text>
+        </View>
+      ) : (
+        <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />
+      )}
       <ListGroup>
         <TableHeader variant={variant} divider={false} />
         {anyResults ? (
@@ -202,6 +217,15 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
     marginBottom: space.sm,
     minHeight: type.footnote.lineHeight,
   },
+  liveLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    marginTop: space.lg,
+    marginBottom: space.sm,
+  },
+  liveText: { ...type.footnoteStrong, color: colors.accentText },
   outGroup: { marginTop: space.lg },
   footnote: { ...type.footnote, color: colors.textSecondary, paddingHorizontal: space.lg, marginTop: space.sm },
 }));

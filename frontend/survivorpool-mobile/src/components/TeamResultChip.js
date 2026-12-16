@@ -7,11 +7,15 @@
 //            `short_name` (today's display); the label is always `name`.
 //   result   'win' | 'draw' | 'loss' | 'missed' | 'waiting' | 'live'
 //   accessible  default true; pass false when the row composes its label
+//   live     { result: 'win' | 'draw' | 'loss', score: '1–0' } while the
+//            match is being played (Michael, 2026-12-16): the chip shows the
+//            score and is tinted by how the pick stands right now
 //
 // TeamResultChip.Double: the double-week form, a blue DoubleBolt 16 then two
 // chips, gap 6. Props: picks [{ team, result }, { team, result }].
 import { Text, View } from 'react-native';
 import Icon from './Icon';
+import LiveDot from './LiveDot';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 
 // result -> [fill, text, spoken result]
@@ -33,9 +37,30 @@ export const teamResultLabel = (team, result) => {
   return team?.name ? `${team.name}, ${spoken}` : spoken;
 };
 
-export default function TeamResultChip({ team, result = 'waiting', accessible = true, style, testID }) {
+const LIVE_SPOKEN = { win: 'winning', draw: 'drawing', loss: 'losing' };
+
+export default function TeamResultChip({ team, result = 'waiting', live, accessible = true, style, testID }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  if (live?.result) {
+    const [fill, text] = RESULTS[live.result];
+    const code = team?.short_name ?? team?.name ?? '';
+    return (
+      <View
+        accessible={accessible}
+        accessibilityRole={accessible ? 'text' : undefined}
+        accessibilityLabel={accessible ? `${team?.name ?? code}, ${LIVE_SPOKEN[live.result]} ${live.score}, playing now` : undefined}
+        importantForAccessibility={accessible ? 'yes' : 'no-hide-descendants'}
+        testID={testID}
+        style={[styles.chip, styles.liveChip, { backgroundColor: colors[fill] }, style]}
+      >
+        <LiveDot />
+        <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.code, { color: colors[text] }]}>
+          {code} {live.score}
+        </Text>
+      </View>
+    );
+  }
   const [fill, text] = RESULTS[result] ?? RESULTS.waiting;
 
   return (
@@ -71,7 +96,7 @@ function Double({ picks = [], accessible = true, style }) {
     >
       <Icon name="doubleWeek" size="xs" weight="fill" color="double" />
       {picks.map((p, i) => (
-        <TeamResultChip key={p.team?.id ?? i} team={p.team} result={p.result} accessible={false} />
+        <TeamResultChip key={p.team?.id ?? i} team={p.team} result={p.result} live={p.live} accessible={false} />
       ))}
     </View>
   );
@@ -91,4 +116,5 @@ const useStyles = makeStyles(({ layout, radius, type }) => ({
   },
   code: { ...type.subheadStrong, ...tabular, textAlign: 'center', includeFontPadding: false },
   double: { flexDirection: 'row', alignItems: 'center', gap: layout.chip.gap },
+  liveChip: { flexDirection: 'row', gap: layout.chip.gap },
 }));

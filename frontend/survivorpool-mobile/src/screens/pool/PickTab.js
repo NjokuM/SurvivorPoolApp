@@ -22,7 +22,7 @@ import LiveDot from '../../components/LiveDot';
 import { TeamCrest } from '../../components/TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular, opacity } from '../../theme';
 import { formatDayHeader, formatDayTimeLong, formatScore, formatShortDate, formatTime, plural } from '../../utils/format';
-import { firstKickoff, fixtureState, groupFixturesByDay, hasKickedOff, versusSpoken } from '../../utils/pool';
+import { firstKickoff, fixtureState, groupFixturesByDay, hasKickedOff, liveLabel, versusSpoken } from '../../utils/pool';
 import { DOUBLE_WEEKS_INFO } from '../../utils/createPool';
 
 const LAST_GAMEWEEK = 38; // today's upper limit for the stepper
@@ -284,7 +284,7 @@ function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider = true 
         <View style={styles.liveLine}>
           <LiveDot />
           <Text maxFontSizeMultiplier={fontScale.compact} style={styles.liveText}>
-            Live
+            {liveLabel(fixture)}
           </Text>
         </View>
         {score ? (
@@ -294,7 +294,7 @@ function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider = true 
         ) : null}
       </>
     );
-    centreLabel = `Live${hasScore ? `, ${nameOf(fixture.home_team_id)} ${fixture.home_goals}, ${nameOf(fixture.away_team_id)} ${fixture.away_goals}` : ''}`;
+    centreLabel = `${liveLabel(fixture) === 'HT' ? 'Half time' : 'Live'}${hasScore ? `, ${nameOf(fixture.home_team_id)} ${fixture.home_goals}, ${nameOf(fixture.away_team_id)} ${fixture.away_goals}` : ''}`;
   } else if (state === 'finished') {
     centre = (
       <>

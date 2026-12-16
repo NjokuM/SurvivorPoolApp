@@ -13,6 +13,9 @@ import {
   toggleDoubleSelection,
   sharesMatch,
   playerWeeks,
+  liveLabel,
+  provisionalResult,
+  liveStandings,
 } from '../src/utils/pool';
 
 const now = new Date(2026, 11, 12, 13, 10); // Saturday 13:10
@@ -194,5 +197,84 @@ describe('playerWeeks', () => {
 
   it('stops at the week a survivor player went out', () => {
     expect(playerWeeks({ gameweeks, closedGameweeks, picks, lastGameweek: 3 }).map((w) => w.gw)).toEqual([3, 2, 1]);
+  });
+});
+
+describe('live matchday', () => {
+  const kickoff = '2026-12-19T12:30:00Z';
+  const at = new Date('2026-12-19T13:15:00Z');
+  const fixture = (o = {}) => ({ id: 1, gameweek: 16, home_team_id: 1, away_team_id: 2, kickoff_time: kickoff, status: '1H', home_goals: 1, away_goals: 0, ...o });
+
+  it('labels the minute, half time, or just Live', () => {
+    expect(liveLabel(fixture({ live_status: 'IN_PLAY', live_minute: 67 }))).toBe('67’');
+    expect(liveLabel(fixture({ live_status: 'PAUSED' }))).toBe('HT');
+    expect(liveLabel(fixture())).toBe('Live');
+  });
+
+  it('shows full time as soon as the live feed says so', () => {
+    expect(fixtureState(fixture({ live_status: 'FINISHED' }), at)).toBe('finished');
+  });
+
+  it('reads how a pick stands from either side', () => {
+    expect(provisionalResult({ team_id: 1 }, fixture(), at)).toBe('win');
+    expect(provisionalResult({ team_id: 2 }, fixture(), at)).toBe('loss');
+    expect(provisionalResult({ team_id: 2 }, fixture({ away_goals: 1 }), at)).toBe('draw');
+  });
+
+  it('ignores scored picks, matches not started and matches without a score', () => {
+    expect(provisionalResult({ team_id: 1, result: 'WIN' }, fixture(), at)).toBeNull();
+    expect(provisionalResult({ team_id: 1 }, fixture(), new Date('2026-12-19T12:00:00Z'))).toBeNull();
+    expect(provisionalResult({ team_id: 1 }, fixture({ home_goals: null, away_goals: null }), at)).toBeNull();
+  });
+
+  const board = [
+    { user_id: 1, username: 'a', rank: 1, total_points: 10, goal_difference: 5, goals_scored: 8, lives_left: 0 },
+    { user_id: 2, username: 'b', rank: 2, total_points: 9, goal_difference: 4, goals_scored: 7, lives_left: 0 },
+    { user_id: 3, username: 'c', rank: 3, total_points: 5, goal_difference: 0, goals_scored: 2, lives_left: 0 },
+  ];
+  const fixturesById = { 1: fixture() };
+
+  it('moves a player up when their pick is winning', () => {
+    const picks = [
+      { user_id: 2, team_id: 1, fixture_id: 1 }, // b winning: 9 + 3 = 12
+      { user_id: 1, team_id: 2, fixture_id: 1 }, // a losing: stays 10
+    ];
+    const { entries, live } = liveStandings({ leaderboard: board, picks, fixturesById, hasLives: false, now: at });
+    expect(live).toBe(true);
+    expect(entries.map((e) => [e.username, e.total_points, e.rank, e.movement])).toEqual([
+      ['b', 12, 1, 1],
+      ['a', 10, 2, -1],
+      ['c', 5, 3, 0],
+    ]);
+    expect(entries[0].goal_difference).toBe(5); // 4 + 1
+  });
+
+  it('takes a life for a losing pick in survivor pools', () => {
+    const lives = board.map((e) => ({ ...e, lives_left: 2 }));
+    const { entries } = liveStandings({
+      leaderboard: lives,
+      picks: [{ user_id: 1, team_id: 2, fixture_id: 1 }],
+      fixturesById,
+      hasLives: true,
+      now: at,
+    });
+    expect(entries.find((e) => e.user_id === 1).lives_left).toBe(1);
+    expect(entries[entries.length - 1].user_id).toBe(1);
+  });
+
+  it('is not live, and changes nothing, with no matches being played', () => {
+    const { entries, live } = liveStandings({ leaderboard: board, picks: [], fixturesById, hasLives: false, now: at });
+    expect(live).toBe(false);
+    expect(entries.map((e) => [e.rank, e.movement])).toEqual([[1, 0], [2, 0], [3, 0]]);
+  });
+
+  it('shares a rank only when everything is level', () => {
+    const level = [
+      { user_id: 1, rank: 1, total_points: 3, goal_difference: 1, goals_scored: 1, lives_left: 0 },
+      { user_id: 2, rank: 2, total_points: 0, goal_difference: 0, goals_scored: 0, lives_left: 0 },
+    ];
+    const picks = [{ user_id: 2, team_id: 1, fixture_id: 1 }]; // 1-0 win: 3 pts, +1, 1 scored
+    const { entries } = liveStandings({ leaderboard: level, picks, fixturesById, hasLives: false, now: at });
+    expect(entries.map((e) => e.rank)).toEqual([1, 1]);
   });
 });
