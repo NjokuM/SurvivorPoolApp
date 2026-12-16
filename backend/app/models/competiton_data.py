@@ -59,6 +59,14 @@ class Fixture(Base):
     away_goals=Column(Integer)
     referee=Column(String)
     updated_at = Column(DateTime)
+    # Live scores from football-data.org (app/services/live_scores.py).
+    # `status` above stays API-Football's: results are only processed once
+    # it says "FT". home_goals/away_goals carry the live score during play
+    # and are overwritten by API-Football's final score at full time.
+    fd_match_id = Column(Integer, index=True)  # football-data.org match id, once matched
+    live_status = Column(String)  # IN_PLAY | PAUSED (half time) | FINISHED
+    live_minute = Column(Integer)
+    live_updated_at = Column(DateTime(timezone=True))
 
     __table_args__ = (
         UniqueConstraint("competition_id", "home_team_id", "away_team_id", "kickoff_time", name="uq_fixture"),

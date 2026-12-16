@@ -20,6 +20,7 @@ from app.services.notifications import check_and_send_deadline_reminders
 from sqlalchemy.future import select
 from app.models.competiton_data import Competition
 from app.dependencies.security import verify_cron
+from app.services import live_scores
 
 router = APIRouter(
     prefix="/external/football",
@@ -134,6 +135,14 @@ async def run_smart_sync(db: AsyncSession = Depends(get_db)):
     result = await smart_sync_and_process(db)
     result["reminders"] = await check_and_send_deadline_reminders(db)
     return result
+
+
+@router.post("/scheduler/live-scores")
+async def run_live_scores(db: AsyncSession = Depends(get_db)):
+    """One live-score check (football-data.org). The app runs this every
+    minute by itself when FOOTBALL_DATA_API_KEY is set; this is for ops and
+    testing. Makes no request unless a pooled match is in play."""
+    return await live_scores.update_live_scores(db)
 
 
 @router.post("/scheduler/weekly-refresh")
