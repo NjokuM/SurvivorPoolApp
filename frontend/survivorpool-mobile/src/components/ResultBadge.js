@@ -21,7 +21,7 @@ const RESULTS = {
   missed: ['loss', 'onLoss', 'L', 'Missed pick, counts as a loss'],
   noPick: ['disabledFill', 'textSecondary', '–', 'No pick made'],
   waiting: ['waitingSubtle', 'waiting', null, 'Waiting'],
-  live: ['waitingSubtle', 'waiting', null, 'Live'],
+  live: ['liveSubtle', 'liveText', null, 'Live'],
 };
 
 export default function ResultBadge({ result, size = 'md', label, accessible = true, tone, style, testID }) {
@@ -58,8 +58,8 @@ export default function ResultBadge({ result, size = 'md', label, accessible = t
       style={[
         styles.badge,
         { width: px, height: px, backgroundColor: colors[fill] },
-        // Not played yet / live: a dashed outline, no fill (Michael, 2026-12-16)
-        (result === 'waiting' || result === 'live') && { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.waitingBorder },
+        // Not played yet: a dashed outline, no fill; live is a green tint (Michael, 2026-12-16)
+        result === 'waiting' && { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.waitingBorder },
         style,
       ]}
     >

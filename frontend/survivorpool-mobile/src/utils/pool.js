@@ -229,3 +229,83 @@ export const liveStandings = ({ leaderboard, picks, fixturesById, hasLives, now 
   });
   return { entries: sorted, live: anyLive };
 };
+
+// ---- Weekly movement (Michael, 2026-12-16) ----
+// Like the Premier League table: an up or down arrow for anyone whose
+// place has changed since the end of last gameweek. Shown only while the
+// current gameweek is being played, so the table stays clean the rest of
+// the week.
+
+// The gameweek has kicked off and still has matches to finish.
+export const gameweekInProgress = (fixtures, gameweek, now = new Date()) => {
+  const week = fixtures.filter((f) => f.gameweek === gameweek);
+  if (!week.some((f) => hasKickedOff(f, now))) return false;
+  return week.some((f) => !['finished', 'postponed'].includes(fixtureState(f, now)));
+};
+
+const LOSSES = new Set(['LOSS', 'NP']);
+const upper = (r) => (r ? String(r).toUpperCase() : null);
+
+// Rank of every player at the end of `upTo`, from their scored picks, with
+// the table's order and tie rule (lives, points, goal difference, goals
+// scored; equal on all four shares a rank). Map user_id -> rank.
+export const playerRanksAfter = ({ members, picks, fixturesById, upTo, hasLives, totalLives = 3 }) => {
+  const rows = members.map((m) => {
+    let points = 0;
+    let losses = 0;
+    let gd = 0;
+    let gs = 0;
+    picks
+      .filter((p) => p.user_id === m.user_id && p.gameweek <= upTo && upper(p.result))
+      .forEach((p) => {
+        points += p.points || 0;
+        if (LOSSES.has(upper(p.result))) losses += 1;
+        const score = p.team_id ? pickScore(p, fixturesById[p.fixture_id]) : null;
+        if (score) {
+          gd += score[0] - score[1];
+          gs += score[0];
+        }
+      });
+    return { id: m.user_id, key: [-(hasLives ? Math.max(0, totalLives - losses) : 0), -points, -gd, -gs] };
+  });
+  return rankByKey(rows);
+};
+
+// Position of every team at the end of `upTo` in the Teams table, built
+// the way the server builds it: every team in the competition (unpicked
+// ones at zero), ordered by points players earned with it, then goal
+// difference, then times picked (pending picks count), then name.
+// Map team_id -> position.
+export const teamPositionsAfter = ({ teams, picks, fixturesById, upTo }) => {
+  const rows = new Map(teams.map((t) => [t.id, { id: t.id, name: t.name ?? '', points: 0, gd: 0, times: 0 }]));
+  picks
+    .filter((p) => p.team_id && p.gameweek <= upTo && rows.has(p.team_id))
+    .forEach((p) => {
+      const t = rows.get(p.team_id);
+      t.times += 1;
+      if (!upper(p.result)) return;
+      t.points += p.points || 0;
+      const score = pickScore(p, fixturesById[p.fixture_id]);
+      if (score) t.gd += score[0] - score[1];
+    });
+  const sorted = [...rows.values()].sort(
+    (a, b) => b.points - a.points || b.gd - a.gd || b.times - a.times || a.name.localeCompare(b.name)
+  );
+  return new Map(sorted.map((t, i) => [t.id, i + 1]));
+};
+
+function rankByKey(rows) {
+  const sorted = [...rows].sort((a, b) => {
+    for (let i = 0; i < a.key.length; i += 1) if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];
+    return 0;
+  });
+  const ranks = new Map();
+  sorted.forEach((r, i) => {
+    const prev = sorted[i - 1];
+    ranks.set(r.id, prev && prev.key.every((v, j) => v === r.key[j]) ? ranks.get(prev.id) : i + 1);
+  });
+  return ranks;
+}
+
+// Places moved since `before` (+ up, - down; 0 when unknown or level).
+export const placesMoved = (before, now) => (before && now ? before - now : 0);

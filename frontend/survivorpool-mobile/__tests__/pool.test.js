@@ -16,6 +16,10 @@ import {
   liveLabel,
   provisionalResult,
   liveStandings,
+  gameweekInProgress,
+  playerRanksAfter,
+  teamPositionsAfter,
+  placesMoved,
 } from '../src/utils/pool';
 
 const now = new Date(2026, 11, 12, 13, 10); // Saturday 13:10
@@ -276,5 +280,55 @@ describe('live matchday', () => {
     const picks = [{ user_id: 2, team_id: 1, fixture_id: 1 }]; // 1-0 win: 3 pts, +1, 1 scored
     const { entries } = liveStandings({ leaderboard: level, picks, fixturesById, hasLives: false, now: at });
     expect(entries.map((e) => e.rank)).toEqual([1, 1]);
+  });
+});
+
+describe('weekly movement', () => {
+  const f = (id, gw, kickoff, o = {}) => ({ id, gameweek: gw, home_team_id: 1, away_team_id: 2, kickoff_time: kickoff, status: 'NS', ...o });
+  const week = [f(1, 16, '2026-12-19T12:30:00Z'), f(2, 16, '2026-12-20T16:00:00Z')];
+
+  it('shows only once the gameweek has kicked off and until its last match ends', () => {
+    expect(gameweekInProgress(week, 16, new Date('2026-12-19T10:00:00Z'))).toBe(false);
+    expect(gameweekInProgress(week, 16, new Date('2026-12-19T13:00:00Z'))).toBe(true);
+    const done = week.map((x) => ({ ...x, status: 'FT' }));
+    expect(gameweekInProgress(done, 16, new Date('2026-12-21T10:00:00Z'))).toBe(false);
+  });
+
+  // GW15: a beat b's pick (a 3 pts, b 0). GW16: b wins (3), a loses.
+  const fixturesById = {
+    10: { id: 10, home_team_id: 1, away_team_id: 2 },
+    11: { id: 11, home_team_id: 3, away_team_id: 4 },
+  };
+  const picks = [
+    { user_id: 1, team_id: 1, fixture_id: 10, gameweek: 15, result: 'WIN', points: 3, home_score: 2, away_score: 0 },
+    { user_id: 2, team_id: 2, fixture_id: 10, gameweek: 15, result: 'LOSS', points: 0, home_score: 2, away_score: 0 },
+    { user_id: 2, team_id: 3, fixture_id: 11, gameweek: 16, result: 'WIN', points: 3, home_score: 3, away_score: 0 },
+  ];
+  const members = [{ user_id: 1 }, { user_id: 2 }];
+
+  it('ranks players as they stood at the end of last gameweek', () => {
+    const after15 = playerRanksAfter({ members, picks, fixturesById, upTo: 15, hasLives: false });
+    expect([after15.get(1), after15.get(2)]).toEqual([1, 2]);
+    const after16 = playerRanksAfter({ members, picks, fixturesById, upTo: 16, hasLives: false });
+    // Both on 3 points; b's goal difference is +1 (-2 then +3), a's +2.
+    expect([after16.get(1), after16.get(2)]).toEqual([1, 2]);
+  });
+
+  it('counts lives first in survivor pools', () => {
+    const ranks = playerRanksAfter({ members, picks, fixturesById, upTo: 15, hasLives: true, totalLives: 2 });
+    expect([ranks.get(1), ranks.get(2)]).toEqual([1, 2]);
+  });
+
+  it('places every team, unpicked ones at zero, like the server', () => {
+    const teams = [{ id: 1, name: 'Arsenal' }, { id: 2, name: 'Brentford' }, { id: 3, name: 'Chelsea' }, { id: 4, name: 'Derby' }];
+    const positions = teamPositionsAfter({ teams, picks, fixturesById, upTo: 15 });
+    // Arsenal 3 pts; Chelsea and Derby unpicked (0, 0); Brentford 0 pts, -2.
+    expect([1, 3, 4, 2].map((id) => positions.get(id))).toEqual([1, 2, 3, 4]);
+  });
+
+  it('turns two places into a signed movement', () => {
+    expect(placesMoved(3, 5)).toBe(-2);
+    expect(placesMoved(5, 3)).toBe(2);
+    expect(placesMoved(undefined, 3)).toBe(0);
   });
 });

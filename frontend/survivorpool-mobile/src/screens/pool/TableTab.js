@@ -34,6 +34,8 @@ export default function TableTab({
   onChangeView,
   leaderboard,
   live = false,
+  playerMovement,
+  teamMovement,
   allPoolPicks,
   teamLeaderboard,
   teamBoardFailed,
@@ -53,6 +55,7 @@ export default function TableTab({
           userId={userId}
           leaderboard={leaderboard}
           live={live}
+          movementOf={playerMovement}
           allPoolPicks={allPoolPicks}
           onOpenPlayer={onOpenPlayer}
           styles={styles}
@@ -60,6 +63,7 @@ export default function TableTab({
       ) : (
         <TeamsTable
           teamLeaderboard={teamLeaderboard}
+          movementOf={teamMovement}
           failed={teamBoardFailed}
           onRetry={onRetry}
           onOpenTeam={onOpenTeam}
@@ -70,7 +74,7 @@ export default function TableTab({
   );
 }
 
-function PlayersTable({ survivor, userId, leaderboard, live, allPoolPicks, onOpenPlayer, styles }) {
+function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPoolPicks, onOpenPlayer, styles }) {
   const variant = survivor ? 'survivor' : 'points';
   const anyResults = allPoolPicks.some((p) => p.result);
 
@@ -94,7 +98,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, allPoolPicks, onOpe
         goalDifference={entry.goal_difference}
         points={entry.total_points || 0}
         lives={entry.lives_left || 0}
-        movement={live ? entry.movement : 0}
+        movement={movementOf ? movementOf(entry) : 0}
         onPress={() => onOpenPlayer(entry, { record, shared })}
         accessibilityHint="Opens picks."
       />
@@ -142,7 +146,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, allPoolPicks, onOpe
   );
 }
 
-function TeamsTable({ teamLeaderboard, failed, onRetry, onOpenTeam, styles }) {
+function TeamsTable({ teamLeaderboard, movementOf, failed, onRetry, onOpenTeam, styles }) {
   const anyPicked = teamLeaderboard.some((t) => t.times_picked > 0);
 
   let content;
@@ -181,6 +185,7 @@ function TeamsTable({ teamLeaderboard, failed, onRetry, onOpenTeam, styles }) {
                 goalDifference={team.goal_difference}
                 points={team.total_points}
                 notPicked={notPicked}
+                movement={movementOf && !notPicked ? movementOf(team.team_id, index + 1) : 0}
                 onPress={notPicked ? undefined : () => onOpenTeam(team)}
                 accessibilityHint={notPicked ? undefined : 'Opens who picked them.'}
               />

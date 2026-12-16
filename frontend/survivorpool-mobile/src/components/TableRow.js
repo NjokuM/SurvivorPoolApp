@@ -24,8 +24,9 @@
 //   played won drawn lost goalDifference points lives
 //   notPicked    teams: "Not picked yet" across P to Pts, not pressable
 //   onPress      whole row pressable, shows the chevron
-//   movement     live table only: places moved against the official table
-//                (+ up, - down); shows a small up/down caret before the name
+//   movement     places moved since the end of last gameweek (+ up,
+//                - down), only passed while the gameweek is being played;
+//                a small green up / red down caret before the name
 //   divider      bottom hairline inset 12 (ListGroup / TableGroup manage it)
 //   accessibilityLabel / accessibilityHint
 // />
@@ -138,7 +139,7 @@ export default function TableRow({
   const parts = [displayName];
   if (you) parts.push('you');
   parts.push(`rank ${spokenRank(rank, isShared)}`);
-  if (movement) parts.push(`${movement > 0 ? 'up' : 'down'} ${Math.abs(movement)} ${Math.abs(movement) === 1 ? 'place' : 'places'} live`);
+  if (movement) parts.push(`${movement > 0 ? 'up' : 'down'} ${Math.abs(movement)} ${Math.abs(movement) === 1 ? 'place' : 'places'} this gameweek`);
   if (notPicked) parts.push(NOT_PICKED.toLowerCase());
   else {
     if (survivor) parts.push(out ? 'out' : `${lives} ${lives === 1 ? 'life' : 'lives'} left`);
@@ -158,18 +159,19 @@ export default function TableRow({
       {displayName}
     </Text>
   );
+  // Weekly movement: a small green up / red down caret before the name.
+  const caret = movement ? <Icon name={movement > 0 ? 'rankUp' : 'rankDown'} size="xs" weight="fill" /> : null;
   const nameNode = teams ? (
     <View style={[styles.teamName, styles.shrink]}>
+      {caret}
       <TeamCrest uri={team?.logo} size={layout.table.logo} />
       {nameText}
     </View>
-  ) : movement ? (
+  ) : (
     <>
-      <Icon name={movement > 0 ? 'rankUp' : 'rankDown'} size="xs" weight="fill" />
+      {caret}
       {nameText}
     </>
-  ) : (
-    nameText
   );
 
   const livesCell = out ? (

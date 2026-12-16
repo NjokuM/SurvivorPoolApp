@@ -58,6 +58,10 @@ export const light = {
   waitingText: nl[600],
   waitingSubtle: 'transparent', // pending picks: a dashed outline, no fill
   waitingBorder: nl[200],
+  // A pick whose match is being played: a green tint, like the Premier
+  // League app (Michael, 2026-12-16). Fixed green, never a league colour.
+  liveSubtle: green[120],
+  liveText: green[800],
   lives: crimson[600],
   livesText: crimson[700],
   livesSubtle: crimson[100],
@@ -135,6 +139,8 @@ export const dark = {
   waitingText: nd[700],
   waitingSubtle: 'transparent',
   waitingBorder: nd[300],
+  liveSubtle: green[950],
+  liveText: green[400],
   lives: crimson[400],
   livesText: crimson[300],
   livesSubtle: crimson[950],

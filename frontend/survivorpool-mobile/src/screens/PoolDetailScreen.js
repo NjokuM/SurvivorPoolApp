@@ -28,7 +28,19 @@ import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { useTheme, makeStyles } from '../theme';
-import { firstKickoff, fixtureState, isOut, liveStandings, pickScore, sharesMatch, toggleDoubleSelection } from '../utils/pool';
+import {
+  firstKickoff,
+  fixtureState,
+  gameweekInProgress,
+  isOut,
+  liveStandings,
+  pickScore,
+  placesMoved,
+  playerRanksAfter,
+  sharesMatch,
+  teamPositionsAfter,
+  toggleDoubleSelection,
+} from '../utils/pool';
 import { useIsFocused } from '@react-navigation/native';
 
 const LIVE_REFRESH_MS = 45000;
@@ -456,6 +468,26 @@ function PoolDetail({ route, navigation, onCompetition }) {
   // ---- Navigation out ----
   // Gameweeks a player's picks page lists, newest first.
   const firstGameweek = Math.min(pool?.start_gameweek || 1, currentGameweek || 1);
+
+  // Weekly movement arrows (Michael, 2026-12-16): places gained or lost
+  // since the end of last gameweek, shown only while this gameweek is
+  // being played.
+  const showMovement = gameweekInProgress(fixtures, currentGameweek, now) && currentGameweek - 1 >= firstGameweek;
+  const playerBaseline = showMovement
+    ? playerRanksAfter({
+        members: leaderboard,
+        picks: allPoolPicks,
+        fixturesById,
+        upTo: currentGameweek - 1,
+        hasLives,
+        totalLives: pool?.total_lives || 3,
+      })
+    : null;
+  const teamBaseline = showMovement
+    ? teamPositionsAfter({ teams, picks: allPoolPicks, fixturesById, upTo: currentGameweek - 1 })
+    : null;
+  const playerMovement = (entry) => placesMoved(playerBaseline?.get(entry.user_id), entry.rank);
+  const teamMovement = (teamId, position) => placesMoved(teamBaseline?.get(teamId), position);
   const playedGameweeks = currentGameweek
     ? [...Array(currentGameweek - firstGameweek + 1)].map((_, i) => currentGameweek - i)
     : [];
@@ -702,6 +734,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
         onChangeView={setStandingsView}
         leaderboard={shownLeaderboard}
         live={standings.live}
+        playerMovement={playerMovement}
+        teamMovement={teamMovement}
         allPoolPicks={allPoolPicks}
         teamLeaderboard={teamLeaderboard}
         teamBoardFailed={teamBoardFailed}
