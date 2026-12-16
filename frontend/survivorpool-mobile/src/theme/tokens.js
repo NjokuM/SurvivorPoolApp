@@ -278,6 +278,7 @@ export const layout = {
     pts: 36,
     lives: 28,
     chevron: 16,
+    movement: 24, // weekly movement slot (caret + places), only while a gameweek is being played
     logo: 22, // team crest in the Teams table
     namePadding: 6, // either side of the name cell; also crest-to-name gap
     gap: 0,

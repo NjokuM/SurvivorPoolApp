@@ -80,6 +80,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
   const variant = survivor ? 'survivor' : 'points';
   const anyResults = allPoolPicks.some((p) => p.result);
 
+  const movementSlot = !!movementOf && leaderboard.some((e) => movementOf(e) !== 0);
   const row = (entry) => {
     const record = recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id));
     const out = isOut(entry, survivor);
@@ -101,6 +102,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
         points={entry.total_points || 0}
         lives={entry.lives_left || 0}
         movement={movementOf ? movementOf(entry) : 0}
+        movementSlot={movementSlot}
         live={!!entry.live}
         onPress={() => onOpenPlayer(entry, { record, shared })}
         accessibilityHint="Opens picks."
@@ -126,7 +128,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
         <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />
       )}
       <ListGroup>
-        <TableHeader variant={variant} divider={false} />
+        <TableHeader variant={variant} movementSlot={movementSlot} divider={false} />
         {anyResults ? (
           stillIn.map(row)
         ) : (
@@ -151,6 +153,8 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
 
 function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry, onOpenTeam, styles }) {
   const anyPicked = teamLeaderboard.some((t) => t.times_picked > 0);
+  const moved = (team, index) => (movementOf && team.times_picked ? movementOf(team.team_id, index + 1) : 0);
+  const movementSlot = teamLeaderboard.some((t, i) => moved(t, i) !== 0);
 
   let content;
   if (failed) {
@@ -171,7 +175,7 @@ function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry,
     <>
       <Count text={failed ? '' : plural(teamLeaderboard.length, 'team', 'teams')} styles={styles} />
       <ListGroup>
-        <TableHeader variant="teams" divider={false} />
+        <TableHeader variant="teams" movementSlot={movementSlot} divider={false} />
         {content ??
           teamLeaderboard.map((team, index) => {
             const notPicked = !team.times_picked;
@@ -188,7 +192,8 @@ function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry,
                 goalDifference={team.goal_difference}
                 points={team.total_points}
                 notPicked={notPicked}
-                movement={movementOf && !notPicked ? movementOf(team.team_id, index + 1) : 0}
+                movement={moved(team, index)}
+                movementSlot={movementSlot}
                 live={!!liveTeamIds?.has(team.team_id)}
                 onPress={notPicked ? undefined : () => onOpenTeam(team)}
                 accessibilityHint={notPicked ? undefined : 'Opens who picked them.'}

@@ -26,6 +26,8 @@
 //   played won drawn lost goalDifference points lives
 //   notPicked    teams: "Not picked yet" across P to Pts, not pressable
 //   onPress      whole row pressable, shows the chevron
+//   movementSlot reserve the movement column (pass to every row and the
+//                header while any row has moved) so names stay aligned
 //   movement     places moved since the end of last gameweek (+ up,
 //                - down), only passed while the gameweek is being played;
 //                a small green up / red down caret before the name
@@ -55,7 +57,7 @@ const numberText = {
   maxFontSizeMultiplier: fontScale.compact,
 };
 
-export function TableHeader({ variant = 'points', style }) {
+export function TableHeader({ variant = 'points', movementSlot = false, style }) {
   const styles = useStyles();
   const stacked = useTableStacked();
   if (stacked) return null;
@@ -72,6 +74,7 @@ export function TableHeader({ variant = 'points', style }) {
       <Text maxFontSizeMultiplier={fontScale.compact} style={[styles.headerCell, styles.rank, styles.left]}>
         #
       </Text>
+      {movementSlot ? <View style={styles.movementSlot} /> : null}
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={fontScale.compact}
@@ -118,6 +121,7 @@ export default function TableRow({
   lives,
   notPicked = false,
   movement = 0,
+  movementSlot = false,
   live = false,
   onPress,
   divider = true,
@@ -174,18 +178,21 @@ export default function TableRow({
       </Text>
     </View>
   ) : null;
+  // Teams: the live dot sits on the crest's corner, so the name keeps its room.
   const nameNode = teams ? (
     <View style={[styles.teamName, styles.shrink]}>
-      {caret}
-      <TeamCrest uri={team?.logo} size={layout.table.logo} />
+      <View>
+        <TeamCrest uri={team?.logo} size={layout.table.logo} />
+        {live ? <LiveDot style={styles.crestDot} /> : null}
+      </View>
       {nameText}
     </View>
   ) : (
-    <>
-      {caret}
-      {nameText}
-    </>
+    nameText
   );
+  // The movement caret sits in its own fixed-width column between the rank
+  // and the name, so names stay lined up whether or not a row moved.
+  const movementCell = movementSlot ? <View style={styles.movementSlot}>{caret}</View> : caret;
 
   const livesCell = out ? (
     <Icon name="eliminated" size="xs" weight="fill" color="lossText" />
@@ -221,9 +228,10 @@ export default function TableRow({
           <Text maxFontSizeMultiplier={fontScale.body} style={[styles.cell, styles.left, styles.rankStacked]}>
             {rankText}
           </Text>
+          {movementCell}
           <View style={[styles.name, styles.nameWrap]}>
             {nameNode}
-            {live && <LiveDot style={styles.centerSelf} />}
+            {live && !teams && <LiveDot style={styles.centerSelf} />}
           </View>
           {!notPicked && (survivor ? livesCell : (
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.ptsText}>
@@ -242,9 +250,10 @@ export default function TableRow({
         <Text {...numberText} style={[styles.rankText, styles.rank]}>
           {rankText}
         </Text>
+        {movementCell}
         <View style={[styles.name, styles.nameWrap]}>
           {nameNode}
-          {live && <LiveDot style={styles.centerSelf} />}
+          {live && !teams && <LiveDot style={styles.centerSelf} />}
         </View>
         {notPicked ? (
           <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.notPicked, styles.span]}>
@@ -356,6 +365,8 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => {
     stackedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     rankStacked: { minWidth: t.rank },
     movement: { flexDirection: 'row', alignItems: 'center' },
+    movementSlot: { width: t.movement, flexDirection: 'row', alignItems: 'center' },
+    crestDot: { position: 'absolute', right: -3, top: -3 },
     movementText: { ...type.captionStrong, ...tabular },
     stackedLine2: { ...type.subhead, ...tabular, color: colors.textSecondary },
   };

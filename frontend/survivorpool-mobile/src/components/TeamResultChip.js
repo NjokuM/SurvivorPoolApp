@@ -15,7 +15,7 @@
 // TeamResultChip.Double: the double-week form, a blue DoubleBolt 16 then two
 // chips, gap 6. Props: picks [{ team, result }, { team, result }].
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Text, View } from 'react-native';
 import useReduceMotion from '../hooks/useReduceMotion';
 import Icon from './Icon';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
@@ -45,13 +45,16 @@ const STANDING = {
   loss: ['loss', 'lossText', 'losing'],
 };
 
-// The live chip: a tint of the standing colour that pulses gently.
+// The live chip (Michael, 2026-12-16): no fill, a dashed outline like a
+// pending pick but in how the pick stands (green / grey / red), with a bold
+// solid outline that pulses in and out over it. Reduce Motion: the solid
+// outline stays at half strength.
 function LiveChip({ team, standing, accessible, style, testID }) {
   const { colors, motion } = useTheme();
   const styles = useStyles();
   const reduceMotion = useReduceMotion();
   const pulse = useRef(new Animated.Value(0)).current;
-  const [tint, text, spoken] = STANDING[standing] ?? STANDING.draw;
+  const [line, text, spoken] = STANDING[standing] ?? STANDING.draw;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -76,14 +79,11 @@ function LiveChip({ team, standing, accessible, style, testID }) {
       accessibilityLabel={accessible ? `${team?.name ?? code}, playing now, ${spoken}` : undefined}
       importantForAccessibility={accessible ? 'yes' : 'no-hide-descendants'}
       testID={testID}
-      style={[styles.chip, styles.clip, style]}
+      style={[styles.chip, { borderWidth: 1, borderStyle: 'dashed', borderColor: colors[line] }, style]}
     >
       <Animated.View
         pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: colors[tint], opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.34] }) },
-        ]}
+        style={[styles.liveOutline, { borderColor: colors[line], opacity: pulse }]}
       />
       <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.code, { color: colors[text] }]}>
         {code}
@@ -153,5 +153,6 @@ const useStyles = makeStyles(({ layout, radius, type }) => ({
   },
   code: { ...type.subheadStrong, ...tabular, textAlign: 'center', includeFontPadding: false },
   double: { flexDirection: 'row', alignItems: 'center', gap: layout.chip.gap },
-  clip: { overflow: 'hidden' },
+  // Sits exactly over the chip's 1pt dashed border.
+  liveOutline: { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1, borderWidth: 2, borderRadius: radius.inner },
 }));
