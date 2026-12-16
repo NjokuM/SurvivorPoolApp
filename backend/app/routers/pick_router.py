@@ -93,10 +93,12 @@ async def create_pick_route(pick: PickCreate, db: AsyncSession = Depends(get_db)
                 status_code=400,
                 detail=f"You've already made a pick for gameweek {fixture.gameweek}."
             )
-        if any(p.fixture_id == fixture.id for p in existing_gameweek_picks):
+        # Both teams from one match is allowed (the app checks it was meant);
+        # the same team twice is not.
+        if any(p.team_id == pick.team_id for p in existing_gameweek_picks):
             raise HTTPException(
                 status_code=400,
-                detail="Your double week picks must be from different matches."
+                detail="You've already picked that team this gameweek."
             )
 
     # 8️⃣ Check if user still has lives (league mode has no lives at all -
@@ -227,6 +229,7 @@ async def update_pick_route(
         )
     )).scalars().all()
 
+    new_team_id = updates.get("team_id", pick.team_id)
     if other_gameweek_picks:
         double_on = await double_weeks.is_active(db, pick.pool_id, pick.user_id, fixture.gameweek)
         if not double_on or len(other_gameweek_picks) >= 2:
@@ -234,10 +237,10 @@ async def update_pick_route(
                 status_code=400,
                 detail=f"You already have a pick for gameweek {fixture.gameweek}"
             )
-        if any(p.fixture_id == fixture.id for p in other_gameweek_picks):
+        if any(p.team_id == new_team_id for p in other_gameweek_picks):
             raise HTTPException(
                 status_code=400,
-                detail="Your double week picks must be from different matches."
+                detail="You've already picked that team this gameweek."
             )
 
     # 5️⃣ Perform update
