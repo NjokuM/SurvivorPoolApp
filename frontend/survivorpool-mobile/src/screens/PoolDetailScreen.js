@@ -488,6 +488,10 @@ function PoolDetail({ route, navigation, onCompetition }) {
     : null;
   const playerMovement = (entry) => placesMoved(playerBaseline?.get(entry.user_id), entry.rank);
   const teamMovement = (teamId, position) => placesMoved(teamBaseline?.get(teamId), position);
+  // Teams playing right now: a live dot in the Teams table.
+  const liveTeamIds = new Set(
+    fixtures.filter((f) => fixtureState(f, now) === 'live').flatMap((f) => [f.home_team_id, f.away_team_id])
+  );
   const playedGameweeks = currentGameweek
     ? [...Array(currentGameweek - firstGameweek + 1)].map((_, i) => currentGameweek - i)
     : [];
@@ -736,6 +740,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         live={standings.live}
         playerMovement={playerMovement}
         teamMovement={teamMovement}
+        liveTeamIds={liveTeamIds}
         allPoolPicks={allPoolPicks}
         teamLeaderboard={teamLeaderboard}
         teamBoardFailed={teamBoardFailed}

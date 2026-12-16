@@ -19,7 +19,9 @@
 //   shared       players only: prefix "=" (teams never show "=")
 //   name         player name; or `team` for the teams variant
 //   team         { name, short_name, logo }, shown as a 22pt crest + name
-//   you          brandSubtle fill, bodyStrong name, a small filled person icon
+//   you          brandSubtle fill, bodyStrong name (no marker)
+//   live         a pick / the team is being played right now: a pulsing
+//                green dot after the name (Michael, 2026-12-16)
 //   out          survivor: name secondary, heart-break in the lives cell
 //   played won drawn lost goalDifference points lives
 //   notPicked    teams: "Not picked yet" across P to Pts, not pressable
@@ -32,6 +34,7 @@
 // />
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Icon from './Icon';
+import LiveDot from './LiveDot';
 import { TeamCrest } from './TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatSigned, formatTableRank, spokenRank, spokenSigned } from '../utils/format';
@@ -115,6 +118,7 @@ export default function TableRow({
   lives,
   notPicked = false,
   movement = 0,
+  live = false,
   onPress,
   divider = true,
   accessibilityLabel,
@@ -138,6 +142,7 @@ export default function TableRow({
   // goal difference plus 21, played 17, won 11, drew 4, lost 2."
   const parts = [displayName];
   if (you) parts.push('you');
+  if (live) parts.push('playing now');
   parts.push(`rank ${spokenRank(rank, isShared)}`);
   if (movement) parts.push(`${movement > 0 ? 'up' : 'down'} ${Math.abs(movement)} ${Math.abs(movement) === 1 ? 'place' : 'places'} this gameweek`);
   if (notPicked) parts.push(NOT_PICKED.toLowerCase());
@@ -159,8 +164,16 @@ export default function TableRow({
       {displayName}
     </Text>
   );
-  // Weekly movement: a small green up / red down caret before the name.
-  const caret = movement ? <Icon name={movement > 0 ? 'rankUp' : 'rankDown'} size="xs" weight="fill" /> : null;
+  // Weekly movement: a green up / red down caret and how many places,
+  // before the name.
+  const caret = movement ? (
+    <View style={styles.movement}>
+      <Icon name={movement > 0 ? 'rankUp' : 'rankDown'} size="xs" weight="fill" />
+      <Text {...numberText} style={[styles.movementText, { color: movement > 0 ? colors.winText : colors.lossText }]}>
+        {Math.abs(movement)}
+      </Text>
+    </View>
+  ) : null;
   const nameNode = teams ? (
     <View style={[styles.teamName, styles.shrink]}>
       {caret}
@@ -210,7 +223,7 @@ export default function TableRow({
           </Text>
           <View style={[styles.name, styles.nameWrap]}>
             {nameNode}
-            {you && <Icon name="you" size="xs" weight="fill" style={styles.centerSelf} />}
+            {live && <LiveDot style={styles.centerSelf} />}
           </View>
           {!notPicked && (survivor ? livesCell : (
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.ptsText}>
@@ -231,7 +244,7 @@ export default function TableRow({
         </Text>
         <View style={[styles.name, styles.nameWrap]}>
           {nameNode}
-          {you && <Icon name="you" size="xs" weight="fill" style={styles.centerSelf} />}
+          {live && <LiveDot style={styles.centerSelf} />}
         </View>
         {notPicked ? (
           <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.notPicked, styles.span]}>
@@ -342,6 +355,8 @@ const useStyles = makeStyles(({ colors, space, layout, type }) => {
     stackedBody: { flex: 1, minWidth: 0, gap: space.xxs },
     stackedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     rankStacked: { minWidth: t.rank },
+    movement: { flexDirection: 'row', alignItems: 'center' },
+    movementText: { ...type.captionStrong, ...tabular },
     stackedLine2: { ...type.subhead, ...tabular, color: colors.textSecondary },
   };
 });

@@ -35,6 +35,7 @@ import {
   isOut,
   isSharedRank,
   pickResult,
+  provisionalResult,
   pickScore,
   RESULT_WORD,
   versusSpoken,
@@ -320,6 +321,8 @@ function PickLine({ pick, fixture, team, nameOf, gameweek, hasLives, onPress, no
 // ---------------------------------------------------------------------------
 // Picks list (pool-summary.md 2.3.C with Change 2)
 
+const STANDING_WORD = { win: 'winning', draw: 'drawing', loss: 'losing' };
+
 function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, teamsById, hasLives, week, currentGameweek, firstGameweek, onChangeWeek, now }) {
   const styles = useStyles();
   const weekPicks = allPoolPicks.filter((p) => p.gameweek === week);
@@ -333,17 +336,22 @@ function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, 
     const out = isOut(entry, hasLives);
     const picks = weekPicks.filter((p) => p.user_id === entry.user_id);
     const teamPicks = picks.filter((p) => p.team_id).sort((a, b) => a.id - b.id);
-    const chips = teamPicks.map((p) => ({
-      team: teamsById[p.team_id] ?? { id: p.team_id, name: '' },
-      result: pickResult(p, fixturesById[p.fixture_id], now),
-      fixture: fixturesById[p.fixture_id],
-    }));
+    const chips = teamPicks.map((p) => {
+      const fixture = fixturesById[p.fixture_id];
+      return {
+        team: teamsById[p.team_id] ?? { id: p.team_id, name: '' },
+        result: pickResult(p, fixture, now),
+        fixture,
+        // How it stands while being played: no score yet reads as 0-0.
+        standing: provisionalResult(p, fixture, now) ?? 'draw',
+      };
+    });
     const outBefore = out && (entry.eliminated_gameweek == null || week > entry.eliminated_gameweek);
 
     let trailing;
     let spoken;
     if (chips.length === 1) {
-      trailing = <TeamResultChip team={chips[0].team} result={chips[0].result} accessible={false} />;
+      trailing = <TeamResultChip team={chips[0].team} result={chips[0].result} standing={chips[0].standing} accessible={false} />;
     } else if (chips.length > 1) {
       trailing = <TeamResultChip.Double picks={chips} accessible={false} />;
     } else if (outBefore) {
@@ -373,7 +381,7 @@ function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, 
       spoken = [
         chips.length > 1 ? 'double week' : null,
         ...chips.map((c) =>
-          [c.team.name, c.result === 'waiting' && c.fixture ? formatDayTimeLong(c.fixture.kickoff_time) : null, SPOKEN[c.result]]
+          [c.team.name, c.result === 'waiting' && c.fixture ? formatDayTimeLong(c.fixture.kickoff_time) : null, c.result === 'live' ? `playing now, ${STANDING_WORD[c.standing]}` : SPOKEN[c.result]]
             .filter(Boolean)
             .join(', ')
         ),

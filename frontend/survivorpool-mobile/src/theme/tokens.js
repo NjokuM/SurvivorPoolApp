@@ -62,6 +62,7 @@ export const light = {
   // League app (Michael, 2026-12-16). Fixed green, never a league colour.
   liveSubtle: green[120],
   liveText: green[800],
+  live: green[600], // the live dot
   lives: crimson[600],
   livesText: crimson[700],
   livesSubtle: crimson[100],
@@ -141,6 +142,7 @@ export const dark = {
   waitingBorder: nd[300],
   liveSubtle: green[950],
   liveText: green[400],
+  live: green[500],
   lives: crimson[400],
   livesText: crimson[300],
   livesSubtle: crimson[950],

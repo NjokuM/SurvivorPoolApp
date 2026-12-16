@@ -36,6 +36,7 @@ export default function TableTab({
   live = false,
   playerMovement,
   teamMovement,
+  liveTeamIds,
   allPoolPicks,
   teamLeaderboard,
   teamBoardFailed,
@@ -64,6 +65,7 @@ export default function TableTab({
         <TeamsTable
           teamLeaderboard={teamLeaderboard}
           movementOf={teamMovement}
+          liveTeamIds={liveTeamIds}
           failed={teamBoardFailed}
           onRetry={onRetry}
           onOpenTeam={onOpenTeam}
@@ -99,6 +101,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
         points={entry.total_points || 0}
         lives={entry.lives_left || 0}
         movement={movementOf ? movementOf(entry) : 0}
+        live={!!entry.live}
         onPress={() => onOpenPlayer(entry, { record, shared })}
         accessibilityHint="Opens picks."
       />
@@ -146,7 +149,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, movementOf, allPool
   );
 }
 
-function TeamsTable({ teamLeaderboard, movementOf, failed, onRetry, onOpenTeam, styles }) {
+function TeamsTable({ teamLeaderboard, movementOf, liveTeamIds, failed, onRetry, onOpenTeam, styles }) {
   const anyPicked = teamLeaderboard.some((t) => t.times_picked > 0);
 
   let content;
@@ -186,6 +189,7 @@ function TeamsTable({ teamLeaderboard, movementOf, failed, onRetry, onOpenTeam, 
                 points={team.total_points}
                 notPicked={notPicked}
                 movement={movementOf && !notPicked ? movementOf(team.team_id, index + 1) : 0}
+                live={!!liveTeamIds?.has(team.team_id)}
                 onPress={notPicked ? undefined : () => onOpenTeam(team)}
                 accessibilityHint={notPicked ? undefined : 'Opens who picked them.'}
               />

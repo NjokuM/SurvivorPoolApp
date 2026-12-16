@@ -1,5 +1,5 @@
 // LiveDot (design-system.md 7.18).
-// 8pt dot, accentText in light and accent in dark. A ring pulses outward
+// 8pt dot in the live green (tokens `live`). A ring pulses outward
 // (scale 1 -> 2.2, opacity 0.5 -> 0) every 1500 ms; still with reduce
 // motion. Decorative: always follow it with the word "Live" (except inside
 // ResultBadge, which carries the label).
@@ -39,7 +39,8 @@ export default function LiveDot({ tone = 'default', animated = true, style }) {
   }, [pulsing, progress, motion.livePulse]);
 
   // The hero is a dark surface in both themes, so it uses the dark accent.
-  const color = tone === 'onBrand' ? dark.accent : isDark ? colors.accent : colors.accentText;
+  // A fixed live green, never the league's accent (Michael, 2026-12-16).
+  const color = tone === 'onBrand' ? dark.live : colors.live;
 
   return (
     <View style={[styles.box, style]} accessible={false} importantForAccessibility="no-hide-descendants">

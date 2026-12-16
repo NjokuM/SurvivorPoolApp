@@ -7,12 +7,16 @@
 //            `short_name` (today's display); the label is always `name`.
 //   result   'win' | 'draw' | 'loss' | 'missed' | 'waiting' | 'live'
 //   accessible  default true; pass false when the row composes its label
-//            'live' (match being played) is a green tint, no score
-//            (Michael, 2026-12-16)
+//   standing  while the match is being played (result 'live'): how the pick
+//            stands, 'win' | 'draw' | 'loss'. The chip pulses in that
+//            colour, green / grey / red (Michael, 2026-12-16); still under
+//            Reduce Motion.
 //
 // TeamResultChip.Double: the double-week form, a blue DoubleBolt 16 then two
 // chips, gap 6. Props: picks [{ team, result }, { team, result }].
-import { Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import useReduceMotion from '../hooks/useReduceMotion';
 import Icon from './Icon';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 
@@ -35,9 +39,65 @@ export const teamResultLabel = (team, result) => {
   return team?.name ? `${team.name}, ${spoken}` : spoken;
 };
 
-export default function TeamResultChip({ team, result = 'waiting', accessible = true, style, testID }) {
+const STANDING = {
+  win: ['win', 'winText', 'winning'],
+  draw: ['draw', 'drawText', 'drawing'],
+  loss: ['loss', 'lossText', 'losing'],
+};
+
+// The live chip: a tint of the standing colour that pulses gently.
+function LiveChip({ team, standing, accessible, style, testID }) {
+  const { colors, motion } = useTheme();
+  const styles = useStyles();
+  const reduceMotion = useReduceMotion();
+  const pulse = useRef(new Animated.Value(0)).current;
+  const [tint, text, spoken] = STANDING[standing] ?? STANDING.draw;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.setValue(0.5);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: motion.livePulse / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: motion.livePulse / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduceMotion, pulse, motion.livePulse]);
+
+  const code = team?.short_name ?? team?.name ?? '';
+  return (
+    <View
+      accessible={accessible}
+      accessibilityRole={accessible ? 'text' : undefined}
+      accessibilityLabel={accessible ? `${team?.name ?? code}, playing now, ${spoken}` : undefined}
+      importantForAccessibility={accessible ? 'yes' : 'no-hide-descendants'}
+      testID={testID}
+      style={[styles.chip, styles.clip, style]}
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: colors[tint], opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.34] }) },
+        ]}
+      />
+      <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.code, { color: colors[text] }]}>
+        {code}
+      </Text>
+    </View>
+  );
+}
+
+export default function TeamResultChip({ team, result = 'waiting', standing, accessible = true, style, testID }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  if (result === 'live') {
+    return <LiveChip team={team} standing={standing} accessible={accessible} style={style} testID={testID} />;
+  }
   const [fill, text] = RESULTS[result] ?? RESULTS.waiting;
 
   return (
@@ -73,7 +133,7 @@ function Double({ picks = [], accessible = true, style }) {
     >
       <Icon name="doubleWeek" size="xs" weight="fill" color="double" />
       {picks.map((p, i) => (
-        <TeamResultChip key={p.team?.id ?? i} team={p.team} result={p.result} accessible={false} />
+        <TeamResultChip key={p.team?.id ?? i} team={p.team} result={p.result} standing={p.standing} accessible={false} />
       ))}
     </View>
   );
@@ -93,4 +153,5 @@ const useStyles = makeStyles(({ layout, radius, type }) => ({
   },
   code: { ...type.subheadStrong, ...tabular, textAlign: 'center', includeFontPadding: false },
   double: { flexDirection: 'row', alignItems: 'center', gap: layout.chip.gap },
+  clip: { overflow: 'hidden' },
 }));

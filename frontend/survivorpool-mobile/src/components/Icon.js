@@ -107,7 +107,6 @@ const ICONS = {
   tabPools: { component: SoccerBallIcon, color: NEUTRAL },
   tabNewPool: { component: PlusCircleIcon, color: NEUTRAL },
   tabProfile: { component: UserCircleIcon, color: NEUTRAL },
-  you: { component: UserCircleIcon, color: 'brandText' }, // marks your own row (Michael, 2026-12-16)
 
   // Settings rows (white on a brand squircle; the row passes color="onBrand")
   editProfile: { component: UserCircleIcon, color: NEUTRAL },

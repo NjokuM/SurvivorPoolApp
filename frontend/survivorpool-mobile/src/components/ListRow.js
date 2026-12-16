@@ -11,7 +11,7 @@
 //                the slot; the divider still starts at the title.
 // Text:
 //   title, subtitle (2 lines each by default; titleLines / subtitleLines)
-//   you          "You" row: brandSubtle fill, bodyStrong title, a small filled person icon
+//   you          "You" row: brandSubtle fill, bodyStrong title (no marker: the tint is enough, Michael 2026-12-16)
 //   muted        title in textSecondary (e.g. a player who is out)
 //   destructive  title in dangerText
 // Trailing (any combination, in this order):
@@ -143,7 +143,6 @@ export default function ListRow({
               >
                 {title}
               </Text>
-              {you && <Icon name="you" size="xs" weight="fill" style={styles.centerSelf} />}
             </View>
             {subtitle ? (
               <Text numberOfLines={subtitleLines} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
