@@ -82,8 +82,11 @@ export const groupFixturesByDay = (fixtures, gameweek, now = new Date(), nameOf 
     .sort((a, b) => time(a) - time(b) || String(nameOf(a.home_team_id)).localeCompare(String(nameOf(b.home_team_id))));
   const days = [];
   const kickedOff = [];
+  // Once every match has kicked off (a past gameweek, or late in this one)
+  // there's nothing left to pick, so the whole week shows by day.
+  const allKickedOff = sorted.length > 0 && sorted.every((f) => hasKickedOff(f, now));
   sorted.forEach((f) => {
-    if (hasKickedOff(f, now)) {
+    if (!allKickedOff && hasKickedOff(f, now)) {
       kickedOff.push(f);
       return;
     }
@@ -142,3 +145,18 @@ export const sharesMatch = (fixtureIds) => {
   const ids = fixtureIds.filter((id) => id !== null && id !== undefined);
   return new Set(ids).size < ids.length;
 };
+
+// Player picks rows, newest first: one per gameweek with a pick. A closed
+// gameweek (every match kicked off) with no pick at all becomes a missed
+// row, marked noRecord because nothing was saved or scored for it, e.g.
+// the weeks before the player joined (Michael, 2026-12-16). lastGameweek
+// stops a survivor player's rows at the week they went out.
+export const playerWeeks = ({ gameweeks, closedGameweeks = [], picks, lastGameweek = null }) =>
+  gameweeks
+    .filter((gw) => !(lastGameweek && gw > lastGameweek))
+    .map((gw) => {
+      const weekPicks = picks.filter((p) => p.gameweek === gw).sort((a, b) => (a.id > b.id ? 1 : -1));
+      if (weekPicks.length || !closedGameweeks.includes(gw)) return { gw, picks: weekPicks };
+      return { gw, picks: [{ id: `missed-${gw}`, gameweek: gw, missed: true, noRecord: true }] };
+    })
+    .filter((w) => w.picks.length > 0);

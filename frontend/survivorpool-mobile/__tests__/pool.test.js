@@ -12,6 +12,7 @@ import {
   isOut,
   toggleDoubleSelection,
   sharesMatch,
+  playerWeeks,
 } from '../src/utils/pool';
 
 const now = new Date(2026, 11, 12, 13, 10); // Saturday 13:10
@@ -83,6 +84,13 @@ describe('pickScore and versus text', () => {
 });
 
 describe('groupFixturesByDay', () => {
+  it('shows a fully kicked-off (past) gameweek by day, with no kicked-off group', () => {
+    const later = new Date('2030-01-01T00:00:00Z');
+    const { days, kickedOff } = groupFixturesByDay(fixtures, 15, later, nameOf);
+    expect(kickedOff).toEqual([]);
+    expect(days.flatMap((d) => d.fixtures.map((f) => f.id)).sort()).toEqual([10, 11, 12, 13]);
+  });
+
   it('groups the gameweek by day and moves kicked-off matches last', () => {
     const { days, kickedOff } = groupFixturesByDay(fixtures, 15, now, nameOf);
     expect(days.map((d) => d.fixtures.map((f) => f.id))).toEqual([[12, 11], [13]]);
@@ -154,5 +162,37 @@ describe('sharesMatch', () => {
     expect(sharesMatch([100, 101])).toBe(false);
     expect(sharesMatch([100])).toBe(false);
     expect(sharesMatch([100, undefined])).toBe(false);
+  });
+});
+
+describe('playerWeeks', () => {
+  // Joined late: picks from GW5 only, GWs 1-6 finished, GW7 in progress.
+  const picks = [
+    { id: 1, gameweek: 5, team_id: 10 },
+    { id: 2, gameweek: 6, team_id: 11 },
+  ];
+  const gameweeks = [7, 6, 5, 4, 3, 2, 1];
+  const closedGameweeks = [6, 5, 4, 3, 2, 1];
+
+  it('shows finished weeks without a pick as missed, newest first', () => {
+    const weeks = playerWeeks({ gameweeks, closedGameweeks, picks });
+    expect(weeks.map((w) => w.gw)).toEqual([6, 5, 4, 3, 2, 1]);
+    expect(weeks.find((w) => w.gw === 3).picks).toEqual([
+      { id: 'missed-3', gameweek: 3, missed: true, noRecord: true },
+    ]);
+  });
+
+  it('leaves out a gameweek still being played', () => {
+    expect(playerWeeks({ gameweeks, closedGameweeks, picks }).some((w) => w.gw === 7)).toBe(false);
+  });
+
+  it('keeps a saved missed pick (NP) as it is', () => {
+    const np = { id: 9, gameweek: 4, team_id: null, missed: true };
+    const week = playerWeeks({ gameweeks, closedGameweeks, picks: [...picks, np] }).find((w) => w.gw === 4);
+    expect(week.picks).toEqual([np]);
+  });
+
+  it('stops at the week a survivor player went out', () => {
+    expect(playerWeeks({ gameweeks, closedGameweeks, picks, lastGameweek: 3 }).map((w) => w.gw)).toEqual([3, 2, 1]);
   });
 });

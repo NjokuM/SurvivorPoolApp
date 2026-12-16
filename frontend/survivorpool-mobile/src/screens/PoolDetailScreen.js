@@ -459,6 +459,11 @@ function PoolDetail({ route, navigation, onCompetition }) {
       sharedRank: shared,
       record,
       gameweeks: playedGameweeks,
+      // Gameweeks with every match kicked off: a week with no pick is missed.
+      closedGameweeks: playedGameweeks.filter((gw) => {
+        const week = fixtures.filter((f) => f.gameweek === gw);
+        return week.length > 0 && week.every((f) => new Date(f.kickoff_time) <= now);
+      }),
       // For the "Picks left" grid: every team and the per-team limit.
       teams: teams.map((t) => ({ id: t.id, name: t.name, short_name: t.short_name, logo: t.logo })),
       maxPicksPerTeam: pool?.max_picks_per_team || 2,
@@ -647,6 +652,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         teamsById={teamsById}
         nameOf={nameOf}
         currentGameweek={currentGameweek}
+        firstGameweek={firstGameweek}
         gameweek={pickGameweek ?? currentGameweek}
         onChangeGameweek={changePickGameweek}
         selectedTeam={selectedTeam}

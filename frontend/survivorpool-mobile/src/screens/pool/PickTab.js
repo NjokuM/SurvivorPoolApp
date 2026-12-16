@@ -37,6 +37,7 @@ export default function PickTab({
   teamsById,
   nameOf,
   currentGameweek,
+  firstGameweek = currentGameweek,
   gameweek,
   onChangeGameweek,
   selectedTeam,
@@ -102,7 +103,7 @@ export default function PickTab({
     if (isUserPick) {
       line2 = { text: 'Your pick', tone: 'pick' };
       spokenState = 'your pick';
-    } else if (kickedOffGroup) {
+    } else if (kickedOffGroup || allKickedOff) {
       spokenState = 'not available, kicked off';
     } else if (isSelected) {
       line2 = { text: 'Selected', tone: 'selected' };
@@ -133,7 +134,8 @@ export default function PickTab({
       selected: isSelected,
       // Your own pick is not pressable (as today) but doesn't look disabled.
       disabled,
-      looksDisabled: blocked && !isUserPick && !isSelected,
+      // A finished week reads as results, so nothing is greyed out.
+      looksDisabled: blocked && !isUserPick && !isSelected && !allKickedOff,
       // Double-week toggle on: the parent adds or clears the team.
       onPress: () => onSelectTeam(doubleDraft || !isSelected ? teamId : null),
       label,
@@ -142,9 +144,20 @@ export default function PickTab({
 
   const { days, kickedOff } = groupFixturesByDay(fixtures, gameweek, now, nameOf);
   const noFixtures = days.length === 0 && kickedOff.length === 0;
-  const missed = !noFixtures && days.length === 0 && !weekPicks.some((p) => p.team_id);
+  const weekFixtures = fixtures.filter((f) => f.gameweek === gameweek);
+  const allKickedOff = weekFixtures.length > 0 && weekFixtures.every((f) => hasKickedOff(f, now));
+  const missed = allKickedOff && !weekPicks.some((p) => p.team_id);
+  // Past gameweeks can be viewed for their scores, but not picked (Michael,
+  // 2026-12-16).
+  const past = gameweek < currentGameweek;
   const start = firstKickoff(fixtures, gameweek);
-  const caption = gameweek === currentGameweek ? 'This gameweek' : start ? `Starts ${formatShortDate(start)}` : null;
+  const caption = past
+    ? 'Finished'
+    : gameweek === currentGameweek
+      ? 'This gameweek'
+      : start
+        ? `Starts ${formatShortDate(start)}`
+        : null;
 
   const renderRow = (fixture, kickedOffGroup) => (
     <FixtureRow
@@ -162,10 +175,10 @@ export default function PickTab({
     <>
       {/* A. Heading */}
       <Text accessibilityRole="header" maxFontSizeMultiplier={fontScale.body} style={styles.title}>
-        Pick a team
+        {past ? 'Results' : 'Pick a team'}
       </Text>
       <Text maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
-        You can pick each team up to {plural(limit, 'time', 'times')}.
+        {past ? 'Past gameweeks can’t be changed.' : `You can pick each team up to ${plural(limit, 'time', 'times')}.`}
       </Text>
 
       {/* B. Gameweek stepper */}
@@ -173,8 +186,8 @@ export default function PickTab({
         <IconButton
           icon="back"
           label="Previous gameweek"
-          disabled={gameweek <= currentGameweek}
-          onPress={() => onChangeGameweek(Math.max(currentGameweek, gameweek - 1))}
+          disabled={gameweek <= firstGameweek}
+          onPress={() => onChangeGameweek(Math.max(firstGameweek, gameweek - 1))}
         />
         <View style={styles.stepperCentre} accessible accessibilityLabel={`Gameweek ${gameweek}${caption ? `, ${caption}` : ''}`}>
           <Text maxFontSizeMultiplier={fontScale.body} style={styles.stepperTitle}>
@@ -214,7 +227,7 @@ export default function PickTab({
       ) : null}
 
       {/* E. Locked notice */}
-      {existingPick && currentPickStarted ? (
+      {existingPick && currentPickStarted && !allKickedOff ? (
         <View style={styles.notice} accessible>
           <Icon name="locked" size="sm" color="textSecondary" />
           <Text maxFontSizeMultiplier={fontScale.body} style={styles.noticeText}>

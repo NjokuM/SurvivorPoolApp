@@ -11,7 +11,7 @@
 //                the slot; the divider still starts at the title.
 // Text:
 //   title, subtitle (2 lines each by default; titleLines / subtitleLines)
-//   you          "You" row: brandSubtle fill, bodyStrong title, "You" pill
+//   you          "You" row: brandSubtle fill, bodyStrong title, a small filled person icon
 //   muted        title in textSecondary (e.g. a player who is out)
 //   destructive  title in dangerText
 // Trailing (any combination, in this order):
@@ -31,7 +31,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Icon from './Icon';
-import Pill from './Pill';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 
 export default function ListRow({
@@ -144,7 +143,7 @@ export default function ListRow({
               >
                 {title}
               </Text>
-              {you && <Pill tone="brand" label="You" style={styles.centerSelf} />}
+              {you && <Icon name="you" size="xs" weight="fill" style={styles.centerSelf} />}
             </View>
             {subtitle ? (
               <Text numberOfLines={subtitleLines} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>

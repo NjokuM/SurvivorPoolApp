@@ -14,6 +14,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import StatBlock, { LivesHearts } from '../components/StatBlock';
 import { TeamCrest } from '../components/TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
+import { playerWeeks } from '../utils/pool';
 import { formatDayTime, formatRank, formatScore, formatSigned, plural, spokenSigned } from '../utils/format';
 
 const RESULT_KIND = { WIN: 'win', DRAW: 'draw', LOSS: 'loss', NP: 'missed' };
@@ -37,6 +38,7 @@ function PlayerPicks({ route, navigation }) {
     sharedRank = false,
     record,
     gameweeks = [],
+    closedGameweeks = [],
     picks = [],
     teams = [],
     maxPicksPerTeam = 2,
@@ -57,12 +59,11 @@ function PlayerPicks({ route, navigation }) {
     lost: picks.filter((p) => p.result === 'LOSS' || p.result === 'NP').length,
   };
 
-  // Newest first, one row per gameweek with a pick (or a missed week).
-  // A survivor player's rows stop at the week they went out.
-  const weeks = gameweeks
-    .filter((gw) => !(out && eliminatedGameweek && gw > eliminatedGameweek))
-    .map((gw) => ({ gw, picks: picks.filter((p) => p.gameweek === gw).sort((a, b) => a.id - b.id) }))
-    .filter((w) => w.picks.length > 0);
+  // Newest first, one row per gameweek with a pick or a missed week. A
+  // finished gameweek with no pick at all shows as missed too, e.g. the
+  // weeks before a player joined (Michael, 2026-12-16). A survivor player's
+  // rows stop at the week they went out.
+  const weeks = playerWeeks({ gameweeks, closedGameweeks, picks, lastGameweek: out ? eliminatedGameweek : null });
 
   const livesLabel = out
     ? eliminatedGameweek
@@ -197,7 +198,9 @@ function PickBlock({ pick, hasLives, stacked }) {
   let live = false;
   if (pick.missed) {
     line1 = 'Missed pick';
-    line2 = hasLives ? 'Lost a life' : 'Counts as a loss';
+    // noRecord: no pick was ever saved (e.g. before joining), so nothing
+    // was scored for it.
+    line2 = pick.noRecord ? 'No pick made' : hasLives ? 'Lost a life' : 'Counts as a loss';
   } else if (scored) {
     line2 = [score, vs].filter(Boolean).join(' ');
   } else if (pick.state === 'postponed') {
@@ -284,7 +287,10 @@ function PicksLeftGrid({ teams, picks, limit, collapsed, onToggle }) {
 // "Manchester United, won 3 1, at home to Coventry, 3 points"
 function spokenPick(pick, hasLives) {
   const kind = kindOf(pick);
-  if (pick.missed) return hasLives ? 'missed pick, lost a life' : 'missed pick, counts as a loss';
+  if (pick.missed) {
+    if (pick.noRecord) return 'missed pick, no pick made';
+    return hasLives ? 'missed pick, lost a life' : 'missed pick, counts as a loss';
+  }
   const parts = [pick.teamName, SPOKEN[kind]];
   if (pick.teamGoals !== null && pick.teamGoals !== undefined) parts[1] += ` ${pick.teamGoals} ${pick.opponentGoals}`;
   if (pick.opponentName) parts.push(`${pick.isHome ? 'at home to' : 'away at'} ${pick.opponentName}`);

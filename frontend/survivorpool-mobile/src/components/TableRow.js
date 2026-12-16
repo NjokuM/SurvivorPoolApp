@@ -9,7 +9,7 @@
 //   Numbers right-aligned, tabular, always full size (no auto-shrink).
 //
 // Above a font scale of 1.3 the grid can't hold, so rows stack (X4):
-// line 1 rank, name, "You", main number; line 2 the other numbers. The
+// line 1 rank, name, the you icon, main number; line 2 the other numbers. The
 // header hides.
 //
 // <TableHeader variant />          'points' | 'survivor' | 'teams'
@@ -19,7 +19,7 @@
 //   shared       players only: prefix "=" (teams never show "=")
 //   name         player name; or `team` for the teams variant
 //   team         { name, short_name, logo }, shown as a 22pt crest + name
-//   you          brandSubtle fill, bodyStrong name, "You" pill
+//   you          brandSubtle fill, bodyStrong name, a small filled person icon
 //   out          survivor: name secondary, heart-break in the lives cell
 //   played won drawn lost goalDifference points lives
 //   notPicked    teams: "Not picked yet" across P to Pts, not pressable
@@ -29,7 +29,6 @@
 // />
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Icon from './Icon';
-import Pill from './Pill';
 import { TeamCrest } from './TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatSigned, formatTableRank, spokenRank, spokenSigned } from '../utils/format';
@@ -200,7 +199,7 @@ export default function TableRow({
           </Text>
           <View style={[styles.name, styles.nameWrap]}>
             {nameNode}
-            {you && <Pill tone="brand" label="You" style={styles.centerSelf} />}
+            {you && <Icon name="you" size="xs" weight="fill" style={styles.centerSelf} />}
           </View>
           {!notPicked && (survivor ? livesCell : (
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.ptsText}>
@@ -221,7 +220,7 @@ export default function TableRow({
         </Text>
         <View style={[styles.name, styles.nameWrap]}>
           {nameNode}
-          {you && <Pill tone="brand" label="You" style={styles.centerSelf} />}
+          {you && <Icon name="you" size="xs" weight="fill" style={styles.centerSelf} />}
         </View>
         {notPicked ? (
           <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.notPicked, styles.span]}>
