@@ -289,7 +289,7 @@ export default function ComponentGalleryScreen({ navigation, route }) {
         </Section>
 
         <Section title="TableRow points (tie)">
-          <ListGroup footer="Level on points: goal difference, then goals scored. A missed week counts as a loss.">
+          <ListGroup footer="Tie breaker: goal difference, then goals scored. A missed week counts as a loss.">
             <TableHeader variant="points" divider={false} />
             {PLAYERS.map((p) => (
               <TableRow

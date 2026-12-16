@@ -1,7 +1,9 @@
 // ResultBadge (design-system.md 7.11). Not tappable.
 //
 // Props:
-//   result  'win' | 'draw' | 'loss' | 'missed' | 'waiting' | 'live'
+//   result  'win' | 'draw' | 'loss' | 'missed' | 'noPick' | 'waiting' | 'live'
+//           noPick: a week with no pick that was never scored (e.g. before
+//           the player joined): grey, with a dash
 //   size    'sm' 20 | 'md' 24 (default) | 'lg' 32
 //   label   override the accessibility label (e.g. "Not played yet")
 //   accessible  default true; pass false when the row composes the label
@@ -17,6 +19,7 @@ const RESULTS = {
   draw: ['draw', 'onDraw', 'D', 'Drew'],
   loss: ['loss', 'onLoss', 'L', 'Lost'],
   missed: ['loss', 'onLoss', 'L', 'Missed pick, counts as a loss'],
+  noPick: ['disabledFill', 'textSecondary', '–', 'No pick made'],
   waiting: ['waitingSubtle', 'waiting', null, 'Waiting'],
   live: ['waitingSubtle', 'waiting', null, 'Live'],
 };

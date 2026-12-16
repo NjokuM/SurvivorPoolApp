@@ -11,9 +11,15 @@ export const SEARCH_THRESHOLD = 8; // search shows above this many competitions
 
 // The backend keeps one row per (league, season) so history stays intact.
 // Pool creation only offers the current season: the newest row per league.
+// Cups (API-Football type "Cup", e.g. the FAI Cup) aren't pool
+// competitions: they have no gameweek-by-gameweek season to survive
+// (Michael, 2026-12-16).
+export const isCup = (competition) => String(competition?.type ?? '').toLowerCase() === 'cup';
+
 export function latestSeasonPerLeague(competitions = []) {
   const latest = new Map();
   for (const league of competitions) {
+    if (isCup(league)) continue;
     const existing = latest.get(league.external_id);
     if (!existing || league.season > existing.season) latest.set(league.external_id, league);
   }

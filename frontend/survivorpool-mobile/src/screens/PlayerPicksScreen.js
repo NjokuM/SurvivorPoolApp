@@ -18,9 +18,12 @@ import { playerWeeks } from '../utils/pool';
 import { formatDayTime, formatRank, formatScore, formatSigned, plural, spokenSigned } from '../utils/format';
 
 const RESULT_KIND = { WIN: 'win', DRAW: 'draw', LOSS: 'loss', NP: 'missed' };
-const SPOKEN = { win: 'won', draw: 'drew', loss: 'lost', missed: 'missed pick', live: 'playing now', waiting: 'not played yet' };
+const SPOKEN = { noPick: 'no pick made', win: 'won', draw: 'drew', loss: 'lost', missed: 'missed pick', live: 'playing now', waiting: 'not played yet' };
 
-const kindOf = (pick) => RESULT_KIND[pick.result] ?? (pick.missed ? 'missed' : pick.state === 'live' ? 'live' : 'waiting');
+const kindOf = (pick) =>
+  pick.noRecord
+    ? 'noPick'
+    : RESULT_KIND[pick.result] ?? (pick.missed ? 'missed' : pick.state === 'live' ? 'live' : 'waiting');
 
 function PlayerPicks({ route, navigation }) {
   const {
@@ -219,7 +222,7 @@ function PickBlock({ pick, hasLives, stacked }) {
     <View style={styles.block}>
       <View style={styles.crest}>
         {pick.missed ? (
-          <Icon name="missed" size="md" color="lossText" />
+          <Icon name="missed" size="md" color={pick.noRecord ? "textTertiary" : "lossText"} />
         ) : (
           <TeamCrest uri={pick.teamLogo} size={layout.crest.inline} />
         )}

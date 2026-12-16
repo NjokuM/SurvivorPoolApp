@@ -21,9 +21,9 @@ const SEGMENTS = [
 ];
 
 const FOOTNOTE = {
-  points: 'Level on points: goal difference, then goals scored. A missed week counts as a loss.',
+  points: 'Tie breaker: goal difference, then goals scored. A missed week counts as a loss.',
   survivor: 'Ranked by lives left, then points, goal difference and goals scored. A missed week costs a life.',
-  teams: 'Points players have earned picking each team. Level on points: goal difference, then times picked.',
+  teams: 'Points players have earned picking each team. Tie breaker: goal difference, then times picked.',
 };
 
 export default function TableTab({

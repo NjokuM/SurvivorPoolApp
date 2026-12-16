@@ -40,6 +40,14 @@ describe('latestSeasonPerLeague', () => {
     expect(latestSeasonPerLeague(list).map((c) => c.id)).toEqual([2, 3]);
   });
 
+  it('leaves out cups', () => {
+    const list = [
+      { id: 3, external_id: 357, season: 2026, name: 'Premier Division', type: 'League' },
+      { id: 4, external_id: 359, season: 2026, name: 'FAI Cup', type: 'Cup' },
+    ];
+    expect(latestSeasonPerLeague(list).map((c) => c.id)).toEqual([3]);
+  });
+
   it('handles an empty or missing list', () => {
     expect(latestSeasonPerLeague([])).toEqual([]);
     expect(latestSeasonPerLeague()).toEqual([]);
