@@ -109,8 +109,8 @@ async def admin_set_user_picks(
         if len(entries) == 2:
             if pool.has_lives:
                 raise HTTPException(status_code=400, detail="Double weeks are only available in points-only pools")
-            if entries[0][1].id == entries[1][1].id:
-                raise HTTPException(status_code=400, detail=f"Gameweek {gw}'s two picks must be from different matches")
+            if entries[0][0].team_id == entries[1][0].team_id:
+                raise HTTPException(status_code=400, detail=f"Gameweek {gw}'s two picks must be different teams")
             if gw not in active_double_weeks:
                 if len(active_double_weeks) >= allowance:
                     raise HTTPException(status_code=400, detail="This member has no double weeks left")

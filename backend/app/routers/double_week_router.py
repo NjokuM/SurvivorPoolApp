@@ -107,7 +107,7 @@ async def play_double_week(
         raise HTTPException(status_code=400, detail="A double week needs exactly two picks")
 
     now = datetime.now(timezone.utc)
-    fixture_ids = [p.fixture_id for p in existing]
+    existing_team_ids = [p.team_id for p in existing]
     team_ids = []
     for choice in body.picks:
         fixture = (await db.execute(select(Fixture).where(Fixture.id == choice.fixture_id))).scalar_one_or_none()
@@ -117,9 +117,10 @@ async def play_double_week(
             raise HTTPException(status_code=400, detail="Cannot pick for a fixture that has already started")
         if choice.team_id not in (fixture.home_team_id, fixture.away_team_id):
             raise HTTPException(status_code=400, detail="Invalid team for this fixture")
-        if fixture.id in fixture_ids:
-            raise HTTPException(status_code=400, detail="Your double week picks must be from different matches.")
-        fixture_ids.append(fixture.id)
+        # Both teams from one match is allowed (the app checks it was meant);
+        # the same team twice is not.
+        if choice.team_id in existing_team_ids or choice.team_id in team_ids:
+            raise HTTPException(status_code=400, detail="You've already picked that team this gameweek.")
         team_ids.append(choice.team_id)
 
     for team_id in set(team_ids):

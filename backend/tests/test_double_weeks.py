@@ -1,6 +1,7 @@
 """
 Tests for double weeks: points-only pools where a member can switch on a
-gameweek with two picks (different matches) and score both results.
+gameweek with two picks and score both results. The two picks may be both
+teams from one match (Michael, 2026-12-16), never the same team twice.
 """
 import os
 os.environ["SECRET_KEY"] = "test-secret-key-do-not-use-in-production"
@@ -233,13 +234,41 @@ class TestDoubleWeekPicks:
         assert (await _pick(client, setup, bob, setup["b"], setup["f4"])).status_code == 201
 
     @pytest.mark.asyncio
-    async def test_same_match_rejected(self, client, setup):
+    async def test_both_teams_from_one_match_allowed(self, client, setup):
+        bob = setup["bob"]
+        await _activate(client, setup, bob, 2)
+        assert (await _pick(client, setup, bob, setup["a"], setup["f3"])).status_code == 201
+        assert (await _pick(client, setup, bob, setup["c"], setup["f3"])).status_code == 201
+
+    @pytest.mark.asyncio
+    async def test_same_team_twice_rejected(self, client, setup):
         bob = setup["bob"]
         await _activate(client, setup, bob, 2)
         await _pick(client, setup, bob, setup["a"], setup["f3"])
-        res = await _pick(client, setup, bob, setup["c"], setup["f3"])
+        res = await _pick(client, setup, bob, setup["a"], setup["f3"])
         assert res.status_code == 400
-        assert "different matches" in res.json()["detail"]
+        assert "already picked that team" in res.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_change_to_other_team_in_same_match_allowed(self, client, setup):
+        bob = setup["bob"]
+        await _activate(client, setup, bob, 2)
+        await _pick(client, setup, bob, setup["a"], setup["f3"])
+        second = (await _pick(client, setup, bob, setup["b"], setup["f4"])).json()
+        res = await client.put(f"/picks/{second['id']}", headers=_h(bob),
+                               json={"team_id": setup["c"].id, "fixture_id": setup["f3"].id})
+        assert res.status_code == 200, res.text
+
+    @pytest.mark.asyncio
+    async def test_change_to_the_other_picks_team_rejected(self, client, setup):
+        bob = setup["bob"]
+        await _activate(client, setup, bob, 2)
+        await _pick(client, setup, bob, setup["a"], setup["f3"])
+        second = (await _pick(client, setup, bob, setup["b"], setup["f4"])).json()
+        res = await client.put(f"/picks/{second['id']}", headers=_h(bob),
+                               json={"team_id": setup["a"].id, "fixture_id": setup["f3"].id})
+        assert res.status_code == 400
+        assert "already picked that team" in res.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_third_pick_rejected(self, client, db_session, setup):
@@ -302,21 +331,37 @@ class TestPlayWithPicks:
         assert await self._gw2_picks(db_session, setup, bob) == []
 
     @pytest.mark.asyncio
-    async def test_same_match_rejected_and_nothing_saved(self, client, db_session, setup):
+    async def test_both_teams_from_one_match(self, client, db_session, setup):
         bob = setup["bob"]
         res = await self._play(client, setup, bob, [(setup["a"], setup["f3"]), (setup["c"], setup["f3"])])
+        assert res.status_code == 200, res.text
+        assert res.json()["active_gameweeks"] == [2]
+        assert await self._gw2_picks(db_session, setup, bob) == sorted([setup["a"].id, setup["c"].id])
+
+    @pytest.mark.asyncio
+    async def test_second_pick_other_team_in_first_picks_match(self, client, db_session, setup):
+        bob = setup["bob"]
+        await _pick(client, setup, bob, setup["a"], setup["f3"])
+        res = await self._play(client, setup, bob, [(setup["c"], setup["f3"])])
+        assert res.status_code == 200, res.text
+        assert await self._gw2_picks(db_session, setup, bob) == sorted([setup["a"].id, setup["c"].id])
+
+    @pytest.mark.asyncio
+    async def test_same_team_twice_rejected_and_nothing_saved(self, client, db_session, setup):
+        bob = setup["bob"]
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"]), (setup["a"], setup["f3"])])
         assert res.status_code == 400
-        assert "different matches" in res.json()["detail"]
+        assert "already picked that team" in res.json()["detail"]
         assert (await client.get(f"/pools/{setup['pool'].id}/double-weeks/me", headers=_h(bob))).json()["used"] == 0
         assert await self._gw2_picks(db_session, setup, bob) == []
 
     @pytest.mark.asyncio
-    async def test_second_pick_same_match_as_first_rejected(self, client, setup):
+    async def test_second_pick_same_team_as_first_rejected(self, client, setup):
         bob = setup["bob"]
         await _pick(client, setup, bob, setup["a"], setup["f3"])
-        res = await self._play(client, setup, bob, [(setup["c"], setup["f3"])])
+        res = await self._play(client, setup, bob, [(setup["a"], setup["f3"])])
         assert res.status_code == 400
-        assert "different matches" in res.json()["detail"]
+        assert "already picked that team" in res.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_started_fixture_rejected(self, client, setup):
@@ -414,6 +459,24 @@ class TestDoubleWeekScoring:
         board = {r["username"]: r for r in await get_leaderboard(db_session, setup["pool"].id)}
         assert board["bob"]["total_points"] == 4  # win 3 + draw 1
         assert board["bob"]["goal_difference"] == 2
+
+    @pytest.mark.asyncio
+    async def test_both_teams_from_one_match_score_separately(self, db_session, setup):
+        """Backing both sides of C 1-1 D: two draws, so 2 points and no goal difference."""
+        pool, bob = setup["pool"], setup["bob"]
+        db_session.add_all([
+            DoubleWeek(pool_id=pool.id, user_id=bob.id, gameweek=1),
+            Pick(pool_id=pool.id, user_id=bob.id, team_id=setup["c"].id, fixture_id=setup["f2"].id,
+                 competition_id=setup["comp"].id),
+            Pick(pool_id=pool.id, user_id=bob.id, team_id=setup["d"].id, fixture_id=setup["f2"].id,
+                 competition_id=setup["comp"].id),
+        ])
+        await db_session.commit()
+        await process_gameweek_results(db_session, setup["comp"].id, 1)
+
+        board = {r["username"]: r for r in await get_leaderboard(db_session, pool.id)}
+        assert board["bob"]["total_points"] == 2
+        assert board["bob"]["goal_difference"] == 0
 
     @pytest.mark.asyncio
     async def test_unused_double_week_is_released(self, client, db_session, setup):

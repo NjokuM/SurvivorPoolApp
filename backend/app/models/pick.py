@@ -29,7 +29,9 @@ class Pick(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (
-        UniqueConstraint("pool_id", "user_id", "fixture_id", name="uq_pick"),
+        # One pick per team per match: a double week may back both teams in
+        # one match (migration d1f3a5b7c9e2), never the same team twice.
+        UniqueConstraint("pool_id", "user_id", "fixture_id", "team_id", name="uq_pick_team"),
     )
 
     pool = relationship("Pool")
