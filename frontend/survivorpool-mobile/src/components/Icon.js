@@ -62,6 +62,7 @@ import { WifiSlashIcon } from 'phosphor-react-native/src/icons/WifiSlash';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 import { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 
+import BallPuddleIcon from './icons/BallPuddleIcon';
 import CrestTickIcon from './icons/CrestTickIcon';
 import DoubleBoltIcon from './icons/DoubleBoltIcon';
 import ShieldHeartIcon from './icons/ShieldHeartIcon';
@@ -101,7 +102,7 @@ const ICONS = {
 
   // Tabs
   tabSummary: { component: HouseIcon, color: NEUTRAL },
-  tabPick: { component: CrestTickIcon, color: NEUTRAL },
+  tabPick: { component: BallPuddleIcon, color: NEUTRAL }, // traced app icon (Michael, 2026-12-16)
   tabTable: { component: RankingIcon, color: NEUTRAL },
   tabInfo: { component: InfoIcon, color: NEUTRAL },
   tabPools: { component: SoccerBallIcon, color: NEUTRAL },
@@ -135,6 +136,7 @@ const ICONS = {
   // Controls
   back: { component: CaretLeftIcon, color: 'textPrimary' },
   forward: { component: CaretRightIcon, color: 'textTertiary' },
+  expand: { component: CaretDownIcon, color: 'textSecondary' }, // collapsible section headers
   close: { component: XIcon, color: 'textPrimary' },
   search: { component: MagnifyingGlassIcon, color: NEUTRAL },
   edit: { component: PencilSimpleIcon, color: NEUTRAL },

@@ -1,4 +1,6 @@
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, RefreshControl, Image } from 'react-native';
+import { LeagueThemeProvider } from '../theme';
+import usePoolLeague from '../hooks/usePoolLeague';
 import { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/colors';
@@ -8,7 +10,7 @@ import apiService from '../api/apiService';
 import { createStyles } from './styles/PoolDetailScreen.styles';
 import { formatGoalDifference } from '../utils/format';
 
-export default function TeamPicksScreen({ route, navigation }) {
+function TeamPicks({ route, navigation }) {
   const { poolId, userId, teamId, teamName, teamLogo } = route.params;
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -203,5 +205,15 @@ export default function TeamPicksScreen({ route, navigation }) {
         </ScrollView>
       )}
     </View>
+  );
+}
+
+// Same league colours as the pool it was opened from.
+export default function TeamPicksScreen(props) {
+  const league = usePoolLeague(props.route.params?.competitionId ?? null);
+  return (
+    <LeagueThemeProvider league={league}>
+      <TeamPicks {...props} />
+    </LeagueThemeProvider>
   );
 }

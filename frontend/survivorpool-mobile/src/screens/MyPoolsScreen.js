@@ -41,6 +41,10 @@ export default function MyPoolsScreen({ route, navigation }) {
       // decided) move to the archive in the Profile tab instead of
       // cluttering the active list here.
       setPools(userPools.filter(pool => pool.is_active !== false));
+      // Look up each pool's league now so its colours show on the first frame.
+      [...new Set(userPools.map((p) => p.competition_id).filter(Boolean))].forEach((id) =>
+        apiService.getLeagueId(id).catch(() => {})
+      );
     } catch (error) {
       console.error('Error loading pools:', error);
     } finally {
@@ -172,7 +176,8 @@ export default function MyPoolsScreen({ route, navigation }) {
                 key={pool.pool_id || pool.id}
                 style={styles.poolCard}
                 onPress={() => navigation.navigate('PoolDetail', { 
-                  poolId: pool.pool_id || pool.id, 
+                  poolId: pool.pool_id || pool.id,
+                  competitionId: pool.competition_id ?? null, 
                   userId,
                   poolName: pool.name 
                 })}

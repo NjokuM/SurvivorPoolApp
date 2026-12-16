@@ -7,18 +7,73 @@
 //                   stepper or an "Adjust rules" text button). The header
 //                   row is then 44 tall.
 //   footer          footnote text under the container
+//   collapsed, onToggle  make the section collapsible: the whole header
+//                   row toggles it, with a caret that turns; collapsed hides
+//                   the rows and footer. `summary` shows in the header while
+//                   collapsed (e.g. "12 gameweeks").
 //   children        rows. Every row except the last gets a divider: rows
 //                   that take a `divider` prop (ListRow, TableRow,
 //                   Skeleton.Row) receive divider={false} when last, unless
 //                   the caller set it explicitly.
 //   style, containerStyle
 import { Children, cloneElement, isValidElement } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import Icon from './Icon';
 import { makeStyles, fontScale } from '../theme';
 
-export default function ListGroup({ header, headerTrailing, footer, children, style, containerStyle, testID }) {
+export default function ListGroup({
+  header,
+  headerTrailing,
+  footer,
+  children,
+  style,
+  containerStyle,
+  testID,
+  collapsed = false,
+  onToggle,
+  summary,
+}) {
   const styles = useStyles();
   const rows = Children.toArray(children).filter(Boolean);
+
+  if (onToggle) {
+    return (
+      <View style={style} testID={testID}>
+        <Pressable
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityLabel={header}
+          accessibilityState={{ expanded: !collapsed }}
+          style={({ pressed }) => [styles.headerRow, styles.toggleRow, pressed && styles.togglePressed]}
+        >
+          <Text maxFontSizeMultiplier={fontScale.body} style={[styles.header, styles.headerFlex]}>
+            {header}
+          </Text>
+          {collapsed && summary ? (
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.summary}>
+              {summary}
+            </Text>
+          ) : null}
+          <Icon name="expand" size="sm" style={collapsed ? styles.caretCollapsed : null} />
+        </Pressable>
+        {collapsed ? null : (
+          <>
+            <View style={[styles.container, containerStyle]}>
+              {rows.map((row, i) => {
+                if (!isValidElement(row) || row.props.divider !== undefined) return row;
+                return cloneElement(row, { divider: i < rows.length - 1 });
+              })}
+            </View>
+            {footer ? (
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.footer}>
+                {footer}
+              </Text>
+            ) : null}
+          </>
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={style} testID={testID}>
@@ -62,6 +117,10 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     paddingLeft: space.lg,
   },
   header: { ...type.footnoteStrong, color: colors.textSecondary },
+  toggleRow: { paddingRight: space.lg, gap: space.sm, borderRadius: radius.md },
+  togglePressed: { backgroundColor: colors.pressed },
+  summary: { ...type.footnote, color: colors.textTertiary },
+  caretCollapsed: { transform: [{ rotate: '-90deg' }] },
   headerFlex: { flex: 1 },
   container: {
     backgroundColor: colors.surface,

@@ -650,6 +650,22 @@ export const getCompetitions = async () => {
   return res.data;
 };
 
+// A competition's API-Football league id (competitions.external_id), which
+// picks the pool's league theme. Cached for the session: it never changes.
+const leagueIdCache = new Map();
+export const getLeagueId = async (competitionId) => {
+  if (!competitionId) return null;
+  if (leagueIdCache.has(competitionId)) return leagueIdCache.get(competitionId);
+  if (USE_MOCK_DATA) return null;
+  const res = await API.get(`/competitions/leagues/${competitionId}`);
+  const leagueId = res.data?.external_id ?? null;
+  leagueIdCache.set(competitionId, leagueId);
+  return leagueId;
+};
+// Synchronous read of the cache, so a pool opened before can theme its
+// first frame.
+export const cachedLeagueId = (competitionId) => leagueIdCache.get(competitionId);
+
 // Valid range/default for max_picks_per_team in a league, given how many
 // gameweeks remain and how many teams exist - so a pool can't be set up
 // with a limit too low to reach the end of the season.
@@ -979,6 +995,8 @@ export default {
   getMemberDoubleWeeks,
   setMemberDoubleWeeks,
   getCompetitions,
+  getLeagueId,
+  cachedLeagueId,
   getPickLimits,
   getTeams,
   getFixtures,

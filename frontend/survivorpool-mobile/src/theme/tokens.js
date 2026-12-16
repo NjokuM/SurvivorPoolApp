@@ -2,7 +2,7 @@
 // `light` and `dark` have identical keys. Screens get them via useTheme().
 import { Platform, StyleSheet } from 'react-native';
 import {
-  purple,
+  pitch,
   green,
   neutralLight as nl,
   neutralDark as nd,
@@ -21,8 +21,8 @@ export const light = {
   surfaceSunken: nl[50],
   border: nl[150],
   borderStrong: nl[200],
-  pressed: 'rgba(27,20,34,0.06)',
-  overlay: 'rgba(17,12,21,0.48)',
+  pressed: 'rgba(17,26,21,0.06)',
+  overlay: 'rgba(7,12,9,0.48)',
   skeleton: extra.skeletonLight,
   textPrimary: nl[900],
   textSecondary: nl[600],
@@ -31,11 +31,11 @@ export const light = {
   disabledFill: nl[100],
 
   // Brand and action
-  brand: purple[800],
+  brand: pitch[800],
   onBrand: extra.white,
-  onBrandSecondary: purple[200],
-  brandText: purple[800],
-  brandSubtle: purple[100],
+  onBrandSecondary: pitch[200],
+  brandText: pitch[700],
+  brandSubtle: pitch[100],
   accent: green[550],
   accentPressed: green[600],
   onAccent: extra.onAccent,
@@ -101,7 +101,7 @@ export const dark = {
   surfaceSunken: nd[0],
   border: nd[200],
   borderStrong: nd[300],
-  pressed: 'rgba(245,242,248,0.08)',
+  pressed: 'rgba(242,245,243,0.08)',
   overlay: 'rgba(0,0,0,0.6)',
   skeleton: extra.skeletonDark,
   textPrimary: nd[900],
@@ -110,10 +110,10 @@ export const dark = {
   textDisabled: nd[500],
   disabledFill: nd[175],
 
-  brand: purple[850],
+  brand: pitch[900],
   onBrand: extra.white,
-  onBrandSecondary: purple[200],
-  brandText: purple[300],
+  onBrandSecondary: pitch[200],
+  brandText: pitch[300],
   brandSubtle: extra.brandSubtleDark,
   accent: green[500],
   accentPressed: green[650],

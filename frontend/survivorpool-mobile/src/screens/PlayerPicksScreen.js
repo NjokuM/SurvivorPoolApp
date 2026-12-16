@@ -2,6 +2,9 @@
 // Opened from a row in the pool's Players table. Everything is passed in
 // from that row, so this screen shows the same snapshot as the table it came
 // from and makes no API calls (hence no loading or error state).
+import { LeagueThemeProvider } from '../theme';
+import usePoolLeague from '../hooks/usePoolLeague';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
@@ -18,7 +21,7 @@ const SPOKEN = { win: 'won', draw: 'drew', loss: 'lost', missed: 'missed pick', 
 
 const kindOf = (pick) => RESULT_KIND[pick.result] ?? (pick.missed ? 'missed' : pick.state === 'live' ? 'live' : 'waiting');
 
-export default function PlayerPicksScreen({ route, navigation }) {
+function PlayerPicks({ route, navigation }) {
   const {
     username,
     isCurrentUser,
@@ -42,6 +45,10 @@ export default function PlayerPicksScreen({ route, navigation }) {
   const { layout } = useTheme();
   const { fontScale: scale } = useWindowDimensions();
   const stacked = scale > layout.table.stackAbove;
+  // Both sections collapse, as the season makes them long (Michael,
+  // 2026-12-16). Open by default.
+  const [picksLeftOpen, setPicksLeftOpen] = useState(true);
+  const [picksOpen, setPicksOpen] = useState(true);
 
   const out = hasLives && livesLeft === 0;
   const counts = record ?? {
@@ -101,10 +108,24 @@ export default function PlayerPicksScreen({ route, navigation }) {
           </View>
 
           {/* 2. Picks left per team (the old pick grid, Michael 2026-12-16) */}
-          {teams.length ? <PicksLeftGrid teams={teams} picks={picks} limit={maxPicksPerTeam} /> : null}
+          {teams.length ? (
+            <PicksLeftGrid
+              teams={teams}
+              picks={picks}
+              limit={maxPicksPerTeam}
+              collapsed={!picksLeftOpen}
+              onToggle={() => setPicksLeftOpen((v) => !v)}
+            />
+          ) : null}
 
           {/* 3. Picks */}
-          <ListGroup header="Picks" style={styles.picks}>
+          <ListGroup
+            header="Picks"
+            style={styles.picks}
+            collapsed={!picksOpen}
+            onToggle={() => setPicksOpen((v) => !v)}
+            summary={weeks.length ? plural(weeks.length, 'gameweek', 'gameweeks') : undefined}
+          >
             {weeks.length ? (
               <View style={styles.columns} divider={false} accessible={false} importantForAccessibility="no-hide-descendants">
                 <Text maxFontSizeMultiplier={fontScale.compact} style={[styles.columnText, styles.gwColumn]}>
@@ -218,7 +239,7 @@ function PickBlock({ pick, hasLives, stacked }) {
 }
 
 // How many more times this player can pick each team.
-function PicksLeftGrid({ teams, picks, limit }) {
+function PicksLeftGrid({ teams, picks, limit, collapsed, onToggle }) {
   const styles = useStyles();
   const { layout } = useTheme();
   const used = {};
@@ -227,7 +248,13 @@ function PicksLeftGrid({ teams, picks, limit }) {
   });
   const sorted = [...teams].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
   return (
-    <ListGroup header="Picks left" style={styles.picksLeft}>
+    <ListGroup
+      header="Picks left"
+      style={styles.picksLeft}
+      collapsed={collapsed}
+      onToggle={onToggle}
+      summary={plural(sorted.filter((t) => (used[t.id] ?? 0) < limit).length, 'team', 'teams') + ' available'}
+    >
       <View style={styles.grid} divider={false}>
         {sorted.map((team) => {
           const left = Math.max(0, limit - (used[team.id] ?? 0));
@@ -335,3 +362,13 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   tileMuted: { color: colors.textDisabled },
   picksLeft: { marginTop: space.xxl },
 }));
+
+// Same league colours as the pool it was opened from.
+export default function PlayerPicksScreen(props) {
+  const league = usePoolLeague(props.route.params?.competitionId ?? null);
+  return (
+    <LeagueThemeProvider league={league}>
+      <PlayerPicks {...props} />
+    </LeagueThemeProvider>
+  );
+}

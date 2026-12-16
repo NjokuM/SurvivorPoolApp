@@ -7,6 +7,8 @@
 // API calls are unchanged: getHomeScreenData + getTeamLeaderboard on load,
 // createPick / updatePick to save, activate/deactivateDoubleWeek,
 // setDoubleWeekAllowance, leavePool and deletePool.
+import { LeagueThemeProvider } from '../theme';
+import usePoolLeague from '../hooks/usePoolLeague';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,7 +40,7 @@ const TABS = FEATURES.historyTab
   ? [...POOL_TABS.slice(0, 3), { key: 'history', label: 'History', icon: 'pending' }, POOL_TABS[3]]
   : POOL_TABS;
 
-export default function PoolDetailScreen({ route, navigation }) {
+function PoolDetail({ route, navigation, onCompetition }) {
   const { poolId, userId, poolName } = route.params;
   const { colors, isDark, layout, motion, space } = useTheme();
   const styles = useStyles();
@@ -94,6 +96,7 @@ export default function PoolDetailScreen({ route, navigation }) {
       setTeamLeaderboard(teamBoard ?? []);
       setTeamBoardFailed(teamBoard === null);
       setPool(data.pool);
+      if (data.pool?.competition_id) onCompetition?.(data.pool.competition_id);
       setUserStats(data.userStats);
       setLeaderboard(data.leaderboard);
       setTeams(data.teams);
@@ -441,6 +444,7 @@ export default function PoolDetailScreen({ route, navigation }) {
 
   const openPlayer = (entry, { record, shared }) => {
     navigation.navigate('PlayerPicks', {
+      competitionId: pool?.competition_id ?? null,
       username: entry.username,
       isCurrentUser: entry.user_id === userId,
       poolName: displayName,
@@ -490,6 +494,7 @@ export default function PoolDetailScreen({ route, navigation }) {
 
   const openTeam = (team) => {
     navigation.navigate('TeamPicks', {
+      competitionId: pool?.competition_id ?? null,
       poolId,
       userId,
       teamId: team.team_id,
@@ -794,3 +799,16 @@ const useStyles = makeStyles(({ colors, space, layout, elevation }) => ({
   },
   barDark: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));
+
+// Inside a pool the brand colours follow its league (theme/leagues.js).
+// The competition comes from the route when the pools list knows it, and
+// from the loaded pool otherwise.
+export default function PoolDetailScreen(props) {
+  const [competitionId, setCompetitionId] = useState(props.route.params?.competitionId ?? null);
+  const league = usePoolLeague(competitionId);
+  return (
+    <LeagueThemeProvider league={league}>
+      <PoolDetail {...props} onCompetition={setCompetitionId} />
+    </LeagueThemeProvider>
+  );
+}

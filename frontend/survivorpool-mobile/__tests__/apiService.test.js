@@ -31,6 +31,8 @@ import {
   getDoubleWeeks,
   activateDoubleWeek,
   playDoubleWeek,
+  getLeagueId,
+  cachedLeagueId,
   deactivateDoubleWeek,
   setDoubleWeekAllowance,
   getMemberDoubleWeeks,
@@ -596,5 +598,22 @@ describe('Picks API', () => {
 
     expect(API.put).toHaveBeenCalledWith('/picks/1', { team_id: 7 });
     expect(updated.team_id).toBe(7);
+  });
+});
+
+describe('getLeagueId', () => {
+  it('reads the league id once and caches it', async () => {
+    API.get.mockResolvedValueOnce({ data: { id: 7, external_id: 39, name: 'Premier League' } });
+    expect(cachedLeagueId(7)).toBeUndefined();
+    expect(await getLeagueId(7)).toBe(39);
+    expect(API.get).toHaveBeenCalledWith('/competitions/leagues/7');
+    API.get.mockClear();
+    expect(await getLeagueId(7)).toBe(39);
+    expect(API.get).not.toHaveBeenCalled();
+    expect(cachedLeagueId(7)).toBe(39);
+  });
+
+  it('returns null without a competition', async () => {
+    expect(await getLeagueId(null)).toBeNull();
   });
 });

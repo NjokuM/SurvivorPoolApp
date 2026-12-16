@@ -77,6 +77,7 @@ function Success({ navigation, userId, created }) {
     navigation.setParams({ created: undefined });
     navigation.navigate('PoolDetail', {
       poolId: created.id,
+      competitionId: created.competition_id ?? null,
       userId,
       poolName: created.name || 'Pool',
     });

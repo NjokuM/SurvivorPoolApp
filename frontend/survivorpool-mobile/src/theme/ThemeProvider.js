@@ -6,6 +6,7 @@ import { StyleSheet, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { light, dark, space, radius, elevation, layout, motion, iconSize, opacity } from './tokens';
 import { type } from './typography';
+import { leagueThemeFor } from './leagues';
 
 export const THEME_STORAGE_KEY = 'theme';
 const PREFERENCES = ['system', 'light', 'dark'];
@@ -20,6 +21,8 @@ export const DEFAULT_PREFERENCE = 'light';
 const buildTheme = (isDark, preference, setPreference) => ({
   colors: isDark ? dark : light,
   isDark,
+  // Identifies the colour set for makeStyles' cache: 'app' or 'league:<id>'.
+  themeKey: 'app',
   preference,
   setPreference,
   type,
@@ -72,14 +75,28 @@ export function ThemeProvider({ children }) {
 
 export const useTheme = () => useContext(ThemeContext);
 
-// Builds a style hook from a factory. Styles are created once per scheme and
+// Inside a pool: swaps the brand and accent colours for the pool's league
+// (theme/leagues.js). `league` is the API-Football league id; unknown
+// leagues and null keep the app's own colours.
+export function LeagueThemeProvider({ league, children }) {
+  const parent = useContext(ThemeContext);
+  const value = useMemo(() => {
+    const overrides = leagueThemeFor(league, parent.isDark);
+    if (!overrides) return parent;
+    return { ...parent, colors: { ...parent.colors, ...overrides }, themeKey: `league:${league}` };
+  }, [parent, league]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+// Builds a style hook from a factory. Styles are created once per scheme
+// (and league theme) and
 // shared by every component that uses the hook, so screens stop creating
 // styles on each render.
 export function makeStyles(factory) {
   const cache = {};
   return function useStyles() {
     const theme = useTheme();
-    const key = theme.isDark ? 'dark' : 'light';
+    const key = `${theme.isDark ? 'dark' : 'light'}:${theme.themeKey ?? 'app'}`;
     if (!cache[key]) cache[key] = StyleSheet.create(factory(theme));
     return cache[key];
   };

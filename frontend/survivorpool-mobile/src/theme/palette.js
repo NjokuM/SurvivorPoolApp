@@ -2,16 +2,15 @@
 // Only tokens.js imports this file. Screens and components use the semantic
 // tokens from useTheme(), never these values.
 
-export const purple = {
-  950: '#110C15',
-  900: '#2C0734',
-  850: '#3A0F45',
-  800: '#3D0A49', // brand
-  700: '#4E1A5B',
-  600: '#66297A',
-  300: '#D3B3E2',
-  200: '#D9C8E0',
-  100: '#F1EAF5',
+// The app's own brand (outside a league-themed pool): a deep pitch green.
+export const pitch = {
+  950: '#071F14',
+  900: '#0A2C1C',
+  800: '#0B3D27', // brand
+  700: '#0F5236',
+  300: '#7FD9A8',
+  200: '#BFE6CF',
+  100: '#E2F3E9',
 };
 
 export const green = {
@@ -31,34 +30,36 @@ export const green = {
   960: '#10301F',
 };
 
+// Greys with a faint green cast to sit with the green brand (Michael,
+// 2026-12-16: "white and green, a bit more distinct").
 export const neutralLight = {
   0: '#FFFFFF',
-  25: '#F6F4F8',
-  50: '#EFECF3',
-  75: '#ECEAF0',
-  100: '#E9E6EE',
-  150: '#E4E0EA',
-  200: '#C9C2D3',
-  400: '#ADA6B8',
-  500: '#6B6378',
-  600: '#5C5468',
-  900: '#1B1422',
+  25: '#F6F8F7',
+  50: '#EEF2F0',
+  75: '#EBEFED',
+  100: '#E6EBE8',
+  150: '#E1E6E3',
+  200: '#C6CEC9',
+  400: '#A5AEA8',
+  500: '#64706A',
+  600: '#53605A',
+  900: '#111A15',
 };
 
 export const neutralDark = {
-  0: '#0B080E',
-  50: '#110C15',
-  100: '#1B1520',
-  150: '#241D2A',
-  175: '#2A2431',
-  200: '#2E2735',
-  250: '#342C3B',
-  300: '#423A4B',
-  500: '#5B5465',
-  600: '#928A9E',
-  700: '#B8AFC3',
-  750: '#C9C1D3',
-  900: '#F5F2F8',
+  0: '#070A08',
+  50: '#0C110E',
+  100: '#141B17',
+  150: '#1B231F',
+  175: '#212A25',
+  200: '#26302A',
+  250: '#2C3731',
+  300: '#3B4740',
+  500: '#56635C',
+  600: '#8C9891',
+  700: '#B3BDB7',
+  750: '#C6CFCA',
+  900: '#F2F5F3',
 };
 
 export const red = {
@@ -101,12 +102,12 @@ export const blue = {
 // One-off values from the token table (section 1.3) that sit between the
 // scale steps. Kept here so tokens.js stays free of literals.
 export const extra = {
-  brandSubtleDark: '#2A2033',
-  skeletonLight: '#ECE8F0',
-  skeletonDark: '#251E2B',
-  onAccent: '#22062A',
-  toastBgLight: '#2A2230',
-  shadow: '#120A18',
+  brandSubtleDark: '#12301F',
+  skeletonLight: '#E8EDEA',
+  skeletonDark: '#1F2823',
+  onAccent: '#04210F',
+  toastBgLight: '#1C2620',
+  shadow: '#08120C',
   black: '#000000',
   white: '#FFFFFF',
 };

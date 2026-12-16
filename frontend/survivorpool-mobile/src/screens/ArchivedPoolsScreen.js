@@ -74,6 +74,7 @@ export default function ArchivedPoolsScreen({ route, navigation }) {
                 style={styles.poolCard}
                 onPress={() => navigation.navigate('PoolDetail', {
                   poolId: pool.pool_id || pool.id,
+                  competitionId: pool.competition_id ?? null,
                   userId,
                   poolName: pool.name,
                 })}
