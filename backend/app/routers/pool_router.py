@@ -16,7 +16,7 @@ from app.schemas.pool_schema import (
     TeamPicksResponse,
 )
 from sqlalchemy import select
-from app.models.competiton_data import Team
+from app.models.competiton_data import Competition, Team
 from app.crud import pool_crud, competition_crud
 from app.services import leaderboard
 from app.services.double_weeks import suggested_double_weeks, MAX_DOUBLE_WEEKS
@@ -42,6 +42,14 @@ async def get_pool_by_id(pool_id: int, db: AsyncSession = Depends(get_db), curre
 async def create_pool(pool_data: PoolCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     # created_by is authoritative from the token, not whatever the client sent.
     pool_data.created_by = current_user.id
+
+    # Cups have no gameweek-by-gameweek season, so they can't run a pool
+    # (Michael, 2026-12-16).
+    competition = (await db.execute(
+        select(Competition).where(Competition.id == pool_data.competition_id)
+    )).scalar_one_or_none()
+    if competition and (competition.type or "").lower() == "cup":
+        raise HTTPException(status_code=400, detail="Cups can't be used for a pool. Pick a league instead.")
 
     # get_pick_limits already resolves "no start_gameweek given" down to a
     # real gameweek (current, or a nominal 1 if the competition has no
