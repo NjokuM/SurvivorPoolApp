@@ -50,6 +50,14 @@ my_postgres`, not starting a different Postgres.
 
 ## Season rollover checklist
 
+**Automatic since 2026-12-16:** the weekly refresh
+(`POST /external/football/scheduler/weekly-refresh`) checks every league
+whose latest season has no upcoming fixtures and imports the next season
+(league row, teams, fixtures) as soon as API-Football has its fixtures.
+Until then the app shows the league as between seasons and the backend
+refuses new pools on it. This only works if the weekly refresh is actually
+scheduled; the manual steps below are the fallback.
+
 Do this once a year, ahead of each new season (European domestic leagues
 typically start mid-August):
 

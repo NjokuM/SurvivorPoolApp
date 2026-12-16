@@ -11,8 +11,9 @@ from sqlalchemy import select, distinct
 from app.models.competiton_data import Fixture, Competition
 from app.models.pool import Pool
 from app.services.results import process_gameweek_results
+from app.services import football_api
 from app.services.football_api import update_fixtures_from_api
-from app.schemas.competition_schema import FixtureFilters
+from app.schemas.competition_schema import FixtureFilters, LeagueFilters, TeamFilters
 
 
 # ------------------------------------------------------------
@@ -186,23 +187,35 @@ async def weekly_schedule_refresh(db: AsyncSession) -> Dict:
     import asyncio
     from app.database import async_session
     
+    # Leagues between seasons pick up next season once it's published,
+    # whether or not anyone has a pool in them yet.
+    async def background_rollover():
+        try:
+            async with async_session() as bg_db:
+                print(f"Season rollover: {await roll_over_finished_seasons(bg_db)}")
+        except Exception as e:
+            print(f"✗ Season rollover failed: {e}")
+
     # Get active competitions before spawning background task
     active_comp_ids = await get_active_competition_ids(db)
-    
+
     if not active_comp_ids:
+        asyncio.create_task(background_rollover())
         return {
             "status": "skipped",
-            "message": "No active competitions to refresh",
+            "message": "No active competitions to refresh; checking for new seasons",
             "triggered_at": datetime.now(timezone.utc).isoformat(),
         }
-    
+
     # Background task that runs independently
     async def background_refresh():
         leagues_synced = 0
         fixtures_updated = 0
         fixtures_inserted = 0
         errors = []
-        
+
+        await background_rollover()
+
         async with async_session() as bg_db:
             for comp_id in active_comp_ids:
                 comp_result = await bg_db.execute(
@@ -245,6 +258,56 @@ async def weekly_schedule_refresh(db: AsyncSession) -> Dict:
         "triggered_at": datetime.now(timezone.utc).isoformat(),
         "leagues_queued": len(active_comp_ids),
     }
+
+
+# ------------------------------------------------------------
+# 4b. NEW SEASONS
+# ------------------------------------------------------------
+async def finished_leagues(db: AsyncSession) -> List[Competition]:
+    """Each league's latest season row, where that season has no upcoming
+    fixtures (finished, or nothing synced). Cups are never rolled over."""
+    now = datetime.now(timezone.utc)
+    rows = (await db.execute(select(Competition))).scalars().all()
+    latest: Dict[int, Competition] = {}
+    for comp in rows:
+        if (comp.type or "").lower() == "cup":
+            continue
+        if comp.external_id not in latest or (comp.season or 0) > (latest[comp.external_id].season or 0):
+            latest[comp.external_id] = comp
+    finished = []
+    for comp in latest.values():
+        upcoming = (await db.execute(
+            select(Fixture.id).where(Fixture.competition_id == comp.id, Fixture.kickoff_time > now).limit(1)
+        )).scalar_one_or_none()
+        if upcoming is None:
+            finished.append(comp)
+    return finished
+
+
+async def roll_over_finished_seasons(db: AsyncSession) -> Dict:
+    """Between seasons (Michael, 2026-12-16): for each league whose latest
+    season is over, ask API-Football whether next season's fixtures are
+    out. Once they are, import the new season (league row, teams, fixtures)
+    the same way the manual season checklist in operations.md does, so the
+    league reopens for new pools on its own.
+
+    One API call per finished league per run while waiting; four when the
+    new season arrives. Leagues mid-season cost nothing."""
+    rolled, waiting, errors = [], [], []
+    for comp in await finished_leagues(db):
+        next_season = (comp.season or 0) + 1
+        try:
+            preview = await football_api.get_fixtures(FixtureFilters(league=comp.external_id, season=next_season))
+            if not preview.get("response"):
+                waiting.append(f"{comp.name} {next_season}")
+                continue
+            await football_api.store_league_from_api(db, LeagueFilters(id=comp.external_id, season=next_season))
+            await football_api.store_teams_from_api(db, TeamFilters(league=comp.external_id, season=next_season))
+            await football_api.store_fixtures_from_api(db, FixtureFilters(league=comp.external_id, season=next_season))
+            rolled.append(f"{comp.name} {next_season}")
+        except Exception as e:  # one league failing mustn't stop the rest
+            errors.append(f"{comp.name}: {e}")
+    return {"rolled_over": rolled, "waiting_for_fixtures": waiting, "errors": errors}
 
 
 # ------------------------------------------------------------

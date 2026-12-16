@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
+from datetime import datetime, timezone
 from app.database import get_db
 from app.models.user import User
 from app.dependencies.security import get_current_user
@@ -16,7 +17,7 @@ from app.schemas.pool_schema import (
     TeamPicksResponse,
 )
 from sqlalchemy import select
-from app.models.competiton_data import Competition, Team
+from app.models.competiton_data import Competition, Fixture, Team
 from app.crud import pool_crud, competition_crud
 from app.services import leaderboard
 from app.services.double_weeks import suggested_double_weeks, MAX_DOUBLE_WEEKS
@@ -50,6 +51,20 @@ async def create_pool(pool_data: PoolCreate, db: AsyncSession = Depends(get_db),
     )).scalar_one_or_none()
     if competition and (competition.type or "").lower() == "cup":
         raise HTTPException(status_code=400, detail="Cups can't be used for a pool. Pick a league instead.")
+
+    # Between seasons (the season is over and next season's fixtures aren't
+    # out yet) there's nothing left to pick, so no new pools until they are.
+    upcoming = (await db.execute(
+        select(Fixture.id).where(
+            Fixture.competition_id == pool_data.competition_id,
+            Fixture.kickoff_time > datetime.now(timezone.utc),
+        ).limit(1)
+    )).scalar_one_or_none()
+    if competition and upcoming is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{competition.name}'s season has finished. You can start a pool once next season's fixtures are out.",
+        )
 
     # get_pick_limits already resolves "no start_gameweek given" down to a
     # real gameweek (current, or a nominal 1 if the competition has no
