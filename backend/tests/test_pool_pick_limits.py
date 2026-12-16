@@ -17,10 +17,10 @@ from app.models.competiton_data import Competition, Team, Fixture
 from app.crud.competition_crud import get_pick_limits
 
 
-async def _seed_league(db_session, *, team_count, total_gameweeks, current_gameweek, external_id=39):
+async def _seed_league(db_session, *, team_count, total_gameweeks, current_gameweek, external_id=39, comp_type="League"):
     comp = Competition(
         external_id=external_id, name="Test League", season=2026,
-        country="Testland", type="League", logo="https://example.com/l.png",
+        country="Testland", type=comp_type, logo="https://example.com/l.png",
     )
     db_session.add(comp)
     await db_session.flush()
@@ -204,3 +204,27 @@ class TestPoolCreationUsesFormatAwareLimits:
 
         assert resp.status_code == 201, resp.text
         assert resp.json()["max_picks_per_team"] == 1
+
+
+class TestNoCupPools:
+    """Cups have no gameweek-by-gameweek season, so they can't run a pool."""
+
+    async def _create(self, client, auth_headers, test_user, comp):
+        return await client.post("/pools/create", headers=auth_headers, json={
+            "name": "Cup Pool", "competition_id": comp.id, "start_gameweek": 1,
+            "has_lives": True, "created_by": test_user.id,
+        })
+
+    @pytest.mark.asyncio
+    async def test_cup_rejected(self, client, db_session, test_user, auth_headers):
+        comp = await _seed_league(db_session, team_count=8, total_gameweeks=4, current_gameweek=1,
+                                  external_id=359, comp_type="Cup")
+        resp = await self._create(client, auth_headers, test_user, comp)
+        assert resp.status_code == 400
+        assert "Cups can't be used for a pool" in resp.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_league_still_allowed(self, client, db_session, test_user, auth_headers):
+        comp = await _seed_league(db_session, team_count=10, total_gameweeks=36, current_gameweek=1, external_id=357)
+        resp = await self._create(client, auth_headers, test_user, comp)
+        assert resp.status_code == 201, resp.text
