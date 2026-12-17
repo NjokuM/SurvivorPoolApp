@@ -20,6 +20,7 @@ import useReduceMotion from '../hooks/useReduceMotion';
 import Icon from './Icon';
 import Pill from './Pill';
 import { LivesHearts } from './StatBlock';
+import { TeamCrest } from './TeamLabel';
 import TeamResultChip from './TeamResultChip';
 import TintIcon from './TintIcon';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
@@ -68,13 +69,18 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const subtitle = pool.playerCount ? `${kind}, ${plural(pool.playerCount, 'player', 'players')}` : kind;
   const movement = large ? pool.preview?.movement : null;
   const trail = large ? pool.preview?.trail ?? [] : [];
+  const pickTeams = status === 'picked' ? pool.preview?.currentPicks ?? [] : [];
 
   const spoken = [
     pool.name,
     pill?.label,
     survivor ? `${plural(livesLeft, 'life', 'lives')} left` : plural(stats.total_points ?? 0, 'point', 'points'),
     rank ? `rank ${rank}` : null,
-    countdown ? `deadline in ${countdown}` : null,
+    pickTeams.length
+      ? `picked ${pickTeams.map((t) => t.name).filter(Boolean).join(' and ')}`
+      : countdown
+        ? `deadline in ${countdown}`
+        : null,
     movement ? movementLabel(movement) : null,
   ]
     .filter(Boolean)
@@ -131,17 +137,32 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
             </Text>
           </View>
           <View style={styles.cellDivider} />
-          <View style={styles.cell}>
-            <Text
-              maxFontSizeMultiplier={fontScale.body}
-              style={[styles.cellValue, urgent && status === 'pickNeeded' && { color: colors.warningText }]}
-            >
-              {countdown ?? '–'}
-            </Text>
-            <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
-              Deadline
-            </Text>
-          </View>
+          {pickTeams.length ? (
+            // Picked: the team's badge instead of the countdown (Michael,
+            // 2026-12-17). Two badges in a double week.
+            <View style={styles.cell}>
+              <View style={styles.crests}>
+                {pickTeams.map((team, i) => (
+                  <TeamCrest key={`${team.id}-${i}`} uri={team.logo} size={24} />
+                ))}
+              </View>
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
+                {pickTeams.length > 1 ? 'Picks' : 'Pick'}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.cell}>
+              <Text
+                maxFontSizeMultiplier={fontScale.body}
+                style={[styles.cellValue, urgent && status === 'pickNeeded' && { color: colors.warningText }]}
+              >
+                {countdown ?? '–'}
+              </Text>
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
+                Deadline
+              </Text>
+            </View>
+          )}
         </View>
 
         {large ? (
@@ -215,6 +236,7 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
     marginTop: space.lg,
   },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40, gap: space.xs },
+  crests: { flexDirection: 'row', gap: 4, height: 24, alignItems: 'center' },
   cellDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.border },
   cellValue: { ...type.subheadStrong, ...tabular, color: colors.textPrimary },
   cellLabel: { ...type.caption, color: colors.textSecondary },

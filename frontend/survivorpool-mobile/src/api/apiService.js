@@ -3,7 +3,7 @@
 
 import API from './api';
 import { storeTokens, storeUser, getAccessToken, clearAuth } from '../utils/tokenStorage';
-import { pickTrail, rankMovement } from '../utils/poolPreview';
+import { currentPickTeams, pickTrail, rankMovement } from '../utils/poolPreview';
 import {
   MOCK_USERS,
   MOCK_POOLS,
@@ -386,13 +386,14 @@ export const getUserPools = async (userId) => {
 };
 
 // Helper: Get user pools with full pool details (makes additional calls)
-const buildPoolPreview = ({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives }) => {
+const buildPoolPreview = ({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives, gameweek }) => {
   try {
     const fixturesById = Object.fromEntries(poolFixtures.map((f) => [f.id, f]));
     const teamsById = Object.fromEntries((poolTeams || []).map((t) => [t.id, t]));
     return {
       trail: pickTrail({ poolPicks, fixturesById, teamsById, userId }),
       movement: rankMovement({ poolPicks, fixturesById, leaderboard, userId, hasLives }),
+      currentPicks: currentPickTeams({ poolPicks, fixturesById, teamsById, userId, gameweek }),
     };
   } catch (error) {
     return null; // the card just shows less
@@ -453,7 +454,7 @@ export const getUserPoolsWithDetails = async (userId) => {
           hasCurrentPick: !!userCurrentPick,
           playerCount: leaderboard.length,
           // The large home-screen card's preview (Michael, 2026-12-17).
-          preview: buildPoolPreview({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives: pool?.has_lives !== false }),
+          preview: buildPoolPreview({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives: pool?.has_lives !== false, gameweek: currentGameweek }),
         };
       } catch (error) {
         console.error(`Failed to fetch pool ${stats.pool_id}:`, error);

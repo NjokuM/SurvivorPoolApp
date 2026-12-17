@@ -22,6 +22,14 @@ export const pickTrail = ({ poolPicks = [], fixturesById = {}, teamsById = {}, u
       result: pickResult(pick, fixturesById[pick.fixture_id], now),
     }));
 
+// The teams the member has picked for this gameweek (two in a double
+// week), for the home card's Pick cell (Michael, 2026-12-17).
+export const currentPickTeams = ({ poolPicks = [], fixturesById = {}, teamsById = {}, userId, gameweek }) =>
+  poolPicks
+    .filter((p) => p.user_id === userId && p.team_id && gameweekOf(p, fixturesById) === gameweek)
+    .sort((a, b) => a.id - b.id)
+    .map((p) => teamsById[p.team_id] ?? { id: p.team_id, name: '' });
+
 // Rank with ties sharing a place ("1, 2, 2, 4"), ordered by lives (lives
 // pools) then points.
 const ranks = (rows, hasLives) => {

@@ -90,3 +90,18 @@ describe('orderPools', () => {
     expect(orderPools(pools, (p) => p.status).map((p) => p.id)).toEqual(['c', 'b', 'a', 'd']);
   });
 });
+
+describe('currentPickTeams', () => {
+  const { currentPickTeams } = require('../src/utils/poolPreview');
+  it('returns this gameweek’s picked teams, both in a double week', () => {
+    const poolPicks = [
+      { id: 5, user_id: 7, team_id: 11, fixture_id: 3 },
+      { id: 4, user_id: 7, team_id: 10, fixture_id: 3 },
+      { id: 1, user_id: 7, team_id: 10, fixture_id: 1 },
+      { id: 6, user_id: 8, team_id: 10, fixture_id: 3 },
+    ];
+    const teams = currentPickTeams({ poolPicks, fixturesById, teamsById, userId: 7, gameweek: 3 });
+    expect(teams.map((t) => t.short_name)).toEqual(['ARS', 'CHE']);
+    expect(currentPickTeams({ poolPicks, fixturesById, teamsById, userId: 7, gameweek: 2 })).toEqual([]);
+  });
+});
