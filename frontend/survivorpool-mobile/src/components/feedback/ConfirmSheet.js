@@ -41,7 +41,7 @@ import { describeError } from '../../api/errors';
 import { useTheme, makeStyles, fontScale } from '../../theme';
 
 const DEFAULT_MISMATCH = 'Type your username exactly as shown.';
-const PERMANENT_HINT = "Can't be undone";
+const PERMANENT_HINT = 'Can’t be undone';
 
 export default function ConfirmSheet({ request, onClosed }) {
   const {

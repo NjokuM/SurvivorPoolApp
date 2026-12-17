@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, ActivityIndicator, Platform } from 'react-native';
+import { View, ActivityIndicator, Platform, StyleSheet } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -12,6 +12,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { AppProvider } from './src/context/AppContext';
 import { ThemeProvider } from './src/theme';
 import { useTheme } from './src/theme/colors';
+import { useTheme as useAppTheme, weight } from './src/theme';
 import AppToast from './src/components/feedback/AppToast';
 import { ConfirmSheetProvider } from './src/components/feedback/ConfirmSheetProvider';
 import apiService from './src/api/apiService';
@@ -59,7 +60,7 @@ authEvents.onSessionExpired = () => {
 // Bottom Tab Navigator (Main App after login)
 function MainTabs({ route }) {
   const { userId } = route.params;
-  const { colors } = useTheme();
+  const theme = useAppTheme();
 
   // Every path into the authenticated app (login, signup, Google, Apple,
   // or a silently-restored session) lands here, so this is the one place
@@ -82,23 +83,20 @@ function MainTabs({ route }) {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        // Height and bottom padding come from react-navigation, so the bar
+        // follows the safe area (no fixed 28pt on phones without a home
+        // indicator). Same colours as the pool tab bar (design review,
+        // 2026-12-17).
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          paddingTop: 8,
-          paddingBottom: 28,
-          height: 80,
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
         },
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          marginTop: 4,
-        },
+        tabBarActiveTintColor: theme.colors.brandText,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
+        tabBarLabelStyle: { ...theme.type.caption, fontWeight: weight.semibold },
         tabBarIcon: ({ focused, color }) => (
-          <Icon name={TAB_ICONS[route.name]} size={24} weight={focused ? 'fill' : 'regular'} color={color} />
+          <Icon name={TAB_ICONS[route.name]} size="md" weight={focused ? 'fill' : 'regular'} color={color} />
         ),
       })}
     >

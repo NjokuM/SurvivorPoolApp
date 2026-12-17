@@ -85,7 +85,7 @@ export default function CreatePoolCompetitionScreen({ route, navigation }) {
       <EmptyState
         variant="error"
         inline
-        title="Couldn't load competitions"
+        title='Couldn’t load competitions'
         body="Check your connection and try again."
         action={{ label: 'Try again', onPress: retry, loading: retrying, variant: 'secondary' }}
       />

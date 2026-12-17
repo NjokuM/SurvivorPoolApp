@@ -33,7 +33,7 @@ const LOGIN_MARK = require('../../assets/brand/login-mark.png');
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_INVALID = 'Enter a valid email, like name@example.com.';
 const WRONG_CREDENTIALS = 'Email or password is wrong.';
-const SOCIAL_FALLBACK = "Sign-in didn't complete. Try again.";
+const SOCIAL_FALLBACK = 'Sign-in didn’t complete. Try again.';
 
 export default function LoginScreen({ navigation, route }) {
   const { colors, isDark, layout, space, radius, type } = useTheme();
@@ -59,7 +59,7 @@ export default function LoginScreen({ navigation, route }) {
   // Signed out after the session expired: say so once on arrival.
   useEffect(() => {
     if (route?.params?.sessionExpired) {
-      toast.info("You've been signed out", { detail: 'Your session has expired. Sign in again.' });
+      toast.info('You’ve been signed out', { detail: 'Your session has expired. Sign in again.' });
     }
   }, [route?.params?.sessionExpired]);
 

@@ -131,7 +131,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
       if (hasData.current) {
         // Content is already on screen: keep it (voice.md 6.3).
         // The live auto-refresh retries quietly a minute later.
-        if (!silent) toast.error("Couldn't refresh", { detail: 'Check your connection and try again.' });
+        if (!silent) toast.error('Couldn’t refresh', { detail: 'Check your connection and try again.' });
       } else {
         setLoadError(describeError(error).kind);
       }
@@ -186,9 +186,9 @@ function PoolDetail({ route, navigation, onCompetition }) {
   const handleLeavePool = () => {
     confirm({
       title: `Leave ${displayName}?`,
-      body: "Your picks and points in this pool will be deleted. You can rejoin with the invite code, but you'll start from zero.",
+      body: 'Your picks and points in this pool will be deleted. You can rejoin with the invite code, but you’ll start from zero.',
       confirmLabel: 'Leave pool',
-      errorTitle: "Couldn't leave the pool.",
+      errorTitle: 'Couldn’t leave the pool.',
       onConfirm: () => apiService.leavePool(poolId, userId),
       onDone: () => {
         navigation.goBack();
@@ -202,10 +202,10 @@ function PoolDetail({ route, navigation, onCompetition }) {
     confirm({
       title: `Delete ${displayName}?`,
       body: players > 1
-        ? `This removes the pool for all ${players} players, with every pick and result. It can't be undone.`
-        : "This removes the pool, with every pick and result. It can't be undone.",
+        ? `This removes the pool for all ${players} players, with every pick and result. It can’t be undone.`
+        : 'This removes the pool, with every pick and result. It can’t be undone.',
       confirmLabel: 'Delete pool',
-      errorTitle: "Couldn't delete the pool.",
+      errorTitle: 'Couldn’t delete the pool.',
       permanent: true,
       onConfirm: () => apiService.deletePool(poolId, userId),
       onDone: () => {
@@ -254,7 +254,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
       title: 'Both teams are in the same match',
       body: `${a} play ${b} in Gameweek ${pickGameweek}. Only one of them can win, but a draw scores for both. Pick both anyway?`,
       confirmLabel: 'Pick both',
-      errorTitle: "Couldn't save your picks.",
+      errorTitle: 'Couldn’t save your picks.',
       onConfirm: async () => {
         await save.run();
       },
@@ -268,7 +268,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
     const existing = weekPicksFor(gw);
     const picks = doubleSelection.map((teamId) => ({ team_id: teamId, fixture_id: fixtureForTeam(teamId, gw)?.id }));
     if (picks.some((p) => !p.fixture_id)) {
-      toast.error("Couldn't save your picks", { detail: `One of those teams doesn't play in Gameweek ${gw}.` });
+      toast.error('Couldn’t save your picks', { detail: `One of those teams doesn’t play in Gameweek ${gw}.` });
       return;
     }
     const allTeams = [...existing.map((p) => p.team_id), ...doubleSelection];
@@ -295,7 +295,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
       await save.run();
       save.done();
     } catch (error) {
-      toast.error("Couldn't save your picks", { error });
+      toast.error('Couldn’t save your picks', { error });
     } finally {
       setSaving(false);
     }
@@ -312,7 +312,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
     // Find fixture for the selected team in the selected gameweek
     const fixture = fixtureForTeam(selectedTeam, pickGameweek);
     if (!fixture) {
-      toast.error("Couldn't save your pick", { detail: `That team doesn't play in Gameweek ${pickGameweek}.` });
+      toast.error('Couldn’t save your pick', { detail: `That team doesn’t play in Gameweek ${pickGameweek}.` });
       return;
     }
 
@@ -359,7 +359,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
       await save.run();
       save.done();
     } catch (error) {
-      toast.error("Couldn't save your pick", { error });
+      toast.error('Couldn’t save your pick', { error });
     } finally {
       setSaving(false);
     }
@@ -409,13 +409,13 @@ function PoolDetail({ route, navigation, onCompetition }) {
             loadData();
           } catch (error) {
             loadData();
-            toast.error("Couldn't turn on the double week", { error });
+            toast.error('Couldn’t turn on the double week', { error });
           }
         },
         { detail: `Your second pick for Gameweek ${gw} is removed.` }
       );
     } catch (error) {
-      toast.error("Couldn't turn off the double week", { error });
+      toast.error('Couldn’t turn off the double week', { error });
     }
   };
 
@@ -455,7 +455,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
       }
       loadData();
     } catch (error) {
-      toast.error("Couldn't save double weeks", { error });
+      toast.error('Couldn’t save double weeks', { error });
     }
   };
 

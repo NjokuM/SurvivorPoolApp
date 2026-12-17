@@ -75,7 +75,7 @@ export default function CreatePoolNameScreen({ route, navigation }) {
       // Success lives on the New pool tab: pop the flow and show it there.
       navigation.popTo('Main', { userId, screen: 'JoinCreate', params: { userId, created } });
     } catch (error) {
-      toast.error("Couldn't create the pool", { error });
+      toast.error('Couldn’t create the pool', { error });
       setCreating(false);
     }
   };

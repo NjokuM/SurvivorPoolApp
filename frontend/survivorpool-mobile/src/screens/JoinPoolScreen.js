@@ -45,7 +45,7 @@ export default function JoinPoolScreen({ route, navigation }) {
       if (described.field === 'inviteCode') {
         setCodeError(described.message);
       } else {
-        toast.error("Couldn't join the pool", { error });
+        toast.error('Couldn’t join the pool', { error });
       }
     } finally {
       setJoining(false);

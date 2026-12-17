@@ -108,7 +108,7 @@ export default function ProfileScreen({ route, navigation }) {
       await apiService.updateNotificationPreferences({ [key]: value });
     } catch (error) {
       setter(!value);
-      toast.error("Couldn't update notifications", { error });
+      toast.error('Couldn’t update notifications', { error });
     }
   };
 
@@ -128,17 +128,17 @@ export default function ProfileScreen({ route, navigation }) {
     const username = user?.userName;
     if (!username) {
       // The sheet asks for the username, so it needs the profile loaded.
-      toast.error("Couldn't load your account", { detail: 'Check your connection and try again.' });
+      toast.error('Couldn’t load your account', { detail: 'Check your connection and try again.' });
       loadUserAndStats();
       return;
     }
     confirm({
       title: 'Delete your account?',
-      body: "This deletes your account, every pool you're admin of, and all your picks and stats. It can't be undone.",
+      body: 'This deletes your account, every pool you’re admin of, and all your picks and stats. It can’t be undone.',
       requireText: username,
       requireTextLabel: `Type ${username} to confirm`,
       confirmLabel: 'Delete account',
-      errorTitle: "Couldn't delete your account.",
+      errorTitle: 'Couldn’t delete your account.',
       permanent: true,
       onConfirm: () => apiService.deleteAccount(),
       onDone: () => {
@@ -150,7 +150,7 @@ export default function ProfileScreen({ route, navigation }) {
 
   const openUrl = (url) =>
     Linking.openURL(url).catch(() => {
-      toast.error("Couldn't open the page", { detail: 'Check your connection and try again.' });
+      toast.error('Couldn’t open the page', { detail: 'Check your connection and try again.' });
     });
 
   // Opens the mail composer with the one support template (voice.md C17).
@@ -163,7 +163,7 @@ export default function ProfileScreen({ route, navigation }) {
     const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Survivor Pool support')}&body=${encodeURIComponent(body)}`;
 
     Linking.openURL(mailtoUrl).catch(() => {
-      toast.error("Couldn't open your email app", {
+      toast.error('Couldn’t open your email app', {
         detail: `Email us at ${SUPPORT_EMAIL}.`,
         actionLabel: 'Copy',
         onAction: async () => {

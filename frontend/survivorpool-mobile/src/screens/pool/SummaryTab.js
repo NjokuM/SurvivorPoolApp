@@ -160,7 +160,7 @@ function Hero({ pool, me, userStats, leaderboard, myPicks, fixtures, fixturesByI
     // H11
     const outWeek = me?.eliminated_gameweek;
     body = (
-      <View style={styles.pickLine} accessible accessibilityLabel={`You're out. ${outWeek ? `Out in Gameweek ${outWeek}. ` : ''}You can still follow the table.`}>
+      <View style={styles.pickLine} accessible accessibilityLabel={`You’re out. ${outWeek ? `Out in Gameweek ${outWeek}. ` : ''}You can still follow the table.`}>
         <Icon name="lifeLost" size={layout.crest.hero} weight="fill" color={dark.lives} />
         <View style={styles.pickText}>
           <Text maxFontSizeMultiplier={fontScale.body} style={styles.heroTitle}>

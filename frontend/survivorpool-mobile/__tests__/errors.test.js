@@ -25,8 +25,8 @@ describe('describeError', () => {
 
     it.each([
       [401, 'session', 'Your session has expired. Sign in again.'],
-      [403, 'forbidden', "You don't have access to that any more."],
-      [404, 'notFound', "That's no longer available."],
+      [403, 'forbidden', 'You don’t have access to that any more.'],
+      [404, 'notFound', 'That’s no longer available.'],
       [429, 'rateLimited', 'Too many tries. Wait a minute and try again.'],
       [500, 'server', 'Something went wrong on our side. Try again in a minute.'],
       [503, 'server', 'Something went wrong on our side. Try again in a minute.'],
@@ -38,7 +38,7 @@ describe('describeError', () => {
       const error = axiosError(422, [{ loc: ['body', 'email'], msg: 'field required' }]);
       const result = describeError(error);
       expect(result.kind).toBe('invalid');
-      expect(result.message).toBe("Something in that form isn't right. Check it and try again.");
+      expect(result.message).toBe('Something in that form isn’t right. Check it and try again.');
       expect(result.message).not.toMatch(/object/);
     });
 
@@ -48,20 +48,20 @@ describe('describeError', () => {
     });
 
     it('uses the caller fallback for unknown errors', () => {
-      const result = describeError(apiError(400, 'weird'), { fallback: "Google sign-in didn't complete. Try again." });
-      expect(result.message).toBe("Google sign-in didn't complete. Try again.");
+      const result = describeError(apiError(400, 'weird'), { fallback: 'Google sign-in didn’t complete. Try again.' });
+      expect(result.message).toBe('Google sign-in didn’t complete. Try again.');
     });
   });
 
   describe('known server messages', () => {
     it.each([
-      ['Invalid session code', "That code doesn't match a pool. Check it and try again.", 'inviteCode'],
-      ['User already joined this pool', "You're already in this pool.", 'inviteCode'],
-      ['Current password is incorrect', "That's not your current password.", 'currentPassword'],
+      ['Invalid session code', 'That code doesn’t match a pool. Check it and try again.', 'inviteCode'],
+      ['User already joined this pool', 'You’re already in this pool.', 'inviteCode'],
+      ['Current password is incorrect', 'That’s not your current password.', 'currentPassword'],
       ['Email already in use', 'An account already uses this email. Sign in instead.', 'email'],
       ['Username already taken', 'That username is taken. Try another.', 'username'],
       ['Invalid or expired code', 'That code is wrong or has expired. Request a new one.', 'code'],
-      ["They've already used 3 double weeks - set at least 3", "They've already used 3 double weeks. Set 3 or more.", 'doubleWeeks'],
+      ["They've already used 3 double weeks - set at least 3", 'They’ve already used 3 double weeks. Set 3 or more.', 'doubleWeeks'],
     ])('maps "%s" to a field message', (detail, message, field) => {
       expect(describeError(axiosError(400, detail))).toMatchObject({ message, field });
     });
@@ -69,14 +69,14 @@ describe('describeError', () => {
     it.each([
       ['Cannot pick a fixture that has already started', 'That match has already kicked off. Pick another team.'],
       ['Cannot update pick after the fixture has started', 'That match has already kicked off. Pick another team.'],
-      ["You've already picked this team the maximum of 2 times in this pool.", "You've already picked this team 2 times. Pick another team."],
+      ["You've already picked this team the maximum of 2 times in this pool.", 'You’ve already picked this team 2 times. Pick another team.'],
       ['You already have a pick for gameweek 15', 'You already have a pick for Gameweek 15.'],
       ["Gameweek 15's two picks must be from different matches", 'Pick two teams from different matches.'],
       ['Double week is already on for gameweek 9', 'Double week is already on for Gameweek 9.'],
       ['Gameweek 12 has already finished picking', 'Gameweek 12 has already started.'],
       ['Apple email is not verified', 'Verify your email with Apple first, then try again.'],
-      ['Invalid Google token', "Sign-in didn't complete. Try again."],
-      ["Couldn't send the reset email, please try again", "We couldn't send the email. Try again in a minute."],
+      ['Invalid Google token', 'Sign-in didn’t complete. Try again.'],
+      ["Couldn't send the reset email, please try again", 'We couldn’t send the email. Try again in a minute.'],
     ])('maps "%s"', (detail, message) => {
       expect(describeError(axiosError(400, detail)).message).toBe(message);
     });
