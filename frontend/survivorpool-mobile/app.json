@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#010c22"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.njokum.survivorpoolmobile",
@@ -26,7 +21,6 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#010c22"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.njokum.survivorpoolmobile",
       "versionCode": 2,
       "googleServicesFile": "./google-services.json"
@@ -43,6 +37,15 @@
           "photosPermission": "Survivor Pool uses your photos so you can choose a profile picture.",
           "cameraPermission": "Survivor Pool uses the camera so you can take a profile picture.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#010c22",
+          "imageWidth": 200
         }
       ]
     ],
