@@ -1,11 +1,14 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+import base64
+import binascii
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, delete
 from app.database import get_db
-from app.models.user import User
+from app.models.user import User, UserAvatar
 from app.models.notification import PushToken
-from app.schemas.user_schema import UserOut, ChangePasswordRequest, UpdateProfileRequest
+from app.schemas.user_schema import UserOut, ChangePasswordRequest, UpdateProfileRequest, AvatarUpload
+from app.utils.avatars import MAX_AVATAR_BASE64, MAX_AVATAR_BYTES, image_type, token_matches
 from app.schemas.notification_schema import (
     PushTokenRegister,
     NotificationPreferencesUpdate,
@@ -67,6 +70,74 @@ async def update_profile(
     await db.commit()
     await db.refresh(current_user)
     return current_user
+
+
+# --------------------- PROFILE PHOTO --------------------- #
+# Michael, 2026-12-17. The app crops and resizes the photo to a small square
+# JPEG before sending it; the server only checks it's a real image and not
+# too big, then stores it. Everyone sees it through the signed avatar_url on
+# the user and on leaderboard rows.
+
+@router.put("/me/avatar", response_model=UserOut)
+async def upload_avatar(
+    body: AvatarUpload,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    raw = body.image.split(",", 1)[-1] if body.image.startswith("data:") else body.image
+    if len(raw) > MAX_AVATAR_BASE64:
+        raise HTTPException(status_code=413, detail="That photo is too large")
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="That photo couldn't be read")
+    if len(data) > MAX_AVATAR_BYTES:
+        raise HTTPException(status_code=413, detail="That photo is too large")
+    content_type = image_type(data)
+    if not content_type:
+        raise HTTPException(status_code=400, detail="Photos must be JPEG or PNG")
+
+    now = datetime.now(timezone.utc)
+    existing = await db.get(UserAvatar, current_user.id)
+    if existing:
+        existing.image = data
+        existing.content_type = content_type
+        existing.updated_at = now
+    else:
+        db.add(UserAvatar(user_id=current_user.id, image=data, content_type=content_type, updated_at=now))
+    current_user.avatar_updated_at = now
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+
+@router.delete("/me/avatar", response_model=UserOut)
+async def remove_avatar(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await db.execute(delete(UserAvatar).where(UserAvatar.user_id == current_user.id))
+    current_user.avatar_updated_at = None
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+
+@router.get("/{user_id}/avatar/{token}")
+async def get_avatar(user_id: int, token: str, db: AsyncSession = Depends(get_db)):
+    """No auth header: the signed token in the URL is the permission. A
+    stale token (the user has since changed photo) is a 404."""
+    user = await db.get(User, user_id)
+    if not user or not token_matches(user_id, user.avatar_updated_at, token):
+        raise HTTPException(status_code=404, detail="Not found")
+    avatar = await db.get(UserAvatar, user_id)
+    if not avatar:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(
+        content=avatar.image,
+        media_type=avatar.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
 
 
 @router.delete("/me")
