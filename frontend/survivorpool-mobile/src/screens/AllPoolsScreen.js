@@ -118,7 +118,9 @@ export default function AllPoolsScreen({ route, navigation }) {
           return (
             <ListRow
               key={pool.pool_id || pool.id}
-              leading={<TintIcon name={pool.has_lives === false ? 'points' : 'survivor'} />}
+              leading={
+                pool.has_lives === false ? <TintIcon name="points" /> : <TintIcon name="survivor" tone="lives" />
+              }
               title={pool.name}
               titleLines={1}
               subtitle={subtitle}

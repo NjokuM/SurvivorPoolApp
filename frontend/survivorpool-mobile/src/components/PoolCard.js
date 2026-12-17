@@ -102,7 +102,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
         style={[styles.card, status === 'out' && styles.cardMuted]}
       >
         <View style={styles.top}>
-          <TintIcon name={survivor ? 'survivor' : 'points'} size={large ? 40 : 36} />
+          <TintIcon name={survivor ? 'survivor' : 'points'} tone={survivor ? 'lives' : 'brand'} size={large ? 40 : 36} />
           <View style={styles.titleCol}>
             <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={large ? styles.nameLarge : styles.name}>
               {pool.name}
