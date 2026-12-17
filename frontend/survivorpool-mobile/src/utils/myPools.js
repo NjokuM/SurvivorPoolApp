@@ -31,3 +31,15 @@ export const poolSubtitle = (pool) => {
 
 // "Pick by Sat 15:00" while a pick is needed
 export const pickDeadline = (pool) => (pool.earliestKickoff ? `Pick by ${formatDayTime(pool.earliestKickoff)}` : null);
+
+// Finished pools: "Won, 12 points" / "Finished 2nd, 9 points" /
+// "Out, finished 5th". The old screen called anyone not 1st with lives left
+// "Runner-up", even in 5th.
+export const finishedSubtitle = (pool) => {
+  const stats = pool.user_stats ?? {};
+  const rank = Number(stats.rank) || null;
+  const place = rank === 1 ? 'Won' : rank ? `Finished ${formatRank(rank)}` : 'Finished';
+  if (pool.has_lives === false) return `${place}, ${plural(stats.total_points ?? 0, 'point', 'points')}`;
+  if ((stats.lives_left ?? 0) === 0 && rank !== 1) return rank ? `Out, finished ${formatRank(rank)}` : 'Out';
+  return place;
+};

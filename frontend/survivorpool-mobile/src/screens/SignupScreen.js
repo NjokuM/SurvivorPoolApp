@@ -1,228 +1,203 @@
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/colors';
+// Create account. Rebuilt on the Sign in screen's parts (Michael,
+// 2026-12-17): TextFields with labels above, one primary button, a text
+// link back to Sign in. Copy per voice.md (sentence case, "Create account").
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import apiService from '../api/apiService';
+import { describeError } from '../api/errors';
+import Button from '../components/Button';
+import IconButton from '../components/IconButton';
+import ScreenHeader from '../components/ScreenHeader';
+import TextField from '../components/TextField';
+import InlineError from '../components/feedback/InlineError';
 import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from '../config/password';
-import { createStyles } from './styles/SignupScreen.styles';
+import { makeStyles, fontScale } from '../theme';
 
 export default function SignupScreen({ navigation }) {
+  const styles = useStyles();
   const [firstname, setFirstname] = useState('');
   const [lastname, setLastname] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
+
+  const lastRef = useRef(null);
+  const userRef = useRef(null);
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
 
   const handleSignup = async () => {
-    setError('');
-
-    // Validate inputs
-    if (!email || !username || !password || !firstname || !lastname) {
-      setError('All fields are required');
+    setError(null);
+    if (!email.trim() || !username.trim() || !password || !firstname.trim() || !lastname.trim()) {
+      setError('Fill in every field.');
       return;
     }
-
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(PASSWORD_TOO_SHORT);
       return;
     }
-
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('The passwords don’t match.');
       return;
     }
 
     setIsLoading(true);
-
     try {
       const result = await apiService.signup({
-        userName: username,
-        email,
+        userName: username.trim(),
+        email: email.trim(),
         password,
-        firstName: firstname,
-        lastName: lastname,
+        firstName: firstname.trim(),
+        lastName: lastname.trim(),
       });
-
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'Main', params: { userId: result.user_id } }],
-      });
-    } catch (error) {
-      console.error('Signup error:', error.message);
-      setError(error.message || 'An error occurred during signup');
+      navigation.reset({ index: 0, routes: [{ name: 'Main', params: { userId: result.user_id } }] });
+    } catch (e) {
+      setError(describeError(e).message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
-
-  const getInputStyle = (fieldName) => [
-    styles.input,
-    focusedField === fieldName && styles.inputFocused,
-  ];
+  const eye = (
+    <IconButton
+      icon={showPassword ? 'hidePassword' : 'showPassword'}
+      label={showPassword ? 'Hide password' : 'Show password'}
+      size="sm"
+      placement="inline"
+      onPress={() => setShowPassword((v) => !v)}
+    />
+  );
 
   return (
-    <>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1, backgroundColor: colors.background }}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-              <View style={styles.iconContainer}>
-                <Ionicons name="person-add" size={32} color={colors.accent} />
-              </View>
-              <Text style={styles.mainTitle}>Join Survivor Pool</Text>
-              <Text style={styles.subtitle}>Create your account and start competing</Text>
+    <View style={styles.screen}>
+      <ScreenHeader title="Create account" onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.column}>
+            <View style={styles.nameRow}>
+              <TextField
+                style={styles.half}
+                label="First name"
+                value={firstname}
+                onChangeText={setFirstname}
+                editable={!isLoading}
+                textContentType="givenName"
+                autoComplete="name-given"
+                returnKeyType="next"
+                blurOnSubmit={false}
+                onSubmitEditing={() => lastRef.current?.focus()}
+              />
+              <TextField
+                ref={lastRef}
+                style={styles.half}
+                label="Last name"
+                value={lastname}
+                onChangeText={setLastname}
+                editable={!isLoading}
+                textContentType="familyName"
+                autoComplete="name-family"
+                returnKeyType="next"
+                blurOnSubmit={false}
+                onSubmitEditing={() => userRef.current?.focus()}
+              />
             </View>
+            <TextField
+              ref={userRef}
+              style={styles.fieldGap}
+              label="Username"
+              helper="Other players see this."
+              value={username}
+              onChangeText={setUsername}
+              editable={!isLoading}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="username"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => emailRef.current?.focus()}
+            />
+            <TextField
+              ref={emailRef}
+              style={styles.fieldGap}
+              label="Email"
+              placeholder="name@example.com"
+              value={email}
+              onChangeText={setEmail}
+              editable={!isLoading}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="emailAddress"
+              autoComplete="email"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
+            <TextField
+              ref={passwordRef}
+              style={styles.fieldGap}
+              label="Password"
+              helper={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+              value={password}
+              onChangeText={setPassword}
+              editable={!isLoading}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="newPassword"
+              autoComplete="new-password"
+              returnKeyType="next"
+              blurOnSubmit={false}
+              onSubmitEditing={() => confirmRef.current?.focus()}
+              trailing={eye}
+            />
+            <TextField
+              ref={confirmRef}
+              style={styles.fieldGap}
+              label="Confirm password"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              editable={!isLoading}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={handleSignup}
+            />
 
-            {/* Card Container */}
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>Create Account</Text>
-                <Text style={styles.cardDescription}>Fill in your details below</Text>
-              </View>
+            <View style={styles.beforeButton} />
+            <InlineError message={error} style={styles.formError} />
+            <Button label="Create account" onPress={handleSignup} loading={isLoading} />
 
-              {/* Error Message */}
-              {error ? (
-                <View style={styles.errorContainer}>
-                  <Text style={styles.errorText}>{error}</Text>
-                </View>
-              ) : null}
-
-              {/* Form */}
-              <View style={styles.form}>
-                {/* Name Row */}
-                <View style={styles.inputRow}>
-                  <View style={[styles.inputGroup, styles.inputHalf]}>
-                    <Text style={styles.label}>First Name</Text>
-                    <TextInput
-                      style={getInputStyle('firstname')}
-                      placeholder="John"
-                      placeholderTextColor={colors.placeholder}
-                      value={firstname}
-                      onChangeText={setFirstname}
-                      onFocus={() => setFocusedField('firstname')}
-                      onBlur={() => setFocusedField(null)}
-                    />
-                  </View>
-
-                  <View style={[styles.inputGroup, styles.inputHalf]}>
-                    <Text style={styles.label}>Last Name</Text>
-                    <TextInput
-                      style={getInputStyle('lastname')}
-                      placeholder="Doe"
-                      placeholderTextColor={colors.placeholder}
-                      value={lastname}
-                      onChangeText={setLastname}
-                      onFocus={() => setFocusedField('lastname')}
-                      onBlur={() => setFocusedField(null)}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Username</Text>
-                  <TextInput
-                    style={getInputStyle('username')}
-                    placeholder="Your display name"
-                    placeholderTextColor={colors.placeholder}
-                    value={username}
-                    onChangeText={setUsername}
-                    autoCapitalize="none"
-                    onFocus={() => setFocusedField('username')}
-                    onBlur={() => setFocusedField(null)}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Email</Text>
-                  <TextInput
-                    style={getInputStyle('email')}
-                    placeholder="email@example.com"
-                    placeholderTextColor={colors.placeholder}
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    onFocus={() => setFocusedField('email')}
-                    onBlur={() => setFocusedField(null)}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Password</Text>
-                  <TextInput
-                    style={getInputStyle('password')}
-                    placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-                    placeholderTextColor={colors.placeholder}
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry
-                    onFocus={() => setFocusedField('password')}
-                    onBlur={() => setFocusedField(null)}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Confirm Password</Text>
-                  <TextInput
-                    style={getInputStyle('confirmPassword')}
-                    placeholder="Re-enter password"
-                    placeholderTextColor={colors.placeholder}
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    secureTextEntry
-                    onFocus={() => setFocusedField('confirmPassword')}
-                    onBlur={() => setFocusedField(null)}
-                  />
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.button, isLoading && styles.buttonDisabled]}
-                  onPress={handleSignup}
-                  disabled={isLoading}
-                  activeOpacity={0.8}
-                >
-                  {isLoading ? (
-                    <View style={styles.loadingContainer}>
-                      <ActivityIndicator color={colors.textOnAccent} style={styles.spinner} />
-                      <Text style={styles.buttonText}>Creating account...</Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.buttonText}>Create Account</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-
-              {/* Footer */}
-              <View style={styles.cardFooter}>
-                <Text style={styles.footerText}>
-                  Already have an account?{' '}
-                  <Text
-                    style={styles.linkText}
-                    onPress={() => navigation.navigate('Login')}
-                  >
-                    Sign in
-                  </Text>
-                </Text>
-              </View>
+            <View style={styles.footer}>
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.footerText}>
+                Already have an account?
+              </Text>
+              <Button variant="text" size="small" label="Sign in" onPress={() => navigation.navigate('Login')} disabled={isLoading} />
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </>
+    </View>
   );
 }
+
+const useStyles = makeStyles(({ colors, space, layout, type }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, paddingTop: space.lg, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
+  column: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
+  nameRow: { flexDirection: 'row', gap: space.md },
+  half: { flex: 1, minWidth: 0 },
+  fieldGap: { marginTop: space.md },
+  beforeButton: { height: space.xxl },
+  formError: { marginBottom: space.sm },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', marginTop: space.lg },
+  footerText: { ...type.subhead, color: colors.textSecondary },
+}));

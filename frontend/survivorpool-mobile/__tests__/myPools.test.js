@@ -1,4 +1,4 @@
-import { pickDeadline, poolStatus, poolSubtitle } from '../src/utils/myPools';
+import { finishedSubtitle, pickDeadline, poolStatus, poolSubtitle } from '../src/utils/myPools';
 
 const now = new Date('2026-12-17T12:00:00Z');
 const later = '2026-12-19T15:00:00Z';
@@ -43,5 +43,17 @@ describe('pickDeadline', () => {
   it('reads as a deadline', () => {
     expect(pickDeadline({ earliestKickoff: null })).toBeNull();
     expect(pickDeadline({ earliestKickoff: later })).toMatch(/^Pick by (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/);
+  });
+});
+
+describe('finishedSubtitle', () => {
+  it('names the winner and the finishing place', () => {
+    expect(finishedSubtitle({ user_stats: { rank: 1, lives_left: 1 } })).toBe('Won');
+    expect(finishedSubtitle({ has_lives: false, user_stats: { rank: 2, total_points: 9 } })).toBe('Finished 2nd, 9 points');
+  });
+
+  it('does not call 5th place a runner-up', () => {
+    expect(finishedSubtitle({ user_stats: { rank: 5, lives_left: 1 } })).toBe('Finished 5th');
+    expect(finishedSubtitle({ user_stats: { rank: 5, lives_left: 0 } })).toBe('Out, finished 5th');
   });
 });
