@@ -1,5 +1,6 @@
-// TextField (design-system.md 7.4): label above, 48pt sunken field with a
-// 2pt border (transparent / brandText focused / dangerText error), optional
+// TextField (design-system.md 7.4): label above, 48pt sunken field (raised
+// with a grey outline in dark mode) with a 2pt border (transparent, or
+// borderStrong in dark / brandText focused / dangerText error), optional
 // trailing element, helper or error below.
 import { forwardRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -12,11 +13,14 @@ const TextField = forwardRef(function TextField(
 ) {
   // labelAccessory: a node at the right of the label row, e.g. the
   // "Forgot password?" text button on Sign in (sign-in.md 2).
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
 
-  const borderColor = error ? colors.dangerText : focused ? colors.brandText : 'transparent';
+  // Dark mode: a grey outline at rest, so a field is findable before it's
+  // tapped (Michael, 2026-12-17: fields were hard to see in dark mode).
+  const idle = isDark ? colors.borderStrong : 'transparent';
+  const borderColor = error ? colors.dangerText : focused ? colors.brandText : idle;
   const isCode = variant === 'code';
 
   return (
@@ -69,7 +73,7 @@ const TextField = forwardRef(function TextField(
 
 export default TextField;
 
-const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
+const useStyles = makeStyles(({ colors, space, radius, type, layout, isDark }) => ({
   label: { ...type.footnoteStrong, color: colors.textSecondary, marginBottom: space.xs },
   labelRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm, marginBottom: space.xs },
   labelInRow: { flexShrink: 1, marginBottom: 0 },
@@ -77,7 +81,8 @@ const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
     minHeight: layout.fieldHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceSunken,
+    // Dark mode: lifted off the background instead of sunk below it.
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
     borderRadius: radius.md,
     borderWidth: 2,
   },
