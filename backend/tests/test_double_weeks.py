@@ -713,8 +713,9 @@ class TestDoubleWeekNotifications:
         picks = await self._scored_double(db_session, setup)
         sent = await notifications_module.notify_pick_results(db_session, picks)
         assert sent == 1
-        assert "Double week" in pushes[0]
-        assert "A W" in pushes[0] and "C D" in pushes[0] and "+4 pts" in pushes[0]
+        assert pushes[0].startswith("Double week: ")
+        assert "beat" in pushes[0] and "drew" in pushes[0] and pushes[0].endswith("+4 points.")
+        assert "⚡" not in pushes[0] and "pts" not in pushes[0]
 
     @pytest.mark.asyncio
     async def test_picks_scored_separately_each_notify(self, db_session, setup, pushes):
