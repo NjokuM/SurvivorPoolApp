@@ -50,3 +50,19 @@ export const finishedSubtitle = (pool) => {
   if ((stats.lives_left ?? 0) === 0 && rank !== 1) return rank ? `Out, finished ${formatRank(rank)}` : 'Out';
   return place;
 };
+
+// The home card's deadline cell (the original card's countdown, Michael
+// 2026-12-17): "2d 4h", "5h 20m", "40m"; null when there's no upcoming
+// kickoff. Urgent inside 24 hours.
+export const deadlineCountdown = (pool, now = new Date()) => {
+  if (!pool.earliestKickoff) return null;
+  const ms = new Date(pool.earliestKickoff) - now;
+  if (ms <= 0) return null;
+  const mins = Math.floor(ms / 60000);
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const minutes = mins % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${Math.max(minutes, 1)}m`;
+};

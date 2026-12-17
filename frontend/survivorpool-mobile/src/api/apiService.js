@@ -3,6 +3,7 @@
 
 import API from './api';
 import { storeTokens, storeUser, getAccessToken, clearAuth } from '../utils/tokenStorage';
+import { pickTrail, rankMovement } from '../utils/poolPreview';
 import {
   MOCK_USERS,
   MOCK_POOLS,
@@ -354,6 +355,19 @@ export const getUserPools = async (userId) => {
 };
 
 // Helper: Get user pools with full pool details (makes additional calls)
+const buildPoolPreview = ({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives }) => {
+  try {
+    const fixturesById = Object.fromEntries(poolFixtures.map((f) => [f.id, f]));
+    const teamsById = Object.fromEntries((poolTeams || []).map((t) => [t.id, t]));
+    return {
+      trail: pickTrail({ poolPicks, fixturesById, teamsById, userId }),
+      movement: rankMovement({ poolPicks, fixturesById, leaderboard, userId, hasLives }),
+    };
+  } catch (error) {
+    return null; // the card just shows less
+  }
+};
+
 export const getUserPoolsWithDetails = async (userId) => {
   const userPoolStats = await getUserPools(userId);
   
@@ -365,10 +379,12 @@ export const getUserPoolsWithDetails = async (userId) => {
         const pool = await getPoolById(stats.pool_id);
         
         // Then fetch remaining data in parallel
-        const [leaderboard, poolPicks, poolFixtures] = await Promise.all([
+        const [leaderboard, poolPicks, poolFixtures, poolTeams] = await Promise.all([
           getPoolLeaderboard(stats.pool_id),
           getPoolPicks(stats.pool_id),
           pool?.competition_id ? getFixtures({ league: pool.competition_id }) : Promise.resolve([]),
+          // Team names for the home screen's pick chips; optional.
+          pool?.competition_id ? getTeams(pool.competition_id).catch(() => []) : Promise.resolve([]),
         ]);
         
         // Calculate current gameweek from fixtures
@@ -404,6 +420,9 @@ export const getUserPoolsWithDetails = async (userId) => {
           currentGameweek,
           earliestKickoff,
           hasCurrentPick: !!userCurrentPick,
+          playerCount: leaderboard.length,
+          // The large home-screen card's preview (Michael, 2026-12-17).
+          preview: buildPoolPreview({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives: pool?.has_lives !== false }),
         };
       } catch (error) {
         console.error(`Failed to fetch pool ${stats.pool_id}:`, error);

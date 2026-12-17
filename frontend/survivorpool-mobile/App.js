@@ -23,6 +23,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import SignupScreen from './src/screens/SignupScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import MyPoolsScreen from './src/screens/MyPoolsScreen';
+import AllPoolsScreen from './src/screens/AllPoolsScreen';
 import PoolDetailScreen from './src/screens/PoolDetailScreen';
 import NewPoolScreen from './src/screens/NewPoolScreen';
 import JoinPoolScreen from './src/screens/JoinPoolScreen';
@@ -145,6 +146,7 @@ function AppNavigator({ initialRouteName, initialMainParams }) {
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
         <Stack.Screen name="AdminEditPicks" component={AdminEditPicksScreen} />
         <Stack.Screen name="ArchivedPools" component={ArchivedPoolsScreen} />
+        <Stack.Screen name="AllPools" component={AllPoolsScreen} />
         <Stack.Screen name="TeamPicks" component={TeamPicksScreen} />
         <Stack.Screen name="PlayerPicks" component={PlayerPicksScreen} />
         <Stack.Screen name="JoinPool" component={JoinPoolScreen} />

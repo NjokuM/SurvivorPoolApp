@@ -1,0 +1,235 @@
+// PoolCard: one pool on the home screen. The original card (Michael,
+// 2026-12-17: "I liked ours much better") on the design system's tokens:
+// name and status pill, then a strip with lives or points, rank and the
+// countdown to the deadline.
+//
+// `large` (one or two pools on the home screen) adds a preview underneath:
+// how your place has moved since the last gameweek and the teams you've
+// picked so far, as result-coloured chips.
+//
+// Props:
+//   pool      from apiService.getUserPoolsWithDetails
+//   status    poolStatus(): 'pickNeeded' | 'picked' | 'out' | null
+//   urgent    pick needed inside 24 hours
+//   large     show the preview
+//   index     position in the list, for the staggered entrance
+//   onPress
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import useReduceMotion from '../hooks/useReduceMotion';
+import Icon from './Icon';
+import Pill from './Pill';
+import { LivesHearts } from './StatBlock';
+import TeamResultChip from './TeamResultChip';
+import TintIcon from './TintIcon';
+import { useTheme, makeStyles, fontScale, tabular } from '../theme';
+import { formatRank, plural } from '../utils/format';
+import { deadlineCountdown } from '../utils/myPools';
+import { movementLabel } from '../utils/poolPreview';
+
+const PILLS = {
+  pickNeeded: (urgent) => ({ tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }),
+  picked: () => ({ tone: 'win', icon: 'picked', label: 'Picked' }),
+  out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
+};
+
+export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, now = new Date() }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
+
+  // Entrance: fade up, a little later for each card. Press: settle to 98%.
+  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const press = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      enter.setValue(1);
+      return;
+    }
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: 320,
+      delay: Math.min(index, 5) * 60,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [enter, index, reduceMotion]);
+  const pressTo = (value) =>
+    reduceMotion ? null : Animated.spring(press, { toValue: value, speed: 40, bounciness: 0, useNativeDriver: true }).start();
+
+  const survivor = pool.has_lives !== false;
+  const stats = pool.user_stats ?? {};
+  const totalLives = pool.total_lives ?? 3;
+  const livesLeft = stats.lives_left ?? totalLives;
+  const rank = formatRank(stats.rank);
+  const countdown = deadlineCountdown(pool, now);
+  const pill = PILLS[status]?.(urgent);
+  const kind = survivor ? 'Lives pool' : 'Points pool';
+  const subtitle = pool.playerCount ? `${kind}, ${plural(pool.playerCount, 'player', 'players')}` : kind;
+  const movement = large ? pool.preview?.movement : null;
+  const trail = large ? pool.preview?.trail ?? [] : [];
+
+  const spoken = [
+    pool.name,
+    pill?.label,
+    survivor ? `${plural(livesLeft, 'life', 'lives')} left` : plural(stats.total_points ?? 0, 'point', 'points'),
+    rank ? `rank ${rank}` : null,
+    countdown ? `deadline in ${countdown}` : null,
+    movement ? movementLabel(movement) : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  return (
+    <Animated.View
+      style={{
+        opacity: enter,
+        transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { scale: press }],
+      }}
+    >
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => pressTo(0.98)}
+        onPressOut={() => pressTo(1)}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        style={[styles.card, status === 'out' && styles.cardMuted]}
+      >
+        <View style={styles.top}>
+          <TintIcon name={survivor ? 'survivor' : 'points'} size={large ? 40 : 36} />
+          <View style={styles.titleCol}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={large ? styles.nameLarge : styles.name}>
+              {pool.name}
+            </Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
+              {subtitle}
+            </Text>
+          </View>
+          {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} style={styles.pill} /> : null}
+        </View>
+
+        <View style={styles.strip}>
+          <View style={styles.cell}>
+            {survivor ? (
+              <LivesHearts left={livesLeft} total={totalLives} size="sm" />
+            ) : (
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellValue}>
+                {stats.total_points ?? 0}
+              </Text>
+            )}
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
+              {survivor ? 'Lives' : 'Points'}
+            </Text>
+          </View>
+          <View style={styles.cellDivider} />
+          <View style={styles.cell}>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellValue}>
+              {rank || '–'}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
+              Rank
+            </Text>
+          </View>
+          <View style={styles.cellDivider} />
+          <View style={styles.cell}>
+            <Text
+              maxFontSizeMultiplier={fontScale.body}
+              style={[styles.cellValue, urgent && status === 'pickNeeded' && { color: colors.warningText }]}
+            >
+              {countdown ?? '–'}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
+              Deadline
+            </Text>
+          </View>
+        </View>
+
+        {large ? (
+          <View style={styles.preview}>
+            {movement ? (
+              <View style={styles.previewRow}>
+                <Text maxFontSizeMultiplier={fontScale.body} style={styles.previewLabel}>
+                  Position
+                </Text>
+                <View style={styles.movement}>
+                  <Icon
+                    name={movement.change > 0 ? 'rankUp' : movement.change < 0 ? 'rankDown' : 'rankSame'}
+                    size="sm"
+                    weight="bold"
+                  />
+                  <Text
+                    maxFontSizeMultiplier={fontScale.body}
+                    style={[
+                      styles.movementText,
+                      { color: movement.change > 0 ? colors.winText : movement.change < 0 ? colors.lossText : colors.textSecondary },
+                    ]}
+                  >
+                    {movementLabel(movement)}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+            <View style={movement && styles.previewRowGap}>
+              <Text maxFontSizeMultiplier={fontScale.body} style={[styles.previewLabel, styles.picksLabel]}>
+                Your picks
+              </Text>
+              {trail.length ? (
+                <View style={styles.chips}>
+                  {trail.map((t) => (
+                    <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
+                  ))}
+                </View>
+              ) : (
+                <Text maxFontSizeMultiplier={fontScale.body} style={styles.none}>
+                  None yet
+                </Text>
+              )}
+            </View>
+          </View>
+        ) : null}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    ...elevation.flat,
+  },
+  cardMuted: { opacity: 0.7 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  titleCol: { flex: 1, minWidth: 0 },
+  name: { ...type.headline, color: colors.textPrimary },
+  nameLarge: { ...type.title3, color: colors.textPrimary },
+  subtitle: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  pill: { alignSelf: 'center' },
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceSunken,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    marginTop: space.lg,
+  },
+  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40, gap: space.xs },
+  cellDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.border },
+  cellValue: { ...type.subheadStrong, ...tabular, color: colors.textPrimary },
+  cellLabel: { ...type.caption, color: colors.textSecondary },
+  preview: {
+    marginTop: space.lg,
+    paddingTop: space.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  previewRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  previewRowGap: { marginTop: space.md },
+  previewLabel: { ...type.footnoteStrong, color: colors.textSecondary },
+  movement: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  movementText: { ...type.subheadStrong },
+  picksLabel: { marginBottom: space.sm },
+  chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  none: { ...type.subhead, color: colors.textTertiary },
+}));

@@ -65,3 +65,17 @@ describe('pickUrgent', () => {
     expect(pickUrgent({ earliestKickoff: earlier }, now)).toBe(false);
   });
 });
+
+describe('deadlineCountdown', () => {
+  const { deadlineCountdown } = require('../src/utils/myPools');
+  const now = new Date('2026-12-17T12:00:00Z');
+  it('counts down in days, hours and minutes', () => {
+    expect(deadlineCountdown({ earliestKickoff: '2026-12-19T16:30:00Z' }, now)).toBe('2d 4h');
+    expect(deadlineCountdown({ earliestKickoff: '2026-12-17T17:20:00Z' }, now)).toBe('5h 20m');
+    expect(deadlineCountdown({ earliestKickoff: '2026-12-17T12:40:00Z' }, now)).toBe('40m');
+  });
+  it('is null once kicked off or with no kickoff', () => {
+    expect(deadlineCountdown({ earliestKickoff: '2026-12-17T11:00:00Z' }, now)).toBeNull();
+    expect(deadlineCountdown({}, now)).toBeNull();
+  });
+});

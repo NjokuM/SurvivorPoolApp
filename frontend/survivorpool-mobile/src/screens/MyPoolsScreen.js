@@ -1,38 +1,35 @@
-// My pools (tab root). Rebuilt on the design system (Michael, 2026-12-17):
-// a large title and one list of pools instead of the old cards. Each row:
-// the pool's format icon, its name, "2 lives left, 3rd" / "12 points, 1st",
-// the pick deadline while a pick is needed, and a Pick needed / Picked pill.
-// Pools whose season has ended live in Profile > Archived pools.
+// Home (the My pools tab). The original screen, rebuilt and expanded
+// (Michael, 2026-12-17): a greeting with your photo, the Active pools / Picks
+// needed counts, then your pools as cards.
+//
+// One or two pools: large cards with a preview (how your place has moved,
+// the teams you've picked). Three: the regular cards. More than three: the
+// first three, pools needing a pick first, and a See all button to the full
+// list (AllPools).
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import apiService from '../api/apiService';
 import { describeError } from '../api/errors';
+import Avatar from '../components/Avatar';
+import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
-import ListGroup from '../components/ListGroup';
-import ListRow from '../components/ListRow';
-import Pill from '../components/Pill';
-import ScreenHeader from '../components/ScreenHeader';
-import Skeleton from '../components/Skeleton';
-import { useTheme, makeStyles } from '../theme';
-import { pickDeadline, pickUrgent, poolStatus, poolSubtitle } from '../utils/myPools';
-
-// Pick needed is amber inside the last 24 hours, otherwise neutral; Picked
-// is quiet (design review, 2026-12-17).
-const pillFor = (status, urgent) =>
-  status === 'pickNeeded'
-    ? { tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }
-    : status === 'picked'
-      ? { tone: 'neutral', icon: 'picked', label: 'Picked' }
-      : null;
+import PoolCard from '../components/PoolCard';
+import { Skeleton } from '../components/Skeleton';
+import { useTheme, makeStyles, fontScale, tabular } from '../theme';
+import { pickUrgent, poolStatus } from '../utils/myPools';
+import { greeting, homeLayout, orderPools } from '../utils/poolPreview';
 
 export default function MyPoolsScreen({ route, navigation }) {
   const { userId } = route.params;
   const styles = useStyles();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [user, setUser] = useState(null);
   const [pools, setPools] = useState([]);
   const [loadError, setLoadError] = useState(null);
 
@@ -40,9 +37,12 @@ export default function MyPoolsScreen({ route, navigation }) {
     async (pull = false) => {
       if (pull) setRefreshing(true);
       try {
-        const userPools = await apiService.getUserPoolsWithDetails(userId);
-        // Pools whose season has ended (or, for a lives pool, is already
-        // decided) move to the archive in the Profile tab.
+        const [userData, userPools] = await Promise.all([
+          apiService.getUser(userId).catch(() => null),
+          apiService.getUserPoolsWithDetails(userId),
+        ]);
+        if (userData) setUser(userData);
+        // Pools whose season has ended move to Profile > Finished pools.
         setPools(userPools.filter((pool) => pool.is_active !== false));
         setLoadError(null);
         // Look up each pool's league now so its colours show on the first frame.
@@ -72,15 +72,56 @@ export default function MyPoolsScreen({ route, navigation }) {
   );
 
   const now = new Date();
+  const statusOf = (pool) => poolStatus(pool, now);
+  const ordered = orderPools(pools, statusOf);
+  const layout = homeLayout(ordered.length);
+  const picksNeeded = pools.filter((p) => statusOf(p) === 'pickNeeded').length;
+  const name = user?.firstName || user?.userName || '';
+
+  const openPool = (pool) =>
+    navigation.navigate('PoolDetail', {
+      poolId: pool.pool_id || pool.id,
+      competitionId: pool.competition_id ?? null,
+      userId,
+      poolName: pool.name,
+    });
+
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.greetingCol}>
+        <Text maxFontSizeMultiplier={fontScale.body} style={styles.greeting}>
+          {greeting(now)}
+        </Text>
+        {loading && !user ? (
+          <Skeleton.Bar width={140} height={28} style={styles.nameSkeleton} />
+        ) : (
+          <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.display} style={styles.name} accessibilityRole="header">
+            {name}
+          </Text>
+        )}
+      </View>
+      <Pressable
+        onPress={() => navigation.navigate('Profile')}
+        accessibilityRole="button"
+        accessibilityLabel="Profile"
+        hitSlop={8}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Avatar name={name || '?'} uri={apiService.avatarUri?.(user)} size={48} />
+      </Pressable>
+    </View>
+  );
+
   let body;
   if (loading) {
     body = (
       <Skeleton.Group>
-        <ListGroup>
-          <Skeleton.Row titleWidth={140} subtitleWidth={100} trailingWidth={80} trailingHeight={24} />
-          <Skeleton.Row titleWidth={120} subtitleWidth={90} trailingWidth={80} trailingHeight={24} />
-          <Skeleton.Row titleWidth={160} subtitleWidth={110} trailingWidth={80} trailingHeight={24} divider={false} />
-        </ListGroup>
+        <View style={styles.stats}>
+          <Skeleton.Bar height={84} style={styles.statSkeleton} />
+          <Skeleton.Bar height={84} style={styles.statSkeleton} />
+        </View>
+        <Skeleton.Bar height={160} style={styles.cardSkeleton} />
+        <Skeleton.Bar height={160} style={styles.cardSkeleton} />
       </Skeleton.Group>
     );
   } else if (loadError && pools.length === 0) {
@@ -106,57 +147,114 @@ export default function MyPoolsScreen({ route, navigation }) {
     );
   } else {
     body = (
-      <ListGroup>
-        {pools.map((pool) => {
-          const status = poolStatus(pool, now);
-          const pill = pillFor(status, pickUrgent(pool, now));
-          const subtitle = [poolSubtitle(pool), status === 'pickNeeded' ? pickDeadline(pool) : null]
-            .filter(Boolean)
-            .join('\n');
-          return (
-            <ListRow
-              key={pool.pool_id || pool.id}
-              icon={pool.has_lives === false ? 'points' : 'survivor'}
-              iconSize="md"
-              title={pool.name}
-              titleLines={1}
-              subtitle={subtitle}
-              muted={status === 'out'}
-              trailing={pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} style={styles.pill} /> : null}
-              chevron
-              accessibilityLabel={[pool.name, subtitle.replace('\n', ', '), pill?.label].filter(Boolean).join(', ')}
-              onPress={() =>
-                navigation.navigate('PoolDetail', {
-                  poolId: pool.pool_id || pool.id,
-                  competitionId: pool.competition_id ?? null,
-                  userId,
-                  poolName: pool.name,
-                })
-              }
-            />
-          );
-        })}
-      </ListGroup>
+      <>
+        <View style={styles.stats}>
+          <View style={styles.statCard}>
+            <Text maxFontSizeMultiplier={fontScale.display} style={styles.statValue}>
+              {pools.length}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
+              Active pools
+            </Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text
+              maxFontSizeMultiplier={fontScale.display}
+              style={[styles.statValue, picksNeeded > 0 && { color: colors.warningText }]}
+            >
+              {picksNeeded}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
+              Picks needed
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text maxFontSizeMultiplier={fontScale.body} style={styles.sectionTitle} accessibilityRole="header">
+            My pools
+          </Text>
+          {layout.seeAll ? (
+            <Button variant="text" size="small" label="See all" onPress={() => navigation.navigate('AllPools', { userId })} />
+          ) : null}
+        </View>
+
+        <View style={styles.cards}>
+          {ordered.slice(0, layout.shown).map((pool, index) => {
+            const status = statusOf(pool);
+            return (
+              <PoolCard
+                key={pool.pool_id || pool.id}
+                pool={pool}
+                status={status}
+                urgent={status === 'pickNeeded' && pickUrgent(pool, now)}
+                large={layout.large}
+                index={index}
+                now={now}
+                onPress={() => openPool(pool)}
+              />
+            );
+          })}
+        </View>
+
+        {layout.seeAll ? (
+          <Button
+            variant="secondary"
+            label={`See all ${pools.length} pools`}
+            onPress={() => navigation.navigate('AllPools', { userId })}
+            style={styles.seeAll}
+          />
+        ) : null}
+      </>
     );
   }
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader variant="large" title="My pools" />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} tintColor={colors.textSecondary} />
         }
       >
+        {header}
         {body}
       </ScrollView>
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, space, layout }) => ({
+const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { flexGrow: 1, paddingTop: space.sm, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
-  pill: { alignSelf: 'center' },
+  content: { flexGrow: 1, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xxl },
+  greetingCol: { flex: 1, minWidth: 0 },
+  greeting: { ...type.subhead, color: colors.textSecondary },
+  name: { ...type.title1, color: colors.textPrimary, marginTop: space.xxs },
+  nameSkeleton: { marginTop: space.xs },
+  pressed: { opacity: 0.7 },
+  stats: { flexDirection: 'row', gap: space.md },
+  statCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingVertical: space.lg,
+    alignItems: 'center',
+    ...elevation.flat,
+  },
+  statSkeleton: { flex: 1, borderRadius: radius.lg },
+  statValue: { ...type.title1, ...tabular, color: colors.brandText },
+  statLabel: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginTop: space.xxl,
+    marginBottom: space.sm,
+  },
+  sectionTitle: { ...type.title3, color: colors.textPrimary },
+  cards: { gap: space.md },
+  cardSkeleton: { borderRadius: radius.lg, marginTop: space.md },
+  seeAll: { marginTop: space.lg },
 }));

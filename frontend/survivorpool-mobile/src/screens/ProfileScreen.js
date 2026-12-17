@@ -10,10 +10,12 @@ import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
 import ScreenHeader from '../components/ScreenHeader';
 import StatBlock from '../components/StatBlock';
+import TintIcon from '../components/TintIcon';
 import apiService from '../api/apiService';
 import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 import { FEATURES } from '../config/features';
+import { lifetimeStats } from '../utils/profileStats';
 
 const SUPPORT_EMAIL = 'bremorebros60@gmail.com';
 const PRIVACY_POLICY_URL = 'https://njokum.github.io/SurvivorPoolApp/privacy-policy.html';
@@ -64,25 +66,7 @@ export default function ProfileScreen({ route, navigation }) {
       ]);
       setUser(userData);
 
-      // Calculate stats from real data
-      const totalPools = userPools.length;
-      const totalPicks = userPicks.length;
-
-      // Win rate is mode-aware, per pick's own pool: in a lives (survivor)
-      // pool, a draw keeps you safe just like a win, so anything that
-      // isn't a loss/missed-pick counts; in a league pool only an outright
-      // win scores, so a draw shouldn't inflate the rate.
-      const hasLivesByPool = new Map(userPools.map(p => [p.pool_id, p.has_lives]));
-      const decidedPicks = userPicks.filter(p => p.result && p.result !== 'NP');
-      const goodPicks = decidedPicks.filter(p => {
-        const livesMode = hasLivesByPool.get(p.pool_id) ?? true;
-        return livesMode ? p.result !== 'LOSS' : p.result === 'WIN';
-      });
-      const winRate = decidedPicks.length > 0
-        ? Math.round((goodPicks.length / decidedPicks.length) * 100)
-        : 0;
-
-      setStats({ totalPools, totalPicks, winRate });
+      setStats(lifetimeStats(userPools, userPicks));
     } catch (error) {
       console.error('Error loading user:', error);
     }
@@ -176,20 +160,20 @@ export default function ProfileScreen({ route, navigation }) {
 
   const notificationRows = [
     {
-      icon: 'notifications',
+      icon: 'notifications-outline',
       title: 'Notifications',
       value: notificationsEnabled,
       onChange: handleTogglePreference('notifications_enabled', setNotificationsEnabled),
     },
     {
-      icon: 'reminders',
+      icon: 'alarm-outline',
       title: 'Deadline reminders',
       subtitle: 'Before each pick deadline',
       value: deadlineReminders,
       onChange: handleTogglePreference('deadline_reminders_enabled', setDeadlineReminders),
     },
     {
-      icon: 'results',
+      icon: 'football-outline',
       title: 'Results',
       subtitle: 'When your picks are decided',
       value: resultNotifications,
@@ -214,8 +198,11 @@ export default function ProfileScreen({ route, navigation }) {
           />
         </ListGroup>
 
-        {/* Stats across every pool */}
-        <View style={[styles.stats, styles.gap]}>
+        {/* Stats across every pool, ever */}
+        <Text maxFontSizeMultiplier={fontScale.body} style={[styles.statsHeader, styles.gap]}>
+          Lifetime stats
+        </Text>
+        <View style={styles.stats}>
           <StatBlock.Row>
             <StatBlock value={stats.totalPools} label="Pools" />
             <StatBlock value={stats.totalPicks} label="Picks" />
@@ -224,11 +211,10 @@ export default function ProfileScreen({ route, navigation }) {
         </View>
 
         <ListGroup header="Account" style={styles.gap}>
-          <ListRow squircle="brand" icon="editProfile" title="Edit profile" chevron onPress={() => navigation.navigate('EditProfile', { userId })} />
-          <ListRow squircle="brand" icon="changePassword" title="Change password" chevron onPress={() => navigation.navigate('ChangePassword', { userId })} />
+          <ListRow leading={<TintIcon ionicon="person-outline" />} title="Edit profile" chevron onPress={() => navigation.navigate('EditProfile', { userId })} />
+          <ListRow leading={<TintIcon ionicon="lock-closed-outline" />} title="Change password" chevron onPress={() => navigation.navigate('ChangePassword', { userId })} />
           <ListRow
-            squircle="brand"
-            icon="archive"
+            leading={<TintIcon ionicon="archive-outline" />}
             title="Finished pools"
             subtitle="Pools whose season has ended"
             chevron
@@ -240,8 +226,7 @@ export default function ProfileScreen({ route, navigation }) {
           {notificationRows.map((row) => (
             <ListRow
               key={row.title}
-              squircle="brand"
-              icon={row.icon}
+              leading={<TintIcon ionicon={row.icon} />}
               title={row.title}
               subtitle={row.subtitle}
               switchValue={row.value}
@@ -251,21 +236,21 @@ export default function ProfileScreen({ route, navigation }) {
         </ListGroup>
 
         <ListGroup header="Appearance" style={styles.gap}>
-          <ListRow squircle="brand" icon="appearance" title="Dark mode" switchValue={isDark} onSwitchChange={toggleTheme} />
+          <ListRow leading={<TintIcon ionicon={isDark ? 'moon-outline' : 'sunny-outline'} />} title="Dark mode" switchValue={isDark} onSwitchChange={toggleTheme} />
         </ListGroup>
 
         <ListGroup header="Support" style={styles.gap}>
-          <ListRow squircle="brand" icon="support" title="Email support" chevron onPress={handleEmailSupport} />
-          <ListRow squircle="brand" icon="help" title="Help" chevron onPress={() => openUrl(HELP_URL)} />
+          <ListRow leading={<TintIcon ionicon="chatbubble-outline" />} title="Email support" chevron onPress={handleEmailSupport} />
+          <ListRow leading={<TintIcon ionicon="help-circle-outline" />} title="Help" chevron onPress={() => openUrl(HELP_URL)} />
           {FEATURES.termsOfUse ? (
-            <ListRow squircle="brand" icon="terms" title="Terms of use" chevron onPress={() => openUrl(TERMS_URL)} />
+            <ListRow leading={<TintIcon ionicon="document-text-outline" />} title="Terms of use" chevron onPress={() => openUrl(TERMS_URL)} />
           ) : null}
-          <ListRow squircle="brand" icon="privacy" title="Privacy policy" chevron onPress={() => openUrl(PRIVACY_POLICY_URL)} />
+          <ListRow leading={<TintIcon ionicon="shield-checkmark-outline" />} title="Privacy policy" chevron onPress={() => openUrl(PRIVACY_POLICY_URL)} />
         </ListGroup>
 
         <ListGroup style={styles.gap}>
-          <ListRow squircle="brand" icon="signOut" title="Sign out" onPress={handleLogout} />
-          <ListRow squircle="danger" icon="deleteAccount" title="Delete account" destructive onPress={handleDeleteAccount} />
+          <ListRow leading={<TintIcon ionicon="log-out-outline" />} title="Sign out" onPress={handleLogout} />
+          <ListRow leading={<TintIcon ionicon="trash-outline" tone="danger" />} title="Delete account" destructive onPress={handleDeleteAccount} />
         </ListGroup>
 
         <Text maxFontSizeMultiplier={fontScale.body} style={styles.version}>
@@ -286,5 +271,6 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     padding: space.lg,
     ...elevation.flat,
   },
+  statsHeader: { ...type.footnoteStrong, color: colors.textSecondary, marginBottom: space.sm, marginLeft: space.lg },
   version: { ...type.footnote, color: colors.textTertiary, textAlign: 'center', marginTop: space.xxl },
 }));
