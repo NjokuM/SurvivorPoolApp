@@ -134,7 +134,7 @@ export default function EditProfileScreen({ route, navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.avatar}>
-            <Avatar name={firstName || username || '?'} size="lg" />
+            <Avatar name={firstName || username || '?'} uri={apiService.avatarUri(user)} size="lg" />
           </View>
           <View style={styles.nameRow}>
             <TextField

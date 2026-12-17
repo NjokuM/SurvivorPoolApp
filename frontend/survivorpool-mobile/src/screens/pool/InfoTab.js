@@ -2,7 +2,9 @@
 // components (the full Info redesign is a separate piece of work). Copy
 // follows voice.md C9 and C10 where a label changed.
 import { Text, View } from 'react-native';
+import apiService from '../../api/apiService';
 import Avatar from '../../components/Avatar';
+import TintIcon from '../../components/TintIcon';
 import Button from '../../components/Button';
 import IconButton from '../../components/IconButton';
 import InfoButton from '../../components/InfoButton';
@@ -48,20 +50,19 @@ export default function InfoTab({
         headerTrailing={<InfoButton title="How this pool works" body={isPointsPool ? POINTS_RULES_INFO : SURVIVOR_RULES_INFO} />}
       >
         {isPointsPool ? (
-          <ListRow icon="points" title="3 for a win, 1 for a draw" />
+          <ListRow leading={<TintIcon name="points" />} title="3 for a win, 1 for a draw" />
         ) : (
-          <ListRow icon="lives" iconColor="lives" iconWeight="fill" title={livesSummary(pool?.total_lives || 3)} />
+          <ListRow leading={<TintIcon name="lives" tone="lives" weight="fill" />} title={livesSummary(pool?.total_lives || 3)} />
         )}
-        <ListRow icon="timesPerTeam" title={timesPerTeamSummary(limit)} />
+        <ListRow leading={<TintIcon name="timesPerTeam" />} title={timesPerTeamSummary(limit)} />
         {isPointsPool ? (
           <ListRow
-            icon="doubleWeek"
-            iconColor="double"
+            leading={<TintIcon name="doubleWeek" tone="double" weight="fill" />}
             title={doubleWeeksSummary(pool?.double_weeks ?? 0)}
             value={pool?.double_weeks ? `${doubleWeeks.remaining} left` : undefined}
           />
         ) : null}
-        <ListRow icon="players" title="Players" value={String(leaderboard.length)} />
+        <ListRow leading={<TintIcon name="players" />} title="Players" value={String(leaderboard.length)} />
       </ListGroup>
 
       {isPoolCreator && isPointsPool && adminDoubleWeeks !== null ? (
@@ -94,7 +95,7 @@ export default function InfoTab({
 
       <ListGroup header="Invite code" style={styles.gap} footer="Share this code to invite friends.">
         <ListRow
-          icon="inviteCode"
+          leading={<TintIcon name="inviteCode" />}
           title={pool?.session_code ?? ''}
           accessibilityLabel={`Invite code, ${(pool?.session_code ?? '').split('').join(' ')}`}
           trailing={<IconButton icon="copy" size="sm" placement="inline" label="Copy invite code" onPress={onCopyCode} />}
@@ -110,7 +111,7 @@ export default function InfoTab({
               key={entry.user_id}
               title={entry.username}
               titleLines={1}
-              leading={<Avatar name={entry.username} size="sm" />}
+              leading={<Avatar name={entry.username} uri={apiService.avatarUri(entry)} size="sm" />}
               accessibilityLabel={`${entry.username}${admin ? ', admin' : ''}`}
               trailing={
                 <>

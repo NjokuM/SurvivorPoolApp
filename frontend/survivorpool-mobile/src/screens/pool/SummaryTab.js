@@ -4,6 +4,7 @@
 // The hero always shows the current gameweek; the stepper only changes the
 // Picks list. All data comes from PoolDetailScreen's existing load.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import apiService from '../../api/apiService';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
@@ -397,7 +398,7 @@ function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, 
         titleLines={1}
         you={isMe}
         muted={out}
-        leading={<Avatar name={entry.username} size="sm" onSubtle={isMe} />}
+        leading={<Avatar name={entry.username} uri={apiService.avatarUri(entry)} size="sm" onSubtle={isMe} />}
         trailing={trailing}
         accessibilityLabel={`${entry.username}${isMe ? ', you' : ''}, ${spoken}`}
       />

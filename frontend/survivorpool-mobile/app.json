@@ -36,7 +36,15 @@
     },
     "plugins": [
       "@react-native-google-signin/google-signin",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Survivor Pool uses your photos so you can choose a profile picture.",
+          "cameraPermission": "Survivor Pool uses the camera so you can take a profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "eas": {

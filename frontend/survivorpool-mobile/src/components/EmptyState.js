@@ -128,7 +128,9 @@ export default function EmptyState(props) {
             name={icon}
             size={inline ? 'lg' : 'xl'}
             weight="duotone"
-            color="textSecondary"
+            // Brand green for empty screens (Michael, 2026-12-17: more
+            // colour); errors stay grey.
+            color={variant === 'error' || variant === 'offline' ? 'textSecondary' : 'brandText'}
             duotoneColor={duotoneColor}
           />
         ) : null}

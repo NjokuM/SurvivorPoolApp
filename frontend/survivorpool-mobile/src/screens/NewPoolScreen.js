@@ -13,6 +13,7 @@ import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
+import TintIcon from '../components/TintIcon';
 import { toast } from '../components/feedback/toast';
 import { createPoolDraft } from '../context/createPoolDraft';
 import { shareMessage } from '../utils/createPool';
@@ -26,16 +27,14 @@ function Chooser({ navigation, userId }) {
       <ScrollView contentContainerStyle={styles.chooserContent}>
         <ListGroup>
           <ListRow
-            icon="inviteCode"
-            iconSize="md"
+            leading={<TintIcon name="inviteCode" size={40} />}
             title="Join a pool"
             subtitle="Enter an invite code from a friend"
             chevron
             onPress={() => navigation.navigate('JoinPool', { userId })}
           />
           <ListRow
-            icon="createPool"
-            iconSize="md"
+            leading={<TintIcon name="createPool" size={40} />}
             title="Create a pool"
             subtitle="Pick a competition, set the rules, invite friends"
             chevron
@@ -91,7 +90,7 @@ function Success({ navigation, userId, created }) {
         bounces={false}
       >
         <View style={styles.successBlock}>
-          <Icon name="createPool" size="xl" weight="duotone" color="textSecondary" duotoneColor="brand" />
+          <Icon name="createPool" size="xl" weight="duotone" color="brandText" duotoneColor="brand" />
           <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={fontScale.body} style={styles.successTitle}>
             {`${created.name} is ready`}
           </Text>

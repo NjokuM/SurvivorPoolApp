@@ -25,7 +25,7 @@ export default function CreatePoolFormatScreen({ route, navigation }) {
       <View accessibilityRole="radiogroup" style={styles.cards}>
         <OptionCard
           icon="points"
-          iconColor="textSecondary"
+          iconColor="brandText"
           duotoneColor="brand"
           title="Points"
           body="Pick one team each gameweek. 3 points for a win, 1 for a draw. Most points at the end of the season wins."

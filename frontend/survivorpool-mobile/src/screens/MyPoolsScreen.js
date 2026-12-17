@@ -107,7 +107,7 @@ export default function MyPoolsScreen({ route, navigation }) {
         hitSlop={8}
         style={({ pressed }) => pressed && styles.pressed}
       >
-        <Avatar name={name || '?'} uri={apiService.avatarUri?.(user)} size={48} />
+        <Avatar name={name || '?'} uri={apiService.avatarUri(user)} size={48} />
       </Pressable>
     </View>
   );

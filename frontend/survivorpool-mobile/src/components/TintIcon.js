@@ -6,26 +6,37 @@
 // Props:
 //   ionicon   an Ionicons outline name (the original Profile glyphs)
 //   name      or a semantic Icon name (Phosphor), drawn in the same colours
-//   tone      'brand' (default) | 'danger'
+//   tone      'brand' (default) | 'danger' | 'lives' | 'double': the
+//             concept colours stay theirs (red hearts, blue bolts)
+//   weight    Icon weight for `name` (default 'regular')
 //   size      tile size in pt (default 32); the glyph is 0.6 of it
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 import Icon from './Icon';
 import { useTheme, makeStyles } from '../theme';
 
-export default function TintIcon({ ionicon, name, tone = 'brand', size = 32, style }) {
+// tone -> [glyph token, tile token]
+const TONES = {
+  brand: ['brandText', 'brandSubtle'],
+  danger: ['dangerText', 'dangerSubtle'],
+  lives: ['lives', 'livesSubtle'],
+  double: ['double', 'doubleSubtle'],
+};
+
+export default function TintIcon({ ionicon, name, tone = 'brand', size = 32, weight = 'regular', style }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const glyph = Math.round(size * 0.6);
-  const fg = tone === 'danger' ? colors.dangerText : colors.brandText;
-  const bg = tone === 'danger' ? colors.dangerSubtle : colors.brandSubtle;
+  const [fgToken, bgToken] = TONES[tone] ?? TONES.brand;
+  const fg = colors[fgToken];
+  const bg = colors[bgToken];
   return (
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       style={[styles.tile, { width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: bg }, style]}
     >
-      {ionicon ? <Ionicons name={ionicon} size={glyph} color={fg} /> : <Icon name={name} size={glyph} color={tone === 'danger' ? 'dangerText' : 'brandText'} />}
+      {ionicon ? <Ionicons name={ionicon} size={glyph} color={fg} /> : <Icon name={name} size={glyph} weight={weight} color={fgToken} />}
     </View>
   );
 }

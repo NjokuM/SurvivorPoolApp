@@ -299,6 +299,37 @@ export const getUser = async (userId) => {
 
 // Update the logged-in user's profile. Only the fields passed are changed:
 // { userName, email, firstName, lastName }. Returns the updated user.
+// ==================== PROFILE PHOTO ====================
+// Michael, 2026-12-17. The photo is a small square JPEG the app makes (see
+// utils/profilePhoto.js); the server returns the updated user with its
+// signed avatar_url.
+export const uploadAvatar = async (base64Jpeg) => {
+  try {
+    const res = await API.put('/users/me/avatar', { image: base64Jpeg });
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+export const removeAvatar = async () => {
+  try {
+    const res = await API.delete('/users/me/avatar');
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// Full URL of a user's (or leaderboard row's) photo, or undefined. The URL
+// is signed by the server and changes with every new photo, so it can be
+// cached; it needs no auth header.
+export const avatarUri = (userOrEntry) => {
+  const path = userOrEntry?.avatar_url;
+  if (!path) return undefined;
+  return /^https?:/.test(path) ? path : `${API.defaults.baseURL.replace(/\/$/, '')}${path}`;
+};
+
 export const updateProfile = async (updates) => {
   try {
     const body = { ...updates };
@@ -998,6 +1029,9 @@ export default {
   getPoolById,
   getUserPools,
   getUserPoolsWithDetails,
+  uploadAvatar,
+  removeAvatar,
+  avatarUri,
   joinPool,
   joinPoolByCode,
   createPool,
