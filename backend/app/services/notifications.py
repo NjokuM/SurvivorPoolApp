@@ -27,6 +27,26 @@ from app.models.notification import PushToken, NotificationLog
 from app.services.push_notifications import send_push_notification
 from app.services import double_weeks
 
+try:  # Push times are in UK time (voice.md 9); tzdata ships in requirements.
+    from zoneinfo import ZoneInfo
+    _LONDON = ZoneInfo("Europe/London")
+except Exception:  # pragma: no cover - no tz database: fall back to UTC
+    _LONDON = timezone.utc
+
+
+def _uk_time(when: datetime) -> str:
+    """'12:30' in UK time."""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when.astimezone(_LONDON).strftime("%H:%M")
+
+
+def _uk_day(when: datetime) -> str:
+    """'Saturday' in UK time."""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when.astimezone(_LONDON).strftime("%A")
+
 # Half-width of each reminder's trigger window - wide enough that a 30-min
 # cron cadence can't skip past it entirely.
 _WINDOW = timedelta(minutes=45)
@@ -162,8 +182,8 @@ async def check_and_send_deadline_reminders(db: AsyncSession) -> dict:
 
                 if in_day_before_window and not day_before_already_logged:
                     ok = await send_push_notification(
-                        token, "Pick reminder",
-                        f"Don't forget to make your gameweek {gw} pick in {pool.name} - kickoff is in about 24 hours.",
+                        token, pool.name,
+                        f"Gameweek {gw} starts {_uk_day(first_kickoff)} at {_uk_time(first_kickoff)}. You haven’t picked yet.",
                         data={"pool_id": pool.id, "gameweek": gw, "type": "day_before"},
                     )
                     if ok:
@@ -173,8 +193,8 @@ async def check_and_send_deadline_reminders(db: AsyncSession) -> dict:
 
                 if in_four_hour_window and not four_hour_already_logged:
                     ok = await send_push_notification(
-                        token, "Last chance to pick",
-                        f"Gameweek {gw} kicks off in about 4 hours and you haven't picked yet in {pool.name}.",
+                        token, pool.name,
+                        f"Gameweek {gw} starts at {_uk_time(first_kickoff)} today. Make your pick before then.",
                         data={"pool_id": pool.id, "gameweek": gw, "type": "four_hour"},
                     )
                     if ok:
@@ -192,9 +212,16 @@ async def check_and_send_deadline_reminders(db: AsyncSession) -> dict:
                     and not four_hour_already_logged
                     and not await _already_sent(db, user.id, pool.id, gw, "daily_unpicked", today)
                 ):
+                    # Reminders stay open until the last kickoff, so the
+                    # daily nudge can land after the gameweek has started.
+                    daily_body = (
+                        f"Gameweek {gw} has started. You can still pick from the games that haven’t kicked off."
+                        if now >= first_kickoff
+                        else f"Gameweek {gw} starts {_uk_day(first_kickoff)} at {_uk_time(first_kickoff)}. You haven’t picked yet."
+                    )
                     ok = await send_push_notification(
-                        token, "Still time to pick",
-                        f"You still haven't made your gameweek {gw} pick in {pool.name}.",
+                        token, pool.name,
+                        daily_body,
                         data={"pool_id": pool.id, "gameweek": gw, "type": "daily_unpicked"},
                     )
                     if ok:
@@ -211,11 +238,45 @@ async def _team_name(db: AsyncSession, team_id) -> str | None:
     return team.name if team else None
 
 
-def _short_result(pick: Pick, team_name: str | None) -> str:
-    """"Arsenal W" - used when describing both picks of a double week."""
+async def _match_sentence(db: AsyncSession, pick: Pick) -> str:
+    """"Arsenal beat Everton 2–1" / "Arsenal drew 1–1 with Everton" /
+    "Arsenal lost 1–2 to Everton" (voice.md 9). The score is left out if
+    the fixture has none."""
+    fixture = (await db.execute(select(Fixture).where(Fixture.id == pick.fixture_id))).scalar_one_or_none()
+    team = await _team_name(db, pick.team_id) or "Your team"
+    opponent = None
+    score = ""
+    if fixture:
+        is_home = fixture.home_team_id == pick.team_id
+        opponent = await _team_name(db, fixture.away_team_id if is_home else fixture.home_team_id)
+        if fixture.home_goals is not None and fixture.away_goals is not None:
+            ours, theirs = (fixture.home_goals, fixture.away_goals) if is_home else (fixture.away_goals, fixture.home_goals)
+            score = f" {ours}–{theirs}"
     result_value = pick.result.value if hasattr(pick.result, "value") else pick.result
-    letter = {"WIN": "W", "DRAW": "D", "LOSS": "L"}.get(result_value, result_value)
-    return f"{team_name or 'your pick'} {letter}"
+    if result_value == "WIN":
+        return f"{team} beat {opponent}{score}" if opponent else f"{team} won{score}"
+    if result_value == "DRAW":
+        return f"{team} drew{score} with {opponent}" if opponent else f"{team} drew{score}"
+    return f"{team} lost{score} to {opponent}" if opponent else f"{team} lost{score}"
+
+
+def _points_phrase(points: int) -> str:
+    return f"+{points} point." if points == 1 else f"+{points} points."
+
+
+async def _lives_left(db: AsyncSession, pool_id: int, user_id: int):
+    stats = (await db.execute(
+        select(PoolUserStats).where(PoolUserStats.pool_id == pool_id, PoolUserStats.user_id == user_id)
+    )).scalar_one_or_none()
+    return stats.lives_left if stats else None
+
+
+def _life_lost_phrase(lives_left) -> str:
+    if lives_left is None:
+        return "You lose a life."
+    if lives_left <= 0:
+        return "That was your last life, so you’re out."
+    return f"You lose a life, {lives_left} left."
 
 
 async def notify_pick_results(db: AsyncSession, picks: List[Pick]) -> int:
@@ -267,27 +328,30 @@ async def notify_pick_results(db: AsyncSession, picks: List[Pick]) -> int:
         result_value = pick.result.value if hasattr(pick.result, "value") else pick.result
 
         if is_double:
-            parts = [_short_result(p, await _team_name(db, p.team_id)) for p in group]
+            parts = [await _match_sentence(db, p) for p in group]
             points = sum(p.points or 0 for p in group)
-            label = "Double week" if len(group) > 1 else "Double week pick"
-            body = f"⚡ {label} (GW{gameweek}, {pool.name}): {', '.join(parts)} · +{points} pts"
+            body = f"Double week: {', '.join(parts)}. {_points_phrase(points)}"
         elif result_value == "NP":
-            body = f"You missed gameweek {gameweek} in {pool.name}"
-            body += " and lost a life." if pool.has_lives else " and scored 0 points."
+            if pool.has_lives:
+                lives_left = await _lives_left(db, pool_id, user_id)
+                if lives_left is not None and lives_left <= 0:
+                    body = f"You missed Gameweek {gameweek}. That was your last life, so you’re out."
+                else:
+                    left = f" {lives_left} left." if lives_left is not None else ""
+                    body = f"You missed Gameweek {gameweek} and lose a life.{left}"
+            else:
+                body = f"You missed Gameweek {gameweek}. No points this week."
         else:
-            team_name = await _team_name(db, pick.team_id)
-            team_part = f"your pick ({team_name})" if team_name else "your pick"
-
-            if result_value == "WIN":
-                body = f"{team_part} won gameweek {gameweek} in {pool.name} - +{pick.points} points!"
-            elif result_value == "DRAW":
-                body = f"{team_part} drew in gameweek {gameweek} of {pool.name} - +{pick.points} point."
-            else:  # LOSS
-                body = f"{team_part} lost in gameweek {gameweek} of {pool.name}"
-                body += " and you lost a life." if pool.has_lives else "."
+            sentence = await _match_sentence(db, pick)
+            if result_value in ("WIN", "DRAW"):
+                body = f"{sentence}. {_points_phrase(pick.points or 0)}"
+            elif pool.has_lives:
+                body = f"{sentence}. {_life_lost_phrase(await _lives_left(db, pool_id, user_id))}"
+            else:
+                body = f"{sentence}. No points this week."
 
         ok = await send_push_notification(
-            token, "Pick result", body,
+            token, pool.name, body,
             data={"pool_id": pool_id, "gameweek": gameweek, "type": "pick_result"},
         )
         if ok:

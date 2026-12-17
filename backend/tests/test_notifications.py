@@ -146,6 +146,10 @@ class TestDeadlineReminders:
 
         assert len(sent_pushes) == 1
         assert sent_pushes[0]["data"]["type"] == "day_before"
+        assert sent_pushes[0]["title"] == pool.name
+        assert sent_pushes[0]["body"] == (
+            f"Gameweek 1 starts {notifications_module._uk_day(kickoff)} at {notifications_module._uk_time(kickoff)}. You haven’t picked yet."
+        )
 
     @pytest.mark.asyncio
     async def test_four_hour_reminder_sent(
@@ -164,6 +168,7 @@ class TestDeadlineReminders:
 
         assert len(sent_pushes) == 1
         assert sent_pushes[0]["data"]["type"] == "four_hour"
+        assert sent_pushes[0]["body"] == f"Gameweek 1 starts at {notifications_module._uk_time(kickoff)} today. Make your pick before then."
 
     @pytest.mark.asyncio
     async def test_no_duplicate_on_second_tick_in_same_window(
@@ -317,8 +322,8 @@ class TestPickResultNotifications:
         sent = await notifications_module.notify_pick_results(db_session, [pick])
 
         assert sent == 1
-        assert "won" in sent_pushes[0]["body"].lower()
-        assert home.name in sent_pushes[0]["body"]
+        assert sent_pushes[0]["title"] == pool.name
+        assert sent_pushes[0]["body"] == f"{home.name} beat {away.name} 2–0. +3 points."
 
     @pytest.mark.asyncio
     async def test_missed_pick_notification_mentions_life_lost_in_survivor_mode(
@@ -342,7 +347,7 @@ class TestPickResultNotifications:
         sent = await notifications_module.notify_pick_results(db_session, [np_pick])
 
         assert sent == 1
-        assert "lost a life" in sent_pushes[0]["body"].lower()
+        assert sent_pushes[0]["body"] == "You missed Gameweek 1 and lose a life. 2 left."
 
     @pytest.mark.asyncio
     async def test_missed_pick_notification_no_life_mention_in_league_mode(
@@ -412,4 +417,99 @@ class TestPickResultNotifications:
         await process_gameweek_results(db_session, test_competition.id, 1)
 
         assert len(sent_pushes) == 1
-        assert "drew" in sent_pushes[0]["body"].lower()
+        assert sent_pushes[0]["body"] == f"{home.name} drew 1–1 with {away.name}. +1 point."
+
+
+class TestPushCopy:
+    """voice.md 9: the pool name as the title, plain sentences, no emoji."""
+
+    async def _scored(self, db_session, test_competition, test_teams, user, pool, result, points, home_goals, away_goals):
+        home, away = test_teams
+        fixture = await _fixture_at(db_session, test_competition.id, home.id, away.id, gameweek=1, kickoff=datetime.now(timezone.utc) - timedelta(hours=2), status="FT", home_goals=home_goals, away_goals=away_goals)
+        pick = Pick(pool_id=pool.id, user_id=user.id, team_id=home.id, fixture_id=fixture.id, competition_id=test_competition.id, result=result, points=points)
+        db_session.add(pick)
+        await db_session.commit()
+        await db_session.refresh(pick)
+        return pick
+
+    @pytest.mark.asyncio
+    async def test_survivor_loss_says_lives_left(self, db_session, test_competition, test_teams, test_user, sent_pushes):
+        home, away = test_teams
+        creator = await _make_user(db_session, "copycreator1")
+        pool = await _seed_pool(db_session, test_competition.id, created_by=creator.id, has_lives=True)
+        await _join_pool(db_session, pool.id, test_user.id, lives_left=2)
+        await _register_token(db_session, test_user.id)
+        pick = await self._scored(db_session, test_competition, test_teams, test_user, pool, "LOSS", 0, 1, 2)
+
+        await notifications_module.notify_pick_results(db_session, [pick])
+
+        assert sent_pushes[0]["body"] == f"{home.name} lost 1–2 to {away.name}. You lose a life, 2 left."
+
+    @pytest.mark.asyncio
+    async def test_survivor_last_life(self, db_session, test_competition, test_teams, test_user, sent_pushes):
+        home, away = test_teams
+        creator = await _make_user(db_session, "copycreator2")
+        pool = await _seed_pool(db_session, test_competition.id, created_by=creator.id, has_lives=True)
+        await _join_pool(db_session, pool.id, test_user.id, lives_left=0)
+        await _register_token(db_session, test_user.id)
+        pick = await self._scored(db_session, test_competition, test_teams, test_user, pool, "LOSS", 0, 0, 1)
+
+        await notifications_module.notify_pick_results(db_session, [pick])
+
+        assert sent_pushes[0]["body"] == f"{home.name} lost 0–1 to {away.name}. That was your last life, so you’re out."
+
+    @pytest.mark.asyncio
+    async def test_points_pool_loss(self, db_session, test_competition, test_teams, test_user, sent_pushes):
+        home, away = test_teams
+        creator = await _make_user(db_session, "copycreator3")
+        pool = await _seed_pool(db_session, test_competition.id, created_by=creator.id, has_lives=False, total_lives=0)
+        await _join_pool(db_session, pool.id, test_user.id, lives_left=0)
+        await _register_token(db_session, test_user.id)
+        pick = await self._scored(db_session, test_competition, test_teams, test_user, pool, "LOSS", 0, 1, 3)
+
+        await notifications_module.notify_pick_results(db_session, [pick])
+
+        assert sent_pushes[0]["body"] == f"{home.name} lost 1–3 to {away.name}. No points this week."
+
+    @pytest.mark.asyncio
+    async def test_points_pool_missed_week(self, db_session, test_competition, test_teams, test_user, sent_pushes):
+        home, away = test_teams
+        creator = await _make_user(db_session, "copycreator4")
+        pool = await _seed_pool(db_session, test_competition.id, created_by=creator.id, has_lives=False, total_lives=0)
+        await _join_pool(db_session, pool.id, test_user.id, lives_left=0)
+        await _register_token(db_session, test_user.id)
+        fixture = await _fixture_at(db_session, test_competition.id, home.id, away.id, gameweek=1, kickoff=datetime.now(timezone.utc) - timedelta(hours=2), status="FT", home_goals=2, away_goals=0)
+        np_pick = Pick(pool_id=pool.id, user_id=test_user.id, team_id=None, fixture_id=fixture.id, competition_id=test_competition.id, result="NP", points=0)
+        db_session.add(np_pick)
+        await db_session.commit()
+        await db_session.refresh(np_pick)
+
+        await notifications_module.notify_pick_results(db_session, [np_pick])
+
+        assert sent_pushes[0]["body"] == "You missed Gameweek 1. No points this week."
+
+    @pytest.mark.asyncio
+    async def test_daily_reminder_after_first_kickoff(self, db_session, test_competition, test_teams, test_user, sent_pushes):
+        """The daily nudge can fire between the first and last kickoff - it
+        mustn't say the gameweek "starts" at a time that has passed."""
+        home, away = test_teams
+        creator = await _make_user(db_session, "copycreator5")
+        pool = await _seed_pool(db_session, test_competition.id, created_by=creator.id)
+        await _join_pool(db_session, pool.id, test_user.id, lives_left=3)
+        await _register_token(db_session, test_user.id)
+        now = datetime.now(timezone.utc)
+        await _fixture_at(db_session, test_competition.id, home.id, away.id, gameweek=1, kickoff=now - timedelta(hours=30))
+        await _fixture_at(db_session, test_competition.id, away.id, home.id, gameweek=1, kickoff=now + timedelta(hours=10))
+
+        await notifications_module.check_and_send_deadline_reminders(db_session)
+
+        daily = [c for c in sent_pushes if c["data"]["type"] == "daily_unpicked"]
+        assert len(daily) == 1
+        assert daily[0]["body"] == "Gameweek 1 has started. You can still pick from the games that haven’t kicked off."
+
+    def test_uk_times(self):
+        winter = datetime(2026, 12, 19, 12, 30, tzinfo=timezone.utc)
+        summer = datetime(2026, 8, 15, 11, 30, tzinfo=timezone.utc)
+        assert notifications_module._uk_time(winter) == "12:30"
+        assert notifications_module._uk_time(summer) == "12:30"  # BST
+        assert notifications_module._uk_day(winter) == "Saturday"
