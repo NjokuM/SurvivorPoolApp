@@ -73,6 +73,16 @@ class TestSignedUrl:
         # Another user's id with this user's token
         token = first.rsplit("/", 1)[-1]
         assert (await client.get(f"/users/{test_user.id + 1}/avatar/{token}")).status_code == 404
+        # Non-ASCII token: a 404, not a 500
+        assert (await client.get(f"/users/{test_user.id}/avatar/%C3%A9")).status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_a_new_photo_gets_a_new_url(self, client, test_user, auth_headers):
+        first = (await _upload(client, auth_headers, JPEG)).json()["avatar_url"]
+        second = (await _upload(client, auth_headers, PNG)).json()["avatar_url"]
+        assert first != second
+        assert (await client.get(first)).status_code == 404
+        assert (await client.get(second)).content == PNG
 
 
 class TestRemove:

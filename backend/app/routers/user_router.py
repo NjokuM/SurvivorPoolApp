@@ -8,7 +8,7 @@ from app.database import get_db
 from app.models.user import User, UserAvatar
 from app.models.notification import PushToken
 from app.schemas.user_schema import UserOut, ChangePasswordRequest, UpdateProfileRequest, AvatarUpload
-from app.utils.avatars import MAX_AVATAR_BYTES, image_type, token_matches
+from app.utils.avatars import MAX_AVATAR_BASE64, MAX_AVATAR_BYTES, image_type, token_matches
 from app.schemas.notification_schema import (
     PushTokenRegister,
     NotificationPreferencesUpdate,
@@ -85,6 +85,8 @@ async def upload_avatar(
     db: AsyncSession = Depends(get_db),
 ):
     raw = body.image.split(",", 1)[-1] if body.image.startswith("data:") else body.image
+    if len(raw) > MAX_AVATAR_BASE64:
+        raise HTTPException(status_code=413, detail="That photo is too large")
     try:
         data = base64.b64decode(raw, validate=True)
     except (binascii.Error, ValueError):
@@ -134,7 +136,7 @@ async def get_avatar(user_id: int, token: str, db: AsyncSession = Depends(get_db
     return Response(
         content=avatar.image,
         media_type=avatar.content_type,
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
 

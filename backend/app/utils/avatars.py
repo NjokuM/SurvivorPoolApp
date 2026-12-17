@@ -2,10 +2,11 @@
 
 A photo is served at /users/{id}/avatar/{version}-{signature}. The version
 is the upload time, so a new photo gets a new URL and phones can cache each
-one forever. The signature (an HMAC with SECRET_KEY) means a URL can only
-come from the API - nobody can walk user ids to collect photos - while the
-image itself needs no auth header, which React Native's Image can't send
-reliably.
+one. The signature (an HMAC with SECRET_KEY) means a URL can only come
+from the API: someone who isn't signed in can't walk user ids to collect
+photos. A signed-in user gets the URL wherever they'd already see that
+user's name (GET /users/{id}, leaderboards). The image itself needs no auth
+header, which React Native's Image can't send reliably.
 """
 import hashlib
 import hmac
@@ -14,6 +15,8 @@ from datetime import datetime
 from typing import Optional
 
 MAX_AVATAR_BYTES = 512 * 1024
+# base64 is 4 characters per 3 bytes; checked before decoding.
+MAX_AVATAR_BASE64 = (MAX_AVATAR_BYTES + 2) // 3 * 4
 _SIGNATURES = (
     (b"\xff\xd8\xff", "image/jpeg"),
     (b"\x89PNG\r\n\x1a\n", "image/png"),
@@ -21,11 +24,15 @@ _SIGNATURES = (
 
 
 def _version(updated_at: datetime) -> int:
-    return int(updated_at.timestamp())
+    # Milliseconds, so two uploads in the same second still get new URLs.
+    return int(updated_at.timestamp() * 1000)
 
 
 def _signature(user_id: int, version: int) -> str:
-    key = (os.getenv("SECRET_KEY") or "").encode()
+    secret = os.getenv("SECRET_KEY")
+    if not secret:
+        raise RuntimeError("SECRET_KEY is not set")  # never sign with an empty key
+    key = secret.encode()
     return hmac.new(key, f"avatar:{user_id}:{version}".encode(), hashlib.sha256).hexdigest()[:32]
 
 
@@ -43,7 +50,9 @@ def avatar_url(user_id: int, updated_at: Optional[datetime]) -> Optional[str]:
 
 def token_matches(user_id: int, updated_at: Optional[datetime], token: str) -> bool:
     expected = avatar_token(user_id, updated_at)
-    return expected is not None and hmac.compare_digest(expected, token)
+    if expected is None or not token.isascii():
+        return False
+    return hmac.compare_digest(expected.encode(), token.encode())
 
 
 def image_type(data: bytes) -> Optional[str]:
