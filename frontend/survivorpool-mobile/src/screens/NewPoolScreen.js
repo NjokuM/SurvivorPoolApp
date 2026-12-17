@@ -3,8 +3,9 @@
 // - Success: when the Create Pool flow finishes it pops back here with
 //   route.params.created = { id, name, code }, so the
 //   bottom tab bar is visible again and there is no Back into step 3.
-//   "Go to pool" clears it, so the tab returns to the chooser.
-import { useState } from 'react';
+//   "Go to pool", or leaving the tab any other way, clears it, so the tab
+//   returns to the chooser.
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, StatusBar, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -125,6 +126,15 @@ function Success({ navigation, userId, created }) {
 
 export default function NewPoolScreen({ route, navigation }) {
   const { userId, created } = route.params ?? {};
+
+  // Leaving the tab (e.g. to look at the new pool in My pools) ends the
+  // success screen, so coming back to New pool shows the chooser again
+  // (Michael, 2026-12-17: it kept showing the pool just created).
+  useEffect(() => {
+    if (!created) return undefined;
+    return navigation.addListener('blur', () => navigation.setParams({ created: undefined }));
+  }, [navigation, created]);
+
   if (created?.code) return <Success navigation={navigation} userId={userId} created={created} />;
   return <Chooser navigation={navigation} userId={userId} />;
 }
