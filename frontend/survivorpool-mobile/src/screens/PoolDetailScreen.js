@@ -775,6 +775,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
             poolId,
             targetUserId: entry.user_id,
             targetUsername: entry.username,
+            competitionId: pool?.competition_id ?? null,
           })
         }
         onLeave={handleLeavePool}

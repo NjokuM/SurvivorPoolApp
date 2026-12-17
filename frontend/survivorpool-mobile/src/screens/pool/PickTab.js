@@ -269,8 +269,9 @@ export default function PickTab({
 
 // ---------------------------------------------------------------------------
 // Match row: | home cell | centre 64 | away cell |
+// Also used by the admin Edit picks screen.
 
-function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider = true }) {
+export function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider = true }) {
   const styles = useStyles();
   const state = fixtureState(fixture, now);
   const hasScore = fixture.home_goals !== null && fixture.home_goals !== undefined && fixture.away_goals !== null && fixture.away_goals !== undefined;
