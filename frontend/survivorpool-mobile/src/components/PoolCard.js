@@ -213,7 +213,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   );
 }
 
-const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
+const useStyles = makeStyles(({ colors, space, radius, type, elevation, isDark }) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -230,7 +230,9 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   strip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceSunken,
+    // Darker inset in light mode; in dark a near-black inset reads as a
+    // hole, so it's the raised shade (dark-mode review, 2026-12-17).
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
     borderRadius: radius.md,
     paddingVertical: space.md,
     marginTop: space.lg,

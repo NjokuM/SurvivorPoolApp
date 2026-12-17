@@ -66,6 +66,7 @@ export default function SummaryTab({
   now,
 }) {
   const styles = useStyles();
+  const { isDark } = useTheme();
   const hasLives = pool?.has_lives !== false;
   const me = leaderboard.find((e) => e.user_id === userId);
   const myPicks = allPoolPicks
@@ -74,7 +75,7 @@ export default function SummaryTab({
   // The card takes the picked team's colour (Michael, 2026-12-16), slate in
   // a double week (2026-12-17); the league colour until a pick is made or
   // for an unlisted team.
-  const heroColor = heroColorFor(myPicks, teamsById);
+  const heroColor = heroColorFor(myPicks, teamsById, isDark);
 
   return (
     <>

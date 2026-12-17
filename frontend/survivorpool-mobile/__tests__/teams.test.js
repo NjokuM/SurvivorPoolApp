@@ -1,4 +1,4 @@
-import { DOUBLE_WEEK_CARD, TEAM_COLOURS, heroColorFor, normalizeTeamName, teamColorFor } from '../src/theme/teams';
+import { DOUBLE_WEEK_CARD, DOUBLE_WEEK_CARD_DARK, TEAM_COLOURS, heroColorFor, normalizeTeamName, teamColorFor } from '../src/theme/teams';
 
 // WCAG relative luminance and contrast against white text.
 const luminance = (hex) => {
@@ -50,6 +50,8 @@ describe('heroColorFor', () => {
   it('uses neutral slate for a double week, not the first team', () => {
     expect(heroColorFor([{ team_id: 1 }, { team_id: 2 }], teamsById)).toBe(DOUBLE_WEEK_CARD);
     expect(contrastWithWhite(DOUBLE_WEEK_CARD)).toBeGreaterThanOrEqual(4.5);
+    expect(heroColorFor([{ team_id: 1 }, { team_id: 2 }], teamsById, true)).toBe(DOUBLE_WEEK_CARD_DARK);
+    expect(contrastWithWhite(DOUBLE_WEEK_CARD_DARK)).toBeGreaterThanOrEqual(4.5);
   });
   it('is null with no pick or only a missed week', () => {
     expect(heroColorFor([], teamsById)).toBeNull();

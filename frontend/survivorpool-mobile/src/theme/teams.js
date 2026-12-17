@@ -249,15 +249,17 @@ export const teamColorFor = (team) => {
 
 // A double week's card is a neutral slate, not the first team's colour
 // (Michael, 2026-12-17: Everton shouldn't sit on Arsenal red). White text
-// on it is 6.3:1.
+// on it is 6.3:1. Dark mode uses a deeper slate so the card doesn't look
+// washed out against the dark background.
 export const DOUBLE_WEEK_CARD = '#53605A';
+export const DOUBLE_WEEK_CARD_DARK = '#3B4740';
 
 // The Summary card's colour for this gameweek's team picks (in pick
 // order): the team's colour for one pick, slate for a double week, null
 // (the league colour) for none or an unlisted team.
-export const heroColorFor = (teamPicks, teamsById) => {
+export const heroColorFor = (teamPicks, teamsById, isDark = false) => {
   const picks = (teamPicks ?? []).filter((p) => p.team_id);
-  if (picks.length > 1) return DOUBLE_WEEK_CARD;
+  if (picks.length > 1) return isDark ? DOUBLE_WEEK_CARD_DARK : DOUBLE_WEEK_CARD;
   return picks.length ? teamColorFor(teamsById[picks[0].team_id]) : null;
 };
 
