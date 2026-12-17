@@ -212,9 +212,16 @@ async def check_and_send_deadline_reminders(db: AsyncSession) -> dict:
                     and not four_hour_already_logged
                     and not await _already_sent(db, user.id, pool.id, gw, "daily_unpicked", today)
                 ):
+                    # Reminders stay open until the last kickoff, so the
+                    # daily nudge can land after the gameweek has started.
+                    daily_body = (
+                        f"Gameweek {gw} has started. You can still pick from the games that haven’t kicked off."
+                        if now >= first_kickoff
+                        else f"Gameweek {gw} starts {_uk_day(first_kickoff)} at {_uk_time(first_kickoff)}. You haven’t picked yet."
+                    )
                     ok = await send_push_notification(
                         token, pool.name,
-                        f"Gameweek {gw} starts {_uk_day(first_kickoff)} at {_uk_time(first_kickoff)}. You haven’t picked yet.",
+                        daily_body,
                         data={"pool_id": pool.id, "gameweek": gw, "type": "daily_unpicked"},
                     )
                     if ok:

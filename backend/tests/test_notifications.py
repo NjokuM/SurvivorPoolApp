@@ -488,6 +488,25 @@ class TestPushCopy:
 
         assert sent_pushes[0]["body"] == "You missed Gameweek 1. No points this week."
 
+    @pytest.mark.asyncio
+    async def test_daily_reminder_after_first_kickoff(self, db_session, test_competition, test_teams, test_user, sent_pushes):
+        """The daily nudge can fire between the first and last kickoff - it
+        mustn't say the gameweek "starts" at a time that has passed."""
+        home, away = test_teams
+        creator = await _make_user(db_session, "copycreator5")
+        pool = await _seed_pool(db_session, test_competition.id, created_by=creator.id)
+        await _join_pool(db_session, pool.id, test_user.id, lives_left=3)
+        await _register_token(db_session, test_user.id)
+        now = datetime.now(timezone.utc)
+        await _fixture_at(db_session, test_competition.id, home.id, away.id, gameweek=1, kickoff=now - timedelta(hours=30))
+        await _fixture_at(db_session, test_competition.id, away.id, home.id, gameweek=1, kickoff=now + timedelta(hours=10))
+
+        await notifications_module.check_and_send_deadline_reminders(db_session)
+
+        daily = [c for c in sent_pushes if c["data"]["type"] == "daily_unpicked"]
+        assert len(daily) == 1
+        assert daily[0]["body"] == "Gameweek 1 has started. You can still pick from the games that haven’t kicked off."
+
     def test_uk_times(self):
         winter = datetime(2026, 12, 19, 12, 30, tzinfo=timezone.utc)
         summer = datetime(2026, 8, 15, 11, 30, tzinfo=timezone.utc)
