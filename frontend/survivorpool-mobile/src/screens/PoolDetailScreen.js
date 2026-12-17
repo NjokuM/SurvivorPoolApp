@@ -164,7 +164,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 
   const teamsById = Object.fromEntries(teams.map((t) => [t.id, t]));
   const fixturesById = Object.fromEntries(fixtures.map((f) => [f.id, f]));
-  const nameOf = (teamId) => teamsById[teamId]?.name || 'TBD';
+  const nameOf = (teamId) => teamsById[teamId]?.name || '';
   const me = leaderboard.find((e) => e.user_id === userId);
   const out = isOut(me, hasLives);
 
@@ -238,7 +238,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 
   const teamShortName = (teamId) => {
     const team = teamsById[teamId];
-    return team?.short_name || team?.name || 'TBD';
+    return team?.short_name || team?.name || '';
   };
 
   const teamFullName = (teamId) => teamsById[teamId]?.name || teamShortName(teamId);
@@ -251,8 +251,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
     const [a, b] = teamIds.map(teamFullName);
     confirm({
       variant: 'primary',
-      title: 'Both teams are in the same match',
-      body: `${a} play ${b} in Gameweek ${pickGameweek}. Only one of them can win, but a draw scores for both. Pick both anyway?`,
+      title: 'Pick both teams from one match?',
+      body: `${a} play ${b} in Gameweek ${pickGameweek}. Only one can win, but a draw scores for both.`,
       confirmLabel: 'Pick both',
       errorTitle: 'Couldn’t save your picks.',
       onConfirm: async () => {
@@ -536,7 +536,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
             result: p.result ? String(p.result).toUpperCase() : null,
             points: p.points,
             missed,
-            teamName: missed ? null : team?.name || 'TBD',
+            teamName: missed ? null : team?.name || '',
             teamLogo: team?.logo ?? null,
             opponentName: opponentId ? nameOf(opponentId) : null,
             isHome,
@@ -605,7 +605,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
     );
     barSecondPick = true;
     barReady = doubleSelection.length >= doubleNeeded;
-    barLabel = barReady ? `Confirm picks: ${names[0]} and ${names[1]}` : 'Pick one more team';
+    barLabel = barReady ? `Confirm picks: ${names[0]} and ${names[1]}` : 'Pick 1 more team';
   } else if (showBar) {
     const isEditMode = !!getEditTarget(pickGameweek);
     barSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;

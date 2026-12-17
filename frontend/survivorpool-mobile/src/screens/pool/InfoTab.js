@@ -9,12 +9,17 @@ import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
+import StepperRow from '../../components/StepperRow';
 import { makeStyles, fontScale, tabular } from '../../theme';
-import { plural } from '../../utils/format';
+import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
 
 // Behind the "i" next to Double weeks (Michael, 2026-12-17: rows stay short).
 const DOUBLE_WEEKS_ADMIN_INFO =
   'A double week lets a player pick two teams in one gameweek, and both results score. Set 0 to switch them off. Weeks already played stay scored.\n\nTo give one player their own number, use the edit button next to them in Players.';
+
+const POINTS_RULES_INFO =
+  `Pick one team each gameweek. A win scores 3 points and a draw 1. A missed week counts as a loss.\n\n${TIMES_PER_TEAM_INFO}`;
+const SURVIVOR_RULES_INFO = `Pick one team each gameweek. ${LIVES_INFO}\n\n${TIMES_PER_TEAM_INFO}`;
 
 const MAX_DOUBLE_WEEKS = 5; // today's stepper limit
 
@@ -38,17 +43,22 @@ export default function InfoTab({
 
   return (
     <>
-      <ListGroup header="Rules">
-        {!isPointsPool ? (
-          <ListRow icon="lives" iconColor="lives" iconWeight="fill" title="Lives each" value={String(pool?.total_lives || 3)} />
-        ) : null}
-        <ListRow icon="timesPerTeam" title="Picks per team" value={String(limit)} />
+      <ListGroup
+        header="Rules"
+        headerTrailing={<InfoButton title="How this pool works" body={isPointsPool ? POINTS_RULES_INFO : SURVIVOR_RULES_INFO} />}
+      >
+        {isPointsPool ? (
+          <ListRow icon="points" title="3 for a win, 1 for a draw" />
+        ) : (
+          <ListRow icon="lives" iconColor="lives" iconWeight="fill" title={livesSummary(pool?.total_lives || 3)} />
+        )}
+        <ListRow icon="timesPerTeam" title={timesPerTeamSummary(limit)} />
         {isPointsPool ? (
           <ListRow
             icon="doubleWeek"
             iconColor="double"
-            title="Double weeks"
-            value={pool?.double_weeks ? `${pool.double_weeks} each, ${doubleWeeks.remaining} left for you` : 'Off'}
+            title={doubleWeeksSummary(pool?.double_weeks ?? 0)}
+            value={pool?.double_weeks ? `${doubleWeeks.remaining} left` : undefined}
           />
         ) : null}
         <ListRow icon="players" title="Players" value={String(leaderboard.length)} />
@@ -57,39 +67,28 @@ export default function InfoTab({
       {isPoolCreator && isPointsPool && adminDoubleWeeks !== null ? (
         <ListGroup
           header="Double weeks"
-          headerTrailing={<InfoButton title="Double weeks" body={DOUBLE_WEEKS_ADMIN_INFO} />}
-          style={styles.gap}
-          footer="How many each player gets. 0 switches them off."
-        >
-          <View style={styles.stepperRow}>
-            <IconButton
-              icon="remove"
-              variant="outlined"
-              size="sm"
-              label="Fewer double weeks"
-              disabled={adminDoubleWeeks <= 0}
-              onPress={() => onChangeAdminDoubleWeeks(Math.max(0, adminDoubleWeeks - 1))}
-            />
-            <Text maxFontSizeMultiplier={fontScale.body} style={styles.stepperValue} accessibilityLabel={`${plural(adminDoubleWeeks, 'double week', 'double weeks')} each`}>
-              {adminDoubleWeeks}
-            </Text>
-            <IconButton
-              icon="add"
-              variant="outlined"
-              size="sm"
-              label="More double weeks"
-              disabled={adminDoubleWeeks >= MAX_DOUBLE_WEEKS}
-              onPress={() => onChangeAdminDoubleWeeks(Math.min(MAX_DOUBLE_WEEKS, adminDoubleWeeks + 1))}
-            />
-            <View style={styles.flex} />
+          headerTrailing={
             <Button
               label="Save"
-              variant="secondary"
+              variant="text"
               size="small"
               disabled={adminDoubleWeeks === savedDoubleWeeks}
               onPress={onSaveDoubleWeeks}
             />
-          </View>
+          }
+          style={styles.gap}
+        >
+          <StepperRow
+            title="Each player gets"
+            info={{ title: 'Double weeks', body: DOUBLE_WEEKS_ADMIN_INFO }}
+            value={adminDoubleWeeks}
+            min={0}
+            max={MAX_DOUBLE_WEEKS}
+            onChange={onChangeAdminDoubleWeeks}
+            decreaseLabel="Fewer double weeks"
+            increaseLabel="More double weeks"
+            divider={false}
+          />
         </ListGroup>
       ) : null}
 

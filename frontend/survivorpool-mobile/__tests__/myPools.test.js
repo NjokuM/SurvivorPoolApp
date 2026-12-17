@@ -1,4 +1,4 @@
-import { finishedSubtitle, pickDeadline, poolStatus, poolSubtitle } from '../src/utils/myPools';
+import { finishedSubtitle, pickDeadline, pickUrgent, poolStatus, poolSubtitle } from '../src/utils/myPools';
 
 const now = new Date('2026-12-17T12:00:00Z');
 const later = '2026-12-19T15:00:00Z';
@@ -42,7 +42,7 @@ describe('poolSubtitle', () => {
 describe('pickDeadline', () => {
   it('reads as a deadline', () => {
     expect(pickDeadline({ earliestKickoff: null })).toBeNull();
-    expect(pickDeadline({ earliestKickoff: later })).toMatch(/^Pick by (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/);
+    expect(pickDeadline({ earliestKickoff: later })).toMatch(/^Starts (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/);
   });
 });
 
@@ -55,5 +55,13 @@ describe('finishedSubtitle', () => {
   it('does not call 5th place a runner-up', () => {
     expect(finishedSubtitle({ user_stats: { rank: 5, lives_left: 1 } })).toBe('Finished 5th');
     expect(finishedSubtitle({ user_stats: { rank: 5, lives_left: 0 } })).toBe('Out, finished 5th');
+  });
+});
+
+describe('pickUrgent', () => {
+  it('is urgent only inside the last 24 hours', () => {
+    expect(pickUrgent({ earliestKickoff: '2026-12-18T06:00:00Z' }, now)).toBe(true);
+    expect(pickUrgent({ earliestKickoff: later }, now)).toBe(false);
+    expect(pickUrgent({ earliestKickoff: earlier }, now)).toBe(false);
   });
 });

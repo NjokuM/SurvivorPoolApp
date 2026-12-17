@@ -8,7 +8,9 @@
 // Teams: a plain position 1 to 20 in the backend's order, never "=".
 import { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
+import { useConfirmSheet } from '../../components/feedback/ConfirmSheetProvider';
 import LiveDot from '../../components/LiveDot';
 import ListGroup from '../../components/ListGroup';
 import SegmentedControl from '../../components/SegmentedControl';
@@ -22,10 +24,12 @@ const SEGMENTS = [
   { key: 'teams', label: 'Teams' },
 ];
 
+// Behind "How the table works" under each table (Michael, 2026-12-17:
+// explanations go in a sheet, not paragraphs under the list).
 const FOOTNOTE = {
-  points: 'Tie breaker: goal difference, then goals scored. A missed week counts as a loss.',
-  survivor: 'Ranked by lives left, then points, goal difference and goals scored. A missed week costs a life.',
-  teams: 'Points players have earned picking each team. Tie breaker: goal difference, then times picked.',
+  points: 'Ranked by points. Tie breaker: goal difference, then goals scored. A missed week counts as a loss.',
+  survivor: 'Ranked by lives left, then points. Tie breaker: goal difference, then goals scored. A missed week costs a life.',
+  teams: 'Points players have scored with each team. Tie breaker: goal difference, then times picked.',
 };
 
 export default function TableTab({
@@ -241,10 +245,16 @@ function Count({ text, styles }) {
 }
 
 function Footnote({ text, styles }) {
+  const confirm = useConfirmSheet();
   return (
-    <Text maxFontSizeMultiplier={fontScale.body} style={styles.footnote}>
-      {text}
-    </Text>
+    <Button
+      variant="text"
+      size="small"
+      icon="note"
+      label="How the table works"
+      onPress={() => confirm({ variant: 'info', title: 'How the table works', body: text })}
+      style={styles.footnote}
+    />
   );
 }
 
@@ -269,5 +279,5 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   liveText: { ...type.footnoteStrong, color: colors.liveText },
   liveCaption: { ...type.caption, color: colors.textSecondary },
   outGroup: { marginTop: space.lg },
-  footnote: { ...type.footnote, color: colors.textSecondary, paddingHorizontal: space.lg, marginTop: space.sm },
+  footnote: { alignSelf: 'flex-start', marginTop: space.sm, marginLeft: space.sm },
 }));

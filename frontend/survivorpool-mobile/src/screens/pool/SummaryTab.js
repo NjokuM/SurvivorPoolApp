@@ -433,15 +433,14 @@ function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, 
     <ListGroup
       header="Picks"
       headerTrailing={stepper}
-      footer={isCurrent && !nobodyPicked && someoneWaiting ? 'Picks show here as soon as players make them.' : undefined}
     >
       {nobodyPicked ? (
         <EmptyState
           variant="inline"
           icon="tabPick"
           duotoneColor="brand"
-          title="Nobody has picked yet"
-          body={isCurrent ? `Picks for Gameweek ${week} appear here once players make them.` : `Nobody picked in Gameweek ${week}.`}
+          title={isCurrent ? 'Nobody has picked yet' : `No picks in Gameweek ${week}`}
+          body={isCurrent ? `Picks for Gameweek ${week} appear here once players make them.` : undefined}
         />
       ) : (
         rows

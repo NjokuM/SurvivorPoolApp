@@ -23,9 +23,11 @@ import { TeamCrest } from '../../components/TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular, opacity } from '../../theme';
 import { formatDayHeader, formatDayTimeLong, formatScore, formatShortDate, formatTime, plural } from '../../utils/format';
 import { firstKickoff, fixtureState, groupFixturesByDay, hasKickedOff, liveLabel, versusSpoken } from '../../utils/pool';
-import { DOUBLE_WEEKS_INFO } from '../../utils/createPool';
 
-const LAST_GAMEWEEK = 38; // today's upper limit for the stepper
+// The Pick tab's own double-week explainer (design review 2026-12-17: the
+// Create pool one said "turn one on from the Pick tab").
+const PICK_DOUBLE_WEEK_INFO =
+  'Pick two teams in one gameweek and both results count towards your points. Switch it on, choose your two teams, then confirm. Nothing is used up until you confirm.';
 // The 36pt chips reach the 44pt touch target with 4pt above and below.
 const CHIP_SLOP = { top: 4, bottom: 4 };
 
@@ -145,6 +147,9 @@ export default function PickTab({
   const { days } = groupFixturesByDay(fixtures, gameweek, now, nameOf);
   const noFixtures = days.length === 0;
   const weekFixtures = fixtures.filter((f) => f.gameweek === gameweek);
+  // The stepper stops at the competition's last scheduled gameweek (36 in
+  // the League of Ireland, 38 in most leagues).
+  const lastGameweek = fixtures.reduce((max, f) => Math.max(max, f.gameweek ?? 0), currentGameweek ?? 1);
   const allKickedOff = weekFixtures.length > 0 && weekFixtures.every((f) => hasKickedOff(f, now));
   const missed = allKickedOff && !weekPicks.some((p) => p.team_id);
   // Past gameweeks can be viewed for their scores, but not picked (Michael,
@@ -203,8 +208,8 @@ export default function PickTab({
           icon="forward"
           label="Next gameweek"
           color="textPrimary"
-          disabled={gameweek >= LAST_GAMEWEEK}
-          onPress={() => onChangeGameweek(Math.min(LAST_GAMEWEEK, gameweek + 1))}
+          disabled={gameweek >= lastGameweek}
+          onPress={() => onChangeGameweek(Math.min(lastGameweek, gameweek + 1))}
         />
       </View>
 
@@ -243,7 +248,7 @@ export default function PickTab({
             variant="inline"
             icon="deadline"
             title={`Gameweek ${gameweek} isn’t scheduled yet`}
-            body="Matches appear here once the fixtures are confirmed."
+            body="Matches appear here once they’re confirmed."
           />
         </ListGroup>
       ) : null}
@@ -442,7 +447,7 @@ function DoubleWeekCard({ gameweek, doubleWeeks, doubleOn, draft, open, weekPick
           <Text maxFontSizeMultiplier={fontScale.body} style={[styles.cardTitle, usedUp && styles.textDisabled]}>
             Double week
           </Text>
-          <InfoButton title="Double weeks" body={DOUBLE_WEEKS_INFO} style={styles.info} />
+          <InfoButton title="Double weeks" body={PICK_DOUBLE_WEEK_INFO} style={styles.info} />
         </View>
         <Text
           maxFontSizeMultiplier={fontScale.body}

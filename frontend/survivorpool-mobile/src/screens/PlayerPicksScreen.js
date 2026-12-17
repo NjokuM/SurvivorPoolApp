@@ -277,7 +277,7 @@ function PicksLeftGrid({ teams, picks, limit, collapsed, onToggle }) {
                 {team.short_name || team.name}
               </Text>
               <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.compact} style={[styles.tileCount, none && styles.tileMuted]}>
-                {`${left}/${limit} left`}
+                {none ? 'None left' : `${left}/${limit} left`}
               </Text>
             </View>
           );

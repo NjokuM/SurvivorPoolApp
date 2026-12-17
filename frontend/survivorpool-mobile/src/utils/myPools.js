@@ -29,8 +29,15 @@ export const poolSubtitle = (pool) => {
   return rank ? `${first}, ${rank}` : first;
 };
 
-// "Pick by Sat 15:00" while a pick is needed
-export const pickDeadline = (pool) => (pool.earliestKickoff ? `Pick by ${formatDayTime(pool.earliestKickoff)}` : null);
+// "Starts Sat 15:00" while a pick is needed (the same wording as Summary)
+export const pickDeadline = (pool) => (pool.earliestKickoff ? `Starts ${formatDayTime(pool.earliestKickoff)}` : null);
+
+// A pick needed within 24 hours of the first kickoff is urgent (amber pill).
+export const pickUrgent = (pool, now = new Date()) => {
+  if (!pool.earliestKickoff) return false;
+  const left = new Date(pool.earliestKickoff) - now;
+  return left > 0 && left <= 24 * 60 * 60 * 1000;
+};
 
 // Finished pools: "Won, 12 points" / "Finished 2nd, 9 points" /
 // "Out, finished 5th". The old screen called anyone not 1st with lives left

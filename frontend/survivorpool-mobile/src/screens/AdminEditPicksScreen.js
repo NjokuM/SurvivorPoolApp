@@ -8,7 +8,7 @@
 // the member's results without notifying anyone. A double week (points
 // pools) is two different teams, from the same match if wanted.
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Switch, Text, View, useWindowDimensions } from 'react-native';
 import apiService from '../api/apiService';
 import { describeError } from '../api/errors';
 import BottomBar from '../components/BottomBar';
@@ -18,6 +18,7 @@ import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
 import InfoButton from '../components/InfoButton';
 import ListGroup from '../components/ListGroup';
+import { PickListSkeleton } from '../components/LoadingSkeletons';
 import ScreenHeader from '../components/ScreenHeader';
 import StepperRow from '../components/StepperRow';
 import { toast } from '../components/feedback/toast';
@@ -32,13 +33,13 @@ import { FixtureRow } from './pool/PickTab';
 const MAX_MEMBER_DOUBLE_WEEKS = 10;
 
 const editingInfo = (name) =>
-  `Deadlines and the times-per-team limit don’t apply here, so you can set a pick for any gameweek, including ones already played.\n\nSaving replaces ${name}’s picks for that gameweek. All of ${name}’s results are then worked out again from the start, not just that week. ${name} isn’t sent a notification about it.`;
+  `Deadlines and picks-per-team limits don’t apply here, so you can set a pick for any gameweek, including ones already played.\n\nSaving replaces ${name}’s picks for that gameweek. All of ${name}’s results are then worked out again from the start, not just that week. ${name} isn’t sent a notification about it.`;
 
 const allowanceInfo = (name) =>
-  `Give ${name} their own number of double weeks, for example one extra for each gameweek they missed by joining late. Use the pool default to go back to the pool’s number.`;
+  `Give ${name} their own number of double weeks, for example one extra for each gameweek they missed by joining late. Choose Same as pool to go back to the pool’s number.`;
 
 const DOUBLE_WEEK_INFO =
-  'A double week counts two picks in one gameweek. Both teams’ results score. Turning it on here uses one of the member’s double weeks.';
+  'A double week counts two picks in one gameweek. Both teams’ results score. Turning it on here uses one of their double weeks.';
 
 function AdminEditPicks({ route, navigation }) {
   const { poolId, targetUserId, targetUsername } = route.params;
@@ -109,7 +110,7 @@ function AdminEditPicks({ route, navigation }) {
   }, [gameweek, targetPicks, alreadyDouble]);
 
   const teamsById = Object.fromEntries(teams.map((t) => [t.id, t]));
-  const nameOf = (teamId) => teamsById[teamId]?.name || 'TBD';
+  const nameOf = (teamId) => teamsById[teamId]?.name || '';
   const gameweekNumbers = [...new Set(fixtures.map((f) => f.gameweek))].sort((a, b) => a - b);
   const minGw = gameweekNumbers[0] || 1;
   const maxGw = gameweekNumbers[gameweekNumbers.length - 1] || 1;
@@ -168,8 +169,8 @@ function AdminEditPicks({ route, navigation }) {
     return (
       <View style={styles.screen}>
         {header}
-        <View style={styles.centred}>
-          <ActivityIndicator color={colors.textSecondary} />
+        <View style={styles.content}>
+          <PickListSkeleton />
         </View>
       </View>
     );
@@ -227,7 +228,7 @@ function AdminEditPicks({ route, navigation }) {
   const barLabel = picks
     ? saveLabel(selectedNames)
     : double && selection.length === 1
-      ? 'Pick one more team'
+      ? 'Pick 1 more team'
       : saveLabel(selectedNames);
 
   // Under the double-week switch: what to do next, only while choosing.
@@ -251,12 +252,12 @@ function AdminEditPicks({ route, navigation }) {
         {/* Heading */}
         <View style={styles.titleLine}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={fontScale.body} style={styles.title}>
-            Set a pick
+            Pick a team
           </Text>
-          <InfoButton title="Editing picks" body={editingInfo(targetUsername)} style={styles.info} />
+          <InfoButton title="Edit picks" body={editingInfo(targetUsername)} style={styles.info} />
         </View>
         <Text maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
-          Deadlines and pick limits don’t apply.
+          Deadlines and picks-per-team limits don’t apply.
         </Text>
 
         {/* Gameweek stepper */}
@@ -336,7 +337,7 @@ function AdminEditPicks({ route, navigation }) {
               variant="inline"
               icon="deadline"
               title={`Gameweek ${gameweek} isn’t scheduled yet`}
-              body="Matches appear here once the fixtures are confirmed."
+              body="Matches appear here once they’re confirmed."
             />
           </ListGroup>
         ) : null}
@@ -362,14 +363,14 @@ function AdminEditPicks({ route, navigation }) {
             header="Double weeks"
             headerTrailing={
               memberDoubleWeeks.is_custom ? (
-                <Button variant="text" size="small" label="Use pool default" onPress={() => handleSetDoubleWeeks(null)} />
+                <Button variant="text" size="small" label="Same as pool" onPress={() => handleSetDoubleWeeks(null)} />
               ) : null
             }
             style={styles.group}
           >
             <StepperRow
               title={`For ${targetUsername}`}
-              helper={`${memberDoubleWeeks.used} used${memberDoubleWeeks.is_custom ? '' : ', the pool default'}`}
+              helper={`${memberDoubleWeeks.used} used${memberDoubleWeeks.is_custom ? '' : ', same as the pool'}`}
               info={{ title: 'Double weeks', body: allowanceInfo(targetUsername) }}
               value={memberDoubleWeeks.allowance}
               min={memberDoubleWeeks.used}

@@ -15,12 +15,16 @@ import Pill from '../components/Pill';
 import ScreenHeader from '../components/ScreenHeader';
 import Skeleton from '../components/Skeleton';
 import { useTheme, makeStyles } from '../theme';
-import { pickDeadline, poolStatus, poolSubtitle } from '../utils/myPools';
+import { pickDeadline, pickUrgent, poolStatus, poolSubtitle } from '../utils/myPools';
 
-const PILLS = {
-  pickNeeded: { tone: 'waiting', icon: 'pickNeeded', label: 'Pick needed' },
-  picked: { tone: 'win', icon: 'picked', label: 'Picked' },
-};
+// Pick needed is amber inside the last 24 hours, otherwise neutral; Picked
+// is quiet (design review, 2026-12-17).
+const pillFor = (status, urgent) =>
+  status === 'pickNeeded'
+    ? { tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }
+    : status === 'picked'
+      ? { tone: 'neutral', icon: 'picked', label: 'Picked' }
+      : null;
 
 export default function MyPoolsScreen({ route, navigation }) {
   const { userId } = route.params;
@@ -96,7 +100,8 @@ export default function MyPoolsScreen({ route, navigation }) {
         icon="tabPools"
         title="No pools yet"
         body="Join a friend’s pool with an invite code, or create your own."
-        action={{ label: 'Join or create a pool', onPress: () => navigation.navigate('JoinCreate') }}
+        action={{ label: 'Join a pool', onPress: () => navigation.navigate('JoinPool', { userId }) }}
+        secondaryAction={{ label: 'Create a pool', onPress: () => navigation.navigate('CreatePoolCompetition', { userId }) }}
       />
     );
   } else {
@@ -104,7 +109,7 @@ export default function MyPoolsScreen({ route, navigation }) {
       <ListGroup>
         {pools.map((pool) => {
           const status = poolStatus(pool, now);
-          const pill = PILLS[status];
+          const pill = pillFor(status, pickUrgent(pool, now));
           const subtitle = [poolSubtitle(pool), status === 'pickNeeded' ? pickDeadline(pool) : null]
             .filter(Boolean)
             .join('\n');
