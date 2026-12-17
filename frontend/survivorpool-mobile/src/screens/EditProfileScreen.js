@@ -5,6 +5,7 @@ import Avatar from '../components/Avatar';
 import Button from '../components/Button';
 import ScreenHeader from '../components/ScreenHeader';
 import TextField from '../components/TextField';
+import useProfilePhoto from '../hooks/useProfilePhoto';
 import { describeError } from '../api/errors';
 import EmptyState from '../components/EmptyState';
 import { toast } from '../components/feedback/toast';
@@ -26,6 +27,8 @@ export default function EditProfileScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState(null);
+  // Photo editing lives here, not on Profile (Michael, 2026-12-17).
+  const photo = useProfilePhoto(user, setUser);
   
   // Form fields
   const [username, setUsername] = useState('');
@@ -134,8 +137,18 @@ export default function EditProfileScreen({ route, navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.avatar}>
-            <Avatar name={firstName || username || '?'} uri={apiService.avatarUri(user)} size="lg" />
+            <Avatar name={firstName || username || '?'} uri={apiService.avatarUri(user)} size={88} />
+            <Button
+              variant="text"
+              size="small"
+              label={user?.avatar_url ? 'Change photo' : 'Add photo'}
+              onPress={photo.choose}
+              loading={photo.busy}
+              disabled={!user}
+              style={styles.photoButton}
+            />
           </View>
+          {photo.sheet}
           <View style={styles.nameRow}>
             <TextField
               style={styles.half}
@@ -200,6 +213,7 @@ const useStyles = makeStyles(({ colors, space, layout }) => ({
   centred: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, paddingTop: space.lg, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
   avatar: { alignItems: 'center', marginBottom: space.xl },
+  photoButton: { marginTop: space.xs },
   nameRow: { flexDirection: 'row', gap: space.md },
   half: { flex: 1, minWidth: 0 },
   fieldGap: { marginTop: space.md },

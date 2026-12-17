@@ -1,5 +1,4 @@
-import { ActionSheetIOS, ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
@@ -11,14 +10,12 @@ import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
 import ScreenHeader from '../components/ScreenHeader';
 import StatBlock from '../components/StatBlock';
-import OptionsSheet from '../components/OptionsSheet';
 import TintIcon from '../components/TintIcon';
 import apiService from '../api/apiService';
 import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 import { FEATURES } from '../config/features';
 import { lifetimeStats } from '../utils/profileStats';
-import { pickProfilePhoto } from '../utils/profilePhoto';
 
 const SUPPORT_EMAIL = 'bremorebros60@gmail.com';
 const PRIVACY_POLICY_URL = 'https://njokum.github.io/SurvivorPoolApp/privacy-policy.html';
@@ -38,14 +35,12 @@ const deviceDescription = () =>
 
 export default function ProfileScreen({ route, navigation }) {
   const { userId } = route.params;
-  const { colors, isDark, setPreference } = useTheme();
+  const { isDark, setPreference } = useTheme();
   const toggleTheme = (on) => setPreference(on ? 'dark' : 'light');
   const styles = useStyles();
   const confirm = useConfirmSheet();
   
   const [user, setUser] = useState(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoSheet, setPhotoSheet] = useState(null); // Android options
   const [stats, setStats] = useState({ totalPools: 0, totalPicks: 0, winRate: 0 });
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [deadlineReminders, setDeadlineReminders] = useState(true);
@@ -137,62 +132,6 @@ export default function ProfileScreen({ route, navigation }) {
     });
   };
 
-  // Profile photo (Michael, 2026-12-17): take one, choose one, or remove it.
-  const savePhoto = async (source) => {
-    let base64;
-    try {
-      base64 = await pickProfilePhoto(source);
-    } catch (error) {
-      toast.error('Couldn’t open your photos', { detail: error.message });
-      return;
-    }
-    if (!base64) return; // cancelled
-    setPhotoBusy(true);
-    try {
-      setUser(await apiService.uploadAvatar(base64));
-      toast.success('Profile photo updated');
-    } catch (error) {
-      toast.error('Couldn’t save your photo', { error });
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
-
-  const removePhoto = async () => {
-    setPhotoBusy(true);
-    try {
-      setUser(await apiService.removeAvatar());
-      toast.success('Profile photo removed');
-    } catch (error) {
-      toast.error('Couldn’t remove your photo', { error });
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
-
-  const handlePhoto = () => {
-    if (photoBusy) return;
-    const hasPhoto = Boolean(user?.avatar_url);
-    const options = [
-      { label: 'Take photo', run: () => savePhoto('camera') },
-      { label: 'Choose photo', run: () => savePhoto('library') },
-      ...(hasPhoto ? [{ label: 'Remove photo', run: removePhoto, destructive: true }] : []),
-    ];
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: [...options.map((o) => o.label), 'Cancel'],
-          cancelButtonIndex: options.length,
-          destructiveButtonIndex: hasPhoto ? options.length - 1 : undefined,
-          title: 'Profile photo',
-        },
-        (index) => options[index]?.run()
-      );
-    } else {
-      setPhotoSheet(options);
-    }
-  };
-
   const openUrl = (url) =>
     Linking.openURL(url).catch(() => {
       toast.error('Couldn’t open the page', { detail: 'Check your connection and try again.' });
@@ -251,24 +190,9 @@ export default function ProfileScreen({ route, navigation }) {
         {/* Who's signed in */}
         <ListGroup>
           <ListRow
-            leading={
-              <Pressable
-                onPress={handlePhoto}
-                accessibilityRole="button"
-                accessibilityLabel={user?.avatar_url ? 'Change profile photo' : 'Add profile photo'}
-                hitSlop={6}
-                style={({ pressed }) => pressed && styles.pressed}
-              >
-                <Avatar name={name || '?'} uri={apiService.avatarUri(user)} size="lg" />
-                <View style={[styles.photoBadge, { borderColor: colors.surface }]}>
-                  {photoBusy ? (
-                    <ActivityIndicator size="small" color={colors.onBrand} style={styles.spinner} />
-                  ) : (
-                    <Ionicons name="camera" size={13} color={colors.onBrand} />
-                  )}
-                </View>
-              </Pressable>
-            }
+            leading={<Avatar name={name || '?'} uri={apiService.avatarUri(user)} size="lg" />}
+            onPress={() => navigation.navigate('EditProfile', { userId })}
+            accessibilityHint="Opens Edit profile"
             title={name}
             subtitle={user?.email}
             titleLines={1}
@@ -331,13 +255,6 @@ export default function ProfileScreen({ route, navigation }) {
           <ListRow leading={<TintIcon ionicon="trash-outline" tone="danger" />} title="Delete account" destructive onPress={handleDeleteAccount} />
         </ListGroup>
 
-        <OptionsSheet
-          visible={Boolean(photoSheet)}
-          onClose={() => setPhotoSheet(null)}
-          title="Profile photo"
-          options={(photoSheet ?? []).map((o) => ({ label: o.label, onPress: o.run, destructive: o.destructive }))}
-        />
-
         <Text maxFontSizeMultiplier={fontScale.body} style={styles.version}>
           Version {appVersion()}
         </Text>
@@ -356,20 +273,6 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     padding: space.lg,
     ...elevation.flat,
   },
-  pressed: { opacity: 0.7 },
-  photoBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 24,
-    height: 24,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  spinner: { transform: [{ scale: 0.6 }] },
   statsHeader: { ...type.footnoteStrong, color: colors.textSecondary, marginBottom: space.sm, marginLeft: space.lg },
   version: { ...type.footnote, color: colors.textTertiary, textAlign: 'center', marginTop: space.xxl },
 }));
