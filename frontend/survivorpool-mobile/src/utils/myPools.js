@@ -1,0 +1,33 @@
+// What a pool's row on My Pools says (Michael, 2026-12-17: the old cards
+// rebuilt as list rows).
+import { formatDayTime, formatRank, plural } from './format';
+
+// status: 'out' (survivor, no lives left) | 'pickNeeded' (the next
+// gameweek is open and there's no pick yet) | 'picked' | null (nothing to
+// pick, e.g. between seasons).
+export const poolStatus = (pool, now = new Date()) => {
+  const survivor = pool.has_lives !== false;
+  const lives = pool.user_stats?.lives_left;
+  if (survivor && lives === 0) return 'out';
+  if (pool.hasCurrentPick) return 'picked';
+  const deadline = pool.earliestKickoff ? new Date(pool.earliestKickoff) : null;
+  if (deadline && deadline > now) return 'pickNeeded';
+  return null;
+};
+
+// "2 lives left, 3rd" / "12 points, 1st" / "Out, 5th"
+export const poolSubtitle = (pool) => {
+  const survivor = pool.has_lives !== false;
+  const stats = pool.user_stats ?? {};
+  const rank = formatRank(stats.rank);
+  const lives = stats.lives_left ?? pool.total_lives ?? 0;
+  const first = survivor
+    ? lives === 0
+      ? 'Out'
+      : `${plural(lives, 'life', 'lives')} left`
+    : plural(stats.total_points ?? 0, 'point', 'points');
+  return rank ? `${first}, ${rank}` : first;
+};
+
+// "Pick by Sat 15:00" while a pick is needed
+export const pickDeadline = (pool) => (pool.earliestKickoff ? `Pick by ${formatDayTime(pool.earliestKickoff)}` : null);

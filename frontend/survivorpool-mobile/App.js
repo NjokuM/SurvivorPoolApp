@@ -3,7 +3,10 @@ import { View, ActivityIndicator, Platform } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './src/components/Icon';
+
+// Bottom tabs, from the app's icon set (filled when selected).
+const TAB_ICONS = { MyPools: 'tabPools', JoinCreate: 'tabNewPool', Profile: 'tabProfile' };
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { AppProvider } from './src/context/AppContext';
@@ -94,24 +97,16 @@ function MainTabs({ route }) {
           fontWeight: '600',
           marginTop: 4,
         },
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
-          if (route.name === 'MyPools') {
-            iconName = focused ? 'home' : 'home-outline';
-          } else if (route.name === 'JoinCreate') {
-            iconName = focused ? 'add-circle' : 'add-circle-outline';
-          } else if (route.name === 'Profile') {
-            iconName = focused ? 'person' : 'person-outline';
-          }
-          return <Ionicons name={iconName} size={24} color={color} />;
-        },
+        tabBarIcon: ({ focused, color }) => (
+          <Icon name={TAB_ICONS[route.name]} size={24} weight={focused ? 'fill' : 'regular'} color={color} />
+        ),
       })}
     >
       <Tab.Screen 
         name="MyPools" 
         component={MyPoolsScreen}
         initialParams={{ userId }}
-        options={{ tabBarLabel: 'My Pools' }}
+        options={{ tabBarLabel: 'My pools' }}
       />
       <Tab.Screen 
         name="JoinCreate" 

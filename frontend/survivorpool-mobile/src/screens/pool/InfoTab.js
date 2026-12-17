@@ -5,11 +5,16 @@ import { Text, View } from 'react-native';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import IconButton from '../../components/IconButton';
+import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
 import { makeStyles, fontScale, tabular } from '../../theme';
 import { plural } from '../../utils/format';
+
+// Behind the "i" next to Double weeks (Michael, 2026-12-17: rows stay short).
+const DOUBLE_WEEKS_ADMIN_INFO =
+  'A double week lets a player pick two teams in one gameweek, and both results score. Set 0 to switch them off. Weeks already played stay scored.\n\nTo give one player their own number, use the edit button next to them in Players.';
 
 const MAX_DOUBLE_WEEKS = 5; // today's stepper limit
 
@@ -52,8 +57,9 @@ export default function InfoTab({
       {isPoolCreator && isPointsPool && adminDoubleWeeks !== null ? (
         <ListGroup
           header="Double weeks"
+          headerTrailing={<InfoButton title="Double weeks" body={DOUBLE_WEEKS_ADMIN_INFO} />}
           style={styles.gap}
-          footer="Let every player pick two teams in a gameweek and score both. Set 0 to switch off. Weeks already played stay scored. To give one player their own number, use the edit button next to them in Players."
+          footer="How many each player gets. 0 switches them off."
         >
           <View style={styles.stepperRow}>
             <IconButton
