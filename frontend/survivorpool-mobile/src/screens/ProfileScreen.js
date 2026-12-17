@@ -1,13 +1,16 @@
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Switch, Linking, Platform } from 'react-native';
+import { View, Text, ScrollView, Linking, Platform } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import { useTheme } from '../theme/colors';
+import { useTheme, makeStyles, fontScale } from '../theme';
+import Avatar from '../components/Avatar';
+import ListGroup from '../components/ListGroup';
+import ListRow from '../components/ListRow';
+import ScreenHeader from '../components/ScreenHeader';
+import StatBlock from '../components/StatBlock';
 import apiService from '../api/apiService';
-import { createStyles } from './styles/ProfileScreen.styles';
 import { toast } from '../components/feedback/toast';
 import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
 import { FEATURES } from '../config/features';
@@ -30,8 +33,9 @@ const deviceDescription = () =>
 
 export default function ProfileScreen({ route, navigation }) {
   const { userId } = route.params;
-  const { colors, isDark, toggleTheme } = useTheme();
-  const styles = createStyles(colors);
+  const { isDark, setPreference } = useTheme();
+  const toggleTheme = (on) => setPreference(on ? 'dark' : 'light');
+  const styles = useStyles();
   const confirm = useConfirmSheet();
   
   const [user, setUser] = useState(null);
@@ -170,200 +174,117 @@ export default function ProfileScreen({ route, navigation }) {
     });
   };
 
-  const menuItems = [
+  const notificationRows = [
     {
-      title: 'Account',
-      items: [
-        { 
-          icon: 'person-outline', 
-          label: 'Edit Profile', 
-          onPress: () => navigation.navigate('EditProfile', { userId }),
-        },
-        {
-          icon: 'lock-closed-outline',
-          label: 'Change Password',
-          onPress: () => navigation.navigate('ChangePassword', { userId }),
-        },
-        {
-          icon: 'archive-outline',
-          label: 'Archived Pools',
-          subtitle: 'Pools whose season has ended',
-          onPress: () => navigation.navigate('ArchivedPools', { userId }),
-        },
-      ],
-    },
-    {
+      icon: 'notifications',
       title: 'Notifications',
-      items: [
-        {
-          icon: 'notifications-outline',
-          label: 'Push Notifications',
-          toggle: true,
-          value: notificationsEnabled,
-          onToggle: handleTogglePreference('notifications_enabled', setNotificationsEnabled),
-        },
-        {
-          icon: 'alarm-outline',
-          label: 'Deadline Reminders',
-          toggle: true,
-          value: deadlineReminders,
-          onToggle: handleTogglePreference('deadline_reminders_enabled', setDeadlineReminders),
-          subtitle: 'Get reminded before pick deadlines',
-        },
-        {
-          icon: 'football-outline',
-          label: 'Match Results',
-          toggle: true,
-          value: resultNotifications,
-          onToggle: handleTogglePreference('result_notifications_enabled', setResultNotifications),
-          subtitle: 'Notifications when your picks resolve',
-        },
-      ],
+      value: notificationsEnabled,
+      onChange: handleTogglePreference('notifications_enabled', setNotificationsEnabled),
     },
     {
-      title: 'Appearance',
-      items: [
-        { 
-          icon: isDark ? 'moon' : 'sunny', 
-          label: 'Dark Mode', 
-          toggle: true,
-          value: isDark,
-          onToggle: toggleTheme,
-        },
-      ],
+      icon: 'reminders',
+      title: 'Deadline reminders',
+      subtitle: 'Before each pick deadline',
+      value: deadlineReminders,
+      onChange: handleTogglePreference('deadline_reminders_enabled', setDeadlineReminders),
     },
     {
-      title: 'Support',
-      items: [
-        { 
-          icon: 'chatbubble-outline', 
-          label: 'Email support', 
-          onPress: handleEmailSupport,
-        },
-        { 
-          icon: 'help-circle-outline', 
-          label: 'Help', 
-          onPress: () => openUrl(HELP_URL),
-        },
-        ...(FEATURES.termsOfUse
-          ? [{
-              icon: 'document-text-outline',
-              label: 'Terms of use',
-              onPress: () => openUrl(TERMS_URL),
-            }]
-          : []),
-        {
-          icon: 'shield-checkmark-outline',
-          label: 'Privacy Policy',
-          onPress: () => openUrl(PRIVACY_POLICY_URL),
-        },
-      ],
+      icon: 'results',
+      title: 'Results',
+      subtitle: 'When your picks are decided',
+      value: resultNotifications,
+      onChange: handleTogglePreference('result_notifications_enabled', setResultNotifications),
     },
   ];
 
+  const name = user?.firstName || user?.userName || '';
+
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Profile</Text>
-      </View>
+    <View style={styles.screen}>
+      <ScreenHeader variant="large" title="Profile" />
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Who's signed in */}
+        <ListGroup>
+          <ListRow
+            leading={<Avatar name={name || '?'} size="md" />}
+            title={name}
+            subtitle={user?.email}
+            titleLines={1}
+            subtitleLines={1}
+          />
+        </ListGroup>
 
-      <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
-        {/* User Card */}
-        <View style={styles.userCard}>
-          <View style={styles.avatarLarge}>
-            <Text style={styles.avatarLargeText}>
-              {(user?.firstName || user?.userName || 'U')[0].toUpperCase()}
-            </Text>
-          </View>
-          <View style={styles.userInfo}>
-            <Text style={styles.userName}>{user?.firstName || user?.userName || 'Player'}</Text>
-            <Text style={styles.userEmail}>{user?.email || 'email@example.com'}</Text>
-          </View>
+        {/* Stats across every pool */}
+        <View style={[styles.stats, styles.gap]}>
+          <StatBlock.Row>
+            <StatBlock value={stats.totalPools} label="Pools" />
+            <StatBlock value={stats.totalPicks} label="Picks" />
+            <StatBlock value={`${stats.winRate}%`} valueLabel={`${stats.winRate} percent`} label="Win rate" />
+          </StatBlock.Row>
         </View>
 
-        {/* Stats Summary */}
-        <View style={styles.statsCard}>
-          <Text style={styles.statsTitle}>Season Stats</Text>
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{stats.totalPools}</Text>
-              <Text style={styles.statLabel}>Pools</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{stats.totalPicks}</Text>
-              <Text style={styles.statLabel}>Picks</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{stats.winRate}%</Text>
-              <Text style={styles.statLabel}>Win Rate</Text>
-            </View>
-          </View>
-        </View>
+        <ListGroup header="Account" style={styles.gap}>
+          <ListRow squircle="brand" icon="editProfile" title="Edit profile" chevron onPress={() => navigation.navigate('EditProfile', { userId })} />
+          <ListRow squircle="brand" icon="changePassword" title="Change password" chevron onPress={() => navigation.navigate('ChangePassword', { userId })} />
+          <ListRow
+            squircle="brand"
+            icon="archive"
+            title="Finished pools"
+            subtitle="Pools whose season has ended"
+            chevron
+            onPress={() => navigation.navigate('ArchivedPools', { userId })}
+          />
+        </ListGroup>
 
-        {/* Menu Sections */}
-        {menuItems.map((section, sectionIndex) => (
-          <View key={sectionIndex} style={styles.menuSection}>
-            <Text style={styles.menuSectionTitle}>{section.title}</Text>
-            <View style={styles.menuCard}>
-              {section.items.map((item, itemIndex) => (
-                <TouchableOpacity
-                  key={itemIndex}
-                  style={[
-                    styles.menuItem,
-                    itemIndex < section.items.length - 1 && styles.menuItemBorder,
-                  ]}
-                  onPress={item.toggle ? undefined : item.onPress}
-                  activeOpacity={item.toggle ? 1 : 0.7}
-                >
-                  <View style={styles.menuItemLeft}>
-                    <View style={styles.menuIconContainer}>
-                      <Ionicons name={item.icon} size={20} color={colors.accent} />
-                    </View>
-                    <View style={styles.menuItemContent}>
-                      <Text style={styles.menuItemLabel}>{item.label}</Text>
-                      {item.subtitle && (
-                        <Text style={styles.menuItemSubtitle}>{item.subtitle}</Text>
-                      )}
-                    </View>
-                  </View>
-                  {item.toggle ? (
-                    <Switch
-                      value={item.value}
-                      onValueChange={item.onToggle}
-                      trackColor={{ false: colors.borderStrong, true: colors.accent }}
-                    />
-                  ) : (
-                    <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        ))}
+        <ListGroup header="Notifications" style={styles.gap}>
+          {notificationRows.map((row) => (
+            <ListRow
+              key={row.title}
+              squircle="brand"
+              icon={row.icon}
+              title={row.title}
+              subtitle={row.subtitle}
+              switchValue={row.value}
+              onSwitchChange={row.onChange}
+            />
+          ))}
+        </ListGroup>
 
-        {/* Logout Button */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={20} color={colors.error} />
-          <Text style={styles.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+        <ListGroup header="Appearance" style={styles.gap}>
+          <ListRow squircle="brand" icon="appearance" title="Dark mode" switchValue={isDark} onSwitchChange={toggleTheme} />
+        </ListGroup>
 
-        {/* Delete Account Button */}
-        <TouchableOpacity style={styles.deleteAccountButton} onPress={handleDeleteAccount}>
-          <Ionicons name="trash-outline" size={18} color={colors.error} />
-          <Text style={styles.deleteAccountText}>Delete Account</Text>
-        </TouchableOpacity>
+        <ListGroup header="Support" style={styles.gap}>
+          <ListRow squircle="brand" icon="support" title="Email support" chevron onPress={handleEmailSupport} />
+          <ListRow squircle="brand" icon="help" title="Help" chevron onPress={() => openUrl(HELP_URL)} />
+          {FEATURES.termsOfUse ? (
+            <ListRow squircle="brand" icon="terms" title="Terms of use" chevron onPress={() => openUrl(TERMS_URL)} />
+          ) : null}
+          <ListRow squircle="brand" icon="privacy" title="Privacy policy" chevron onPress={() => openUrl(PRIVACY_POLICY_URL)} />
+        </ListGroup>
 
-        {/* App Version */}
-        <Text style={styles.versionText}>Survivor Pool v1.0.2</Text>
+        <ListGroup style={styles.gap}>
+          <ListRow squircle="brand" icon="signOut" title="Sign out" onPress={handleLogout} />
+          <ListRow squircle="danger" icon="deleteAccount" title="Delete account" destructive onPress={handleDeleteAccount} />
+        </ListGroup>
 
-        {/* Bottom spacing */}
-        <View style={{ height: 100 }} />
+        <Text maxFontSizeMultiplier={fontScale.body} style={styles.version}>
+          Version {appVersion()}
+        </Text>
       </ScrollView>
     </View>
   );
 }
+
+const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingTop: space.sm, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
+  gap: { marginTop: space.xxl },
+  stats: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    ...elevation.flat,
+  },
+  version: { ...type.footnote, color: colors.textTertiary, textAlign: 'center', marginTop: space.xxl },
+}));
