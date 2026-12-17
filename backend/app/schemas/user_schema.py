@@ -14,10 +14,17 @@ class UserOut(BaseModel):
     lastName : Optional[str] = Field(None)
     created_at : Optional[datetime] = Field(None, alias="createdAt")
     updated_at : Optional[datetime] = Field(None, alias="updatedAt")
+    # Relative URL of the profile photo, or null (see app/utils/avatars.py).
+    avatar_url : Optional[str] = None
 
     class Config:
         validate_by_name = True  # Accept snake_case or camelCase
         from_attributes = True
+
+
+class AvatarUpload(BaseModel):
+    """A square photo the app has already resized, base64-encoded."""
+    image : str
 
 class UserCreate(BaseModel):
     userName : str

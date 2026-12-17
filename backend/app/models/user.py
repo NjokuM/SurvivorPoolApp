@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime,func
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, LargeBinary, func
 from app.models.base import Base
 
 class User(Base):
@@ -26,3 +26,22 @@ class User(Base):
     result_notifications_enabled = Column(Boolean, nullable=False, default=True, server_default="true")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    # Profile photo (Michael, 2026-12-17). The image itself lives in
+    # user_avatars so loading a User never pulls the bytes; this timestamp
+    # is enough to build its URL (and changes it on every new photo).
+    avatar_updated_at = Column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def avatar_url(self):
+        from app.utils.avatars import avatar_url
+        return avatar_url(self.id, self.avatar_updated_at)
+
+
+class UserAvatar(Base):
+    """One square profile photo per user, already resized by the app."""
+    __tablename__ = "user_avatars"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    image = Column(LargeBinary, nullable=False)
+    content_type = Column(String, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)

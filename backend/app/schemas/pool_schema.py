@@ -74,6 +74,7 @@ class LeaderboardEntry(BaseModel):
     eliminated_gameweek: Optional[int]
     is_eliminated: bool
     rank: int
+    avatar_url: Optional[str] = None
 
     class Config:
         from_attributes = True

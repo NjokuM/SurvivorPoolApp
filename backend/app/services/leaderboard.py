@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from app.models.pool import Pool, PoolUserStats
 from app.models.user import User
+from app.utils.avatars import avatar_url
 from app.models.pick import Pick, PickResultEnum
 from app.models.competiton_data import Fixture, Team
 from app.services.double_weeks import double_pick_keys
@@ -72,7 +73,8 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
             PoolUserStats,
             User.userName,
             User.firstName,
-            User.lastName
+            User.lastName,
+            User.avatar_updated_at,
         )
         .join(User, User.id == PoolUserStats.user_id)
         .where(PoolUserStats.pool_id == pool_id)
@@ -86,10 +88,11 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
 
     # CONVERT ROWS → PYTHON DICTIONARIES
     data = []
-    for stats, username, firstName, lastName in rows:
+    for stats, username, firstName, lastName, avatar_updated_at in rows:
         data.append({
             "user_id": stats.user_id,
             "username": username,
+            "avatar_url": avatar_url(stats.user_id, avatar_updated_at),
             "firstname": firstName,
             "lastname": lastName,
             "lives_left": stats.lives_left,
