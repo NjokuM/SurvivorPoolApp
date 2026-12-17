@@ -18,7 +18,7 @@ import ResultBadge from '../../components/ResultBadge';
 import StatBlock, { LivesHearts } from '../../components/StatBlock';
 import TeamLabel from '../../components/TeamLabel';
 import TeamResultChip from '../../components/TeamResultChip';
-import { BrandColorProvider, teamColorFor, useTheme, makeStyles, fontScale, tabular } from '../../theme';
+import { BrandColorProvider, heroColorFor, useTheme, makeStyles, fontScale, tabular } from '../../theme';
 import { dark } from '../../theme/tokens';
 import {
   formatDayTime,
@@ -71,10 +71,10 @@ export default function SummaryTab({
   const myPicks = allPoolPicks
     .filter((p) => p.user_id === userId && p.gameweek === currentGameweek)
     .sort((a, b) => a.id - b.id);
-  // The card takes the (first) picked team's colour (Michael, 2026-12-16);
-  // the league colour until a pick is made or for an unlisted team.
-  const firstTeamPick = myPicks.find((p) => p.team_id);
-  const heroColor = firstTeamPick ? teamColorFor(teamsById[firstTeamPick.team_id]) : null;
+  // The card takes the picked team's colour (Michael, 2026-12-16), slate in
+  // a double week (2026-12-17); the league colour until a pick is made or
+  // for an unlisted team.
+  const heroColor = heroColorFor(myPicks, teamsById);
 
   return (
     <>

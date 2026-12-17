@@ -4,4 +4,4 @@ export { LEAGUE_IDS } from './leagues';
 export { space, radius, layout, motion, iconSize, elevation, opacity } from './tokens';
 export { type, tabular, weight, fontScale } from './typography';
 export { brandMarks } from './palette';
-export { teamColorFor } from './teams';
+export { teamColorFor, heroColorFor } from './teams';

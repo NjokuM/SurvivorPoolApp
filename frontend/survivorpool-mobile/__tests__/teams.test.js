@@ -1,4 +1,4 @@
-import { TEAM_COLOURS, normalizeTeamName, teamColorFor } from '../src/theme/teams';
+import { DOUBLE_WEEK_CARD, TEAM_COLOURS, heroColorFor, normalizeTeamName, teamColorFor } from '../src/theme/teams';
 
 // WCAG relative luminance and contrast against white text.
 const luminance = (hex) => {
@@ -39,5 +39,20 @@ describe('team colours', () => {
   it('normalizes names', () => {
     expect(normalizeTeamName('1. FC Köln')).toBe('1 koln');
     expect(normalizeTeamName("St. Patrick's Athl.")).toBe('st patricks athl');
+  });
+});
+
+describe('heroColorFor', () => {
+  const teamsById = { 1: { id: 1, name: 'Arsenal' }, 2: { id: 2, name: 'Everton' } };
+  it('uses the team colour for one pick', () => {
+    expect(heroColorFor([{ team_id: 1 }], teamsById)).toBe(teamColorFor(teamsById[1]));
+  });
+  it('uses neutral slate for a double week, not the first team', () => {
+    expect(heroColorFor([{ team_id: 1 }, { team_id: 2 }], teamsById)).toBe(DOUBLE_WEEK_CARD);
+    expect(contrastWithWhite(DOUBLE_WEEK_CARD)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('is null with no pick or only a missed week', () => {
+    expect(heroColorFor([], teamsById)).toBeNull();
+    expect(heroColorFor([{ team_id: null }], teamsById)).toBeNull();
   });
 });
