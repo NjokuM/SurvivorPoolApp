@@ -175,6 +175,7 @@ def render_join_page(invite: dict | None) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>{heading} - Survivor Pool</title>
 <style>
   :root {{ --bg:#F6F8F7; --card:#FFFFFF; --text:#111A15; --muted:#53605A; --brand:#0F5236; --line:#E1E6E3; }}
@@ -214,7 +215,9 @@ def render_join_page(invite: dict | None) -> str:
       var href = this.href;
       if (!navigator.clipboard) return;
       e.preventDefault();
-      var go = function () {{ location.href = href; }};
+      var gone = false;
+      var go = function () {{ if (!gone) {{ gone = true; location.href = href; }} }};
+      setTimeout(go, 800);
       navigator.clipboard.writeText(location.href.split('?')[0]).then(go, go);
     }});
   }}
