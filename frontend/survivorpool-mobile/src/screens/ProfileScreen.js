@@ -1,5 +1,5 @@
-import { Linking, Platform, ScrollView, Text, View } from 'react-native';
-import { useState, useEffect, useCallback } from 'react';
+import { Animated, Linking, Platform, Text, View } from 'react-native';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
@@ -38,6 +38,9 @@ export default function ProfileScreen({ route, navigation }) {
   const { isDark, setPreference } = useTheme();
   const toggleTheme = (on) => setPreference(on ? 'dark' : 'light');
   const styles = useStyles();
+  // Large title scrolls away and the compact bar fades in, iOS style, so
+  // rows never slide under a pinned title (design review 2026-12-18).
+  const scrollY = useRef(new Animated.Value(0)).current;
   const confirm = useConfirmSheet();
   
   const [user, setUser] = useState(null);
@@ -160,20 +163,20 @@ export default function ProfileScreen({ route, navigation }) {
 
   const notificationRows = [
     {
-      icon: 'notifications-outline',
+      icon: 'notifications',
       title: 'Notifications',
       value: notificationsEnabled,
       onChange: handleTogglePreference('notifications_enabled', setNotificationsEnabled),
     },
     {
-      icon: 'alarm-outline',
+      icon: 'reminders',
       title: 'Deadline reminders',
       subtitle: 'Before each pick deadline',
       value: deadlineReminders,
       onChange: handleTogglePreference('deadline_reminders_enabled', setDeadlineReminders),
     },
     {
-      icon: 'football-outline',
+      icon: 'results',
       title: 'Results',
       subtitle: 'When your picks are decided',
       value: resultNotifications,
@@ -185,8 +188,13 @@ export default function ProfileScreen({ route, navigation }) {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader variant="large" title="Profile" />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScreenHeader variant="large" title="Profile" scrollY={scrollY} />
+      <Animated.ScrollView
+        contentContainerStyle={styles.content}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        scrollEventThrottle={16}
+      >
+        <ScreenHeader.LargeTitle title="Profile" />
         {/* Who's signed in */}
         <ListGroup>
           <ListRow
@@ -213,10 +221,10 @@ export default function ProfileScreen({ route, navigation }) {
         </View>
 
         <ListGroup header="Account" style={styles.gap}>
-          <ListRow leading={<TintIcon ionicon="person-outline" />} title="Edit profile" chevron onPress={() => navigation.navigate('EditProfile', { userId })} />
-          <ListRow leading={<TintIcon ionicon="lock-closed-outline" />} title="Change password" chevron onPress={() => navigation.navigate('ChangePassword', { userId })} />
+          <ListRow leading={<TintIcon name="editProfile" />} title="Edit profile" chevron onPress={() => navigation.navigate('EditProfile', { userId })} />
+          <ListRow leading={<TintIcon name="changePassword" />} title="Change password" chevron onPress={() => navigation.navigate('ChangePassword', { userId })} />
           <ListRow
-            leading={<TintIcon ionicon="archive-outline" />}
+            leading={<TintIcon name="archive" />}
             title="Finished pools"
             subtitle="Pools whose season has ended"
             chevron
@@ -228,7 +236,7 @@ export default function ProfileScreen({ route, navigation }) {
           {notificationRows.map((row) => (
             <ListRow
               key={row.title}
-              leading={<TintIcon ionicon={row.icon} />}
+              leading={<TintIcon name={row.icon} />}
               title={row.title}
               subtitle={row.subtitle}
               switchValue={row.value}
@@ -238,27 +246,27 @@ export default function ProfileScreen({ route, navigation }) {
         </ListGroup>
 
         <ListGroup header="Appearance" style={styles.gap}>
-          <ListRow leading={<TintIcon ionicon={isDark ? 'moon-outline' : 'sunny-outline'} />} title="Dark mode" switchValue={isDark} onSwitchChange={toggleTheme} />
+          <ListRow leading={<TintIcon name={isDark ? 'darkModeOn' : 'darkModeOff'} />} title="Dark mode" switchValue={isDark} onSwitchChange={toggleTheme} />
         </ListGroup>
 
         <ListGroup header="Support" style={styles.gap}>
-          <ListRow leading={<TintIcon ionicon="chatbubble-outline" />} title="Email support" chevron onPress={handleEmailSupport} />
-          <ListRow leading={<TintIcon ionicon="help-circle-outline" />} title="Help" chevron onPress={() => openUrl(HELP_URL)} />
+          <ListRow leading={<TintIcon name="support" />} title="Email support" chevron onPress={handleEmailSupport} />
+          <ListRow leading={<TintIcon name="help" />} title="Help" chevron onPress={() => openUrl(HELP_URL)} />
           {FEATURES.termsOfUse ? (
-            <ListRow leading={<TintIcon ionicon="document-text-outline" />} title="Terms of use" chevron onPress={() => openUrl(TERMS_URL)} />
+            <ListRow leading={<TintIcon name="terms" />} title="Terms of use" chevron onPress={() => openUrl(TERMS_URL)} />
           ) : null}
-          <ListRow leading={<TintIcon ionicon="shield-checkmark-outline" />} title="Privacy policy" chevron onPress={() => openUrl(PRIVACY_POLICY_URL)} />
+          <ListRow leading={<TintIcon name="privacy" />} title="Privacy policy" chevron onPress={() => openUrl(PRIVACY_POLICY_URL)} />
         </ListGroup>
 
         <ListGroup style={styles.gap}>
-          <ListRow leading={<TintIcon ionicon="log-out-outline" />} title="Sign out" onPress={handleLogout} />
-          <ListRow leading={<TintIcon ionicon="trash-outline" tone="danger" />} title="Delete account" destructive onPress={handleDeleteAccount} />
+          <ListRow leading={<TintIcon name="signOut" />} title="Sign out" onPress={handleLogout} />
+          <ListRow leading={<TintIcon name="deleteAccount" tone="danger" />} title="Delete account" destructive onPress={handleDeleteAccount} />
         </ListGroup>
 
         <Text maxFontSizeMultiplier={fontScale.body} style={styles.version}>
           Version {appVersion()}
         </Text>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }

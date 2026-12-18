@@ -40,6 +40,7 @@ import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
 import { MinusCircleIcon } from 'phosphor-react-native/src/icons/MinusCircle';
+import { MoonIcon } from 'phosphor-react-native/src/icons/Moon';
 import { PasswordIcon } from 'phosphor-react-native/src/icons/Password';
 import { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
 import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
@@ -51,6 +52,7 @@ import { RepeatIcon } from 'phosphor-react-native/src/icons/Repeat';
 import { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
 import { SignOutIcon } from 'phosphor-react-native/src/icons/SignOut';
 import { SoccerBallIcon } from 'phosphor-react-native/src/icons/SoccerBall';
+import { SunIcon } from 'phosphor-react-native/src/icons/Sun';
 import { TicketIcon } from 'phosphor-react-native/src/icons/Ticket';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { UserCircleIcon } from 'phosphor-react-native/src/icons/UserCircle';
@@ -115,6 +117,8 @@ const ICONS = {
   notifications: { component: BellIcon, color: NEUTRAL },
   reminders: { component: AlarmIcon, color: NEUTRAL },
   results: { component: SoccerBallIcon, color: NEUTRAL },
+  darkModeOn: { component: MoonIcon, color: NEUTRAL }, // Profile Dark mode row (2026-12-18)
+  darkModeOff: { component: SunIcon, color: NEUTRAL },
   appearance: { component: CircleHalfIcon, color: NEUTRAL },
   support: { component: EnvelopeIcon, color: NEUTRAL },
   help: { component: QuestionIcon, color: NEUTRAL },
