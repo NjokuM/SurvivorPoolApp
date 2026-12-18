@@ -160,3 +160,12 @@ export const leagueThemeFor = (externalId, isDark) => {
   const entry = LEAGUE_THEMES[externalId];
   return entry ? (isDark ? entry.dark : entry.light) : null;
 };
+
+// League logos that are a single dark colour and vanish on a dark
+// background. In dark mode they're drawn in white (iOS recolours every
+// opaque pixel of the image). Michael, 2026-12-18: Ligue 1 was invisible on
+// the dark Create pool list.
+const ONE_COLOUR_DARK_LOGOS = new Set([LEAGUE_IDS.ligue1]);
+
+export const leagueLogoTint = (externalId, isDark) =>
+  isDark && ONE_COLOUR_DARK_LOGOS.has(externalId) ? '#FFFFFF' : undefined;

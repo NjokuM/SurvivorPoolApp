@@ -29,3 +29,19 @@ describe('league themes', () => {
     expect(leagueThemeFor(null, false)).toBeNull();
   });
 });
+
+describe('leagueLogoTint', () => {
+  const { leagueLogoTint, LEAGUE_IDS: IDS } = require('../src/theme/leagues');
+
+  // Michael, 2026-12-18: the Ligue 1 logo (all dark navy) vanished on the
+  // dark Create pool list.
+  it('draws the one-colour Ligue 1 logo in white in dark mode', () => {
+    expect(leagueLogoTint(IDS.ligue1, true)).toBe('#FFFFFF');
+  });
+
+  it('leaves it alone in light mode, and leaves multi-colour logos alone', () => {
+    expect(leagueLogoTint(IDS.ligue1, false)).toBeUndefined();
+    expect(leagueLogoTint(IDS.premierLeague, true)).toBeUndefined();
+    expect(leagueLogoTint(undefined, true)).toBeUndefined();
+  });
+});
