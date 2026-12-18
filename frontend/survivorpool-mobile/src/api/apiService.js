@@ -3,6 +3,7 @@
 
 import API from './api';
 import { storeTokens, storeUser, getAccessToken, clearAuth } from '../utils/tokenStorage';
+import { currentPickTeams, pickTrail, rankMovement } from '../utils/poolPreview';
 import {
   MOCK_USERS,
   MOCK_POOLS,
@@ -34,6 +35,17 @@ const getErrorMessage = (error) => {
     return error.response.data.message;
   }
   return error.message || 'An unexpected error occurred';
+};
+
+// The Error every wrapped call throws. `message` is unchanged from before
+// (older screens still show it); `status`, `detail` and `code` are added so
+// describeError (src/api/errors.js) can map by status and known detail.
+const toApiError = (error) => {
+  const apiError = new Error(getErrorMessage(error));
+  apiError.status = error.response?.status;
+  apiError.detail = error.response?.data?.detail;
+  apiError.code = error.code;
+  return apiError;
 };
 
 // ==================== AUTH ====================
@@ -83,14 +95,20 @@ export const signup = async (userData) => {
   formData.append('password', userData.password);
   formData.append('firstName', userData.firstName);
   formData.append('lastName', userData.lastName);
-  const res = await API.post('/signup', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  if (res.data.success) {
-    await storeTokens(res.data.access_token, res.data.refresh_token);
-    await storeUser(res.data.user);
+  try {
+    const res = await API.post('/signup', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    if (res.data.success) {
+      await storeTokens(res.data.access_token, res.data.refresh_token);
+      await storeUser(res.data.user);
+    }
+    return res.data;
+  } catch (error) {
+    // Show the server's reason ("Email already in use", "Use at least 8
+    // characters...") rather than axios's "Request failed with status code 400".
+    throw toApiError(error);
   }
-  return res.data;
 };
 
 // Exchange a Google ID token (from @react-native-google-signin/google-signin)
@@ -198,7 +216,7 @@ export const changePassword = async (currentPassword, newPassword) => {
     await storeTokens(res.data.access_token, res.data.refresh_token);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -209,7 +227,7 @@ export const forgotPassword = async (email) => {
     const res = await API.post('/forgot-password', { email: normalizeEmail(email) });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -225,7 +243,7 @@ export const resetPassword = async (email, code, newPassword) => {
     await storeUser(res.data.user);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -240,7 +258,7 @@ export const registerPushToken = async (token, platform) => {
     const res = await API.post('/users/me/push-token', { token, platform });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -262,7 +280,7 @@ export const updateNotificationPreferences = async (preferences) => {
     const res = await API.put('/users/me/notification-preferences', preferences);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -281,6 +299,37 @@ export const getUser = async (userId) => {
 
 // Update the logged-in user's profile. Only the fields passed are changed:
 // { userName, email, firstName, lastName }. Returns the updated user.
+// ==================== PROFILE PHOTO ====================
+// Michael, 2026-12-17. The photo is a small square JPEG the app makes (see
+// utils/profilePhoto.js); the server returns the updated user with its
+// signed avatar_url.
+export const uploadAvatar = async (base64Jpeg) => {
+  try {
+    const res = await API.put('/users/me/avatar', { image: base64Jpeg });
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+export const removeAvatar = async () => {
+  try {
+    const res = await API.delete('/users/me/avatar');
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// Full URL of a user's (or leaderboard row's) photo, or undefined. The URL
+// is signed by the server and changes with every new photo, so it can be
+// cached; it needs no auth header.
+export const avatarUri = (userOrEntry) => {
+  const path = userOrEntry?.avatar_url;
+  if (!path) return undefined;
+  return /^https?:/.test(path) ? path : `${API.defaults.baseURL.replace(/\/$/, '')}${path}`;
+};
+
 export const updateProfile = async (updates) => {
   try {
     const body = { ...updates };
@@ -289,7 +338,7 @@ export const updateProfile = async (updates) => {
     await storeUser({ id: res.data.id, email: res.data.email });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -337,6 +386,20 @@ export const getUserPools = async (userId) => {
 };
 
 // Helper: Get user pools with full pool details (makes additional calls)
+const buildPoolPreview = ({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives, gameweek }) => {
+  try {
+    const fixturesById = Object.fromEntries(poolFixtures.map((f) => [f.id, f]));
+    const teamsById = Object.fromEntries((poolTeams || []).map((t) => [t.id, t]));
+    return {
+      trail: pickTrail({ poolPicks, fixturesById, teamsById, userId }),
+      movement: rankMovement({ poolPicks, fixturesById, leaderboard, userId, hasLives }),
+      currentPicks: currentPickTeams({ poolPicks, fixturesById, teamsById, userId, gameweek }),
+    };
+  } catch (error) {
+    return null; // the card just shows less
+  }
+};
+
 export const getUserPoolsWithDetails = async (userId) => {
   const userPoolStats = await getUserPools(userId);
   
@@ -348,10 +411,12 @@ export const getUserPoolsWithDetails = async (userId) => {
         const pool = await getPoolById(stats.pool_id);
         
         // Then fetch remaining data in parallel
-        const [leaderboard, poolPicks, poolFixtures] = await Promise.all([
+        const [leaderboard, poolPicks, poolFixtures, poolTeams] = await Promise.all([
           getPoolLeaderboard(stats.pool_id),
           getPoolPicks(stats.pool_id),
           pool?.competition_id ? getFixtures({ league: pool.competition_id }) : Promise.resolve([]),
+          // Team names for the home screen's pick chips; optional.
+          pool?.competition_id ? getTeams(pool.competition_id).catch(() => []) : Promise.resolve([]),
         ]);
         
         // Calculate current gameweek from fixtures
@@ -387,6 +452,9 @@ export const getUserPoolsWithDetails = async (userId) => {
           currentGameweek,
           earliestKickoff,
           hasCurrentPick: !!userCurrentPick,
+          playerCount: leaderboard.length,
+          // The large home-screen card's preview (Michael, 2026-12-17).
+          preview: buildPoolPreview({ poolPicks, poolFixtures, poolTeams, leaderboard, userId, hasLives: pool?.has_lives !== false, gameweek: currentGameweek }),
         };
       } catch (error) {
         console.error(`Failed to fetch pool ${stats.pool_id}:`, error);
@@ -437,7 +505,7 @@ export const joinPoolByCode = async (sessionCode, userId) => {
     const res = await API.post('/pools/join_by_code', { user_id: userId, session_code: sessionCode });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -461,7 +529,7 @@ export const createPool = async (poolData) => {
     const res = await API.post('/pools/create', backendPoolData);
     return res.data; // Backend returns pool with session_code
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -475,7 +543,7 @@ export const leavePool = async (poolId, userId) => {
     const res = await API.delete(`/pools/${poolId}/leave`, { params: { user_id: userId } });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -489,7 +557,7 @@ export const deletePool = async (poolId, userId) => {
     const res = await API.delete(`/pools/${poolId}`, { params: { user_id: userId } });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -524,7 +592,7 @@ export const getTeamLeaderboard = async (poolId) => {
     const res = await API.get(`/pools/${poolId}/team-leaderboard`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -540,7 +608,7 @@ export const getTeamPicks = async (poolId, teamId) => {
     const res = await API.get(`/pools/${poolId}/team-leaderboard/${teamId}`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -556,7 +624,7 @@ export const getDoubleWeeks = async (poolId) => {
     const res = await API.get(`/pools/${poolId}/double-weeks/me`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -565,7 +633,20 @@ export const activateDoubleWeek = async (poolId, gameweek) => {
     const res = await API.post(`/pools/${poolId}/double-weeks`, { gameweek });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
+  }
+};
+
+// Switch on a double week and save its picks in one request, so a double
+// week is never used up without both teams. `picks` is
+// [{ team_id, fixture_id }]: both teams, or just the second if a pick was
+// already made that gameweek. Returns the new double-week status.
+export const playDoubleWeek = async (poolId, gameweek, picks) => {
+  try {
+    const res = await API.post(`/pools/${poolId}/double-weeks/picks`, { gameweek, picks });
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
   }
 };
 
@@ -575,7 +656,7 @@ export const deactivateDoubleWeek = async (poolId, gameweek) => {
     const res = await API.delete(`/pools/${poolId}/double-weeks/${gameweek}`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -585,7 +666,7 @@ export const setDoubleWeekAllowance = async (poolId, doubleWeeks) => {
     const res = await API.put(`/pools/${poolId}/double-weeks/allowance`, { double_weeks: doubleWeeks });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -595,7 +676,7 @@ export const getMemberDoubleWeeks = async (poolId) => {
     const res = await API.get(`/pools/${poolId}/double-weeks/members`);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -605,7 +686,7 @@ export const setMemberDoubleWeeks = async (poolId, memberId, doubleWeeks) => {
     const res = await API.put(`/pools/${poolId}/double-weeks/members/${memberId}`, { double_weeks: doubleWeeks });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -619,6 +700,22 @@ export const getCompetitions = async () => {
   const res = await API.get('/competitions/leagues');
   return res.data;
 };
+
+// A competition's API-Football league id (competitions.external_id), which
+// picks the pool's league theme. Cached for the session: it never changes.
+const leagueIdCache = new Map();
+export const getLeagueId = async (competitionId) => {
+  if (!competitionId) return null;
+  if (leagueIdCache.has(competitionId)) return leagueIdCache.get(competitionId);
+  if (USE_MOCK_DATA) return null;
+  const res = await API.get(`/competitions/leagues/${competitionId}`);
+  const leagueId = res.data?.external_id ?? null;
+  leagueIdCache.set(competitionId, leagueId);
+  return leagueId;
+};
+// Synchronous read of the cache, so a pool opened before can theme its
+// first frame.
+export const cachedLeagueId = (competitionId) => leagueIdCache.get(competitionId);
 
 // Valid range/default for max_picks_per_team in a league, given how many
 // gameweeks remain and how many teams exist - so a pool can't be set up
@@ -704,7 +801,7 @@ export const createPick = async (pickData) => {
     const res = await API.post('/picks/', pickData);
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -759,7 +856,7 @@ export const adminSetUserPicks = async (poolId, userId, picks) => {
     const res = await API.put(`/admin/pools/${poolId}/users/${userId}/picks`, { picks });
     return res.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw toApiError(error);
   }
 };
 
@@ -933,6 +1030,9 @@ export default {
   getPoolById,
   getUserPools,
   getUserPoolsWithDetails,
+  uploadAvatar,
+  removeAvatar,
+  avatarUri,
   joinPool,
   joinPoolByCode,
   createPool,
@@ -943,11 +1043,14 @@ export default {
   getTeamPicks,
   getDoubleWeeks,
   activateDoubleWeek,
+  playDoubleWeek,
   deactivateDoubleWeek,
   setDoubleWeekAllowance,
   getMemberDoubleWeeks,
   setMemberDoubleWeeks,
   getCompetitions,
+  getLeagueId,
+  cachedLeagueId,
   getPickLimits,
   getTeams,
   getFixtures,

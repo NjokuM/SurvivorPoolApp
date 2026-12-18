@@ -30,6 +30,9 @@ import {
   getTeamPicks,
   getDoubleWeeks,
   activateDoubleWeek,
+  playDoubleWeek,
+  getLeagueId,
+  cachedLeagueId,
   deactivateDoubleWeek,
   setDoubleWeekAllowance,
   getMemberDoubleWeeks,
@@ -163,7 +166,7 @@ describe('Auth API', () => {
       const result = await signup({
         userName: 'testuser',
         email: 'test@test.com',
-        password: 'pass123',
+        password: 'pass1234',
         firstName: 'Test',
         lastName: 'User',
       });
@@ -172,6 +175,49 @@ describe('Auth API', () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       expect(result.user_id).toBe(5);
+    });
+
+    it('throws the server\'s reason instead of the generic axios message', async () => {
+      API.post.mockRejectedValueOnce({
+        message: 'Request failed with status code 400',
+        response: { status: 400, data: { detail: 'Use at least 8 characters for your password.' } },
+      });
+
+      await expect(signup({
+        userName: 'shorty',
+        email: 'short@test.com',
+        password: 'short',
+        firstName: 'S',
+        lastName: 'P',
+      })).rejects.toThrow('Use at least 8 characters for your password.');
+    });
+  });
+
+  describe('thrown errors', () => {
+    it('keep the old message and add status, detail and code for describeError', async () => {
+      API.post.mockRejectedValueOnce({
+        message: 'Request failed with status code 404',
+        code: 'ERR_BAD_REQUEST',
+        response: { status: 404, data: { detail: 'Invalid session code' } },
+      });
+
+      const error = await joinPoolByCode('ABC123', 1).catch((e) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe('Invalid session code');
+      expect(error.status).toBe(404);
+      expect(error.detail).toBe('Invalid session code');
+      expect(error.code).toBe('ERR_BAD_REQUEST');
+    });
+
+    it('leave status undefined when there was no response (offline)', async () => {
+      API.delete.mockRejectedValueOnce({ message: 'Network Error', code: 'ERR_NETWORK' });
+
+      const error = await leavePool(1, 1).catch((e) => e);
+
+      expect(error.message).toBe('Network Error');
+      expect(error.status).toBeUndefined();
+      expect(error.code).toBe('ERR_NETWORK');
     });
   });
 
@@ -343,6 +389,24 @@ describe('Pools API', () => {
     API.post.mockResolvedValueOnce({ data: { allowance: 2, used: 1, remaining: 1, active_gameweeks: [5] } });
     await activateDoubleWeek(1, 5);
     expect(API.post).toHaveBeenCalledWith('/pools/1/double-weeks', { gameweek: 5 });
+  });
+
+  it('playDoubleWeek posts the gameweek and both picks together', async () => {
+    API.post.mockResolvedValueOnce({ data: { allowance: 2, used: 1, remaining: 1, active_gameweeks: [5] } });
+    const picks = [
+      { team_id: 10, fixture_id: 100 },
+      { team_id: 11, fixture_id: 100 },
+    ];
+    const status = await playDoubleWeek(1, 5, picks);
+    expect(API.post).toHaveBeenCalledWith('/pools/1/double-weeks/picks', { gameweek: 5, picks });
+    expect(status.active_gameweeks).toEqual([5]);
+  });
+
+  it('playDoubleWeek turns a 400 into the server message', async () => {
+    API.post.mockRejectedValueOnce({ response: { status: 400, data: { detail: 'You have no double weeks left in this pool' } } });
+    await expect(playDoubleWeek(1, 5, [{ team_id: 10, fixture_id: 100 }])).rejects.toThrow(
+      'You have no double weeks left in this pool'
+    );
   });
 
   it('deactivateDoubleWeek deletes the gameweek', async () => {
@@ -534,5 +598,22 @@ describe('Picks API', () => {
 
     expect(API.put).toHaveBeenCalledWith('/picks/1', { team_id: 7 });
     expect(updated.team_id).toBe(7);
+  });
+});
+
+describe('getLeagueId', () => {
+  it('reads the league id once and caches it', async () => {
+    API.get.mockResolvedValueOnce({ data: { id: 7, external_id: 39, name: 'Premier League' } });
+    expect(cachedLeagueId(7)).toBeUndefined();
+    expect(await getLeagueId(7)).toBe(39);
+    expect(API.get).toHaveBeenCalledWith('/competitions/leagues/7');
+    API.get.mockClear();
+    expect(await getLeagueId(7)).toBe(39);
+    expect(API.get).not.toHaveBeenCalled();
+    expect(cachedLeagueId(7)).toBe(39);
+  });
+
+  it('returns null without a competition', async () => {
+    expect(await getLeagueId(null)).toBeNull();
   });
 });

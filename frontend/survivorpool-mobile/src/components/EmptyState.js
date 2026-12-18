@@ -1,164 +1,205 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/colors';
+// EmptyState (design-system.md 7.16). Empty, error and offline.
+// Never show the empty variant for a failed request: use error / offline.
+//
+// <EmptyState
+//   variant    'screen' (centred, at about 40% of the height) |
+//              'inline' (left-aligned, icon 32, inside a list or section) |
+//              'error'  (WarningCircle, "Try again") |
+//              'offline' (WifiSlash, "Try again")
+//   inline     error / offline drawn in the inline layout
+//   icon       semantic Icon name (duotone); duotoneColor token for the
+//              second tone (default: the icon's concept colour, else brand)
+//   title, body
+//   action     { label, onPress, loading, variant: 'primary' | 'secondary' |
+//                'text' } (screen: primary medium; inline: text small)
+//   secondaryAction { label, onPress }  a text button under the action
+//   onRetry, retrying   error / offline shortcut: a "Try again" action that
+//                       shows its loading state while retrying
+// />
+//
+// Older props still work, so screens not yet rebuilt keep rendering:
+//   type ('noPools', 'noLeaderboard', 'noPicks', 'noHistory', 'noResults',
+//   'error', 'offline'), subtitle (= body), actionLabel + onAction
+//   (= action), compact (= inline), and Ionicons icon names.
+import { Text, View } from 'react-native';
+import Button from './Button';
+import Icon, { ICON_NAMES } from './Icon';
+import { makeStyles, fontScale } from '../theme';
 
-const ILLUSTRATIONS = {
+// Copy per voice.md 7, 6.3 and C19.
+const PRESETS = {
   noPools: {
-    icon: 'football-outline',
-    title: 'No Pools Yet',
-    subtitle: 'Join a pool with a session code or create your own to start competing!',
+    icon: 'tabPools',
+    title: 'No pools yet',
+    body: 'Join a friend’s pool with an invite code, or create your own.',
   },
   noLeaderboard: {
-    icon: 'trophy-outline',
-    title: 'No Rankings Yet',
-    subtitle: 'Rankings will appear once players start making picks.',
+    icon: 'table',
+    title: 'The table starts after Gameweek 1',
+    body: 'Everyone is level until the first results come in.',
   },
   noPicks: {
-    icon: 'hand-left-outline',
-    title: 'No Picks Made',
-    subtitle: 'Make your first pick to get started in this pool!',
+    icon: 'tabPick',
+    title: 'No picks yet',
+    body: 'Your picks appear here after each gameweek starts.',
   },
   noHistory: {
-    icon: 'time-outline',
-    title: 'No History',
-    subtitle: 'Your pick history will appear here after each gameweek.',
+    icon: 'tabPick',
+    title: 'No picks yet',
+    body: 'Your picks appear here after each gameweek starts.',
   },
   noResults: {
-    icon: 'search-outline',
-    title: 'No Results Found',
-    subtitle: 'Try adjusting your search or filters.',
-  },
-  noNotifications: {
-    icon: 'notifications-outline',
-    title: 'All Caught Up!',
-    subtitle: 'You have no new notifications.',
+    icon: 'search',
+    title: 'No matches',
+    body: 'Check the spelling, or clear the search.',
   },
   error: {
-    icon: 'alert-circle-outline',
-    title: 'Something Went Wrong',
-    subtitle: 'Please try again or contact support if the problem persists.',
+    icon: 'errorState',
+    title: 'Couldn’t load this',
+    body: 'Something went wrong on our side. Try again in a minute.',
   },
   offline: {
-    icon: 'cloud-offline-outline',
-    title: 'You\'re Offline',
-    subtitle: 'Check your internet connection and try again.',
+    icon: 'offline',
+    duotoneColor: 'textSecondary',
+    title: 'You’re offline',
+    body: 'Check your connection and try again.',
   },
 };
 
-export function EmptyState({ 
-  type = 'noPools', 
-  title, 
-  subtitle, 
-  icon,
-  actionLabel, 
-  onAction,
-  compact = false,
-}) {
-  const { colors } = useTheme();
-  const illustration = ILLUSTRATIONS[type] || ILLUSTRATIONS.noPools;
-  
-  const displayIcon = icon || illustration.icon;
-  const displayTitle = title || illustration.title;
-  const displaySubtitle = subtitle || illustration.subtitle;
+// Ionicons names passed by screens that haven't moved to the new API yet.
+const LEGACY_ICONS = {
+  'archive-outline': 'archive',
+  'football-outline': 'tabPools',
+  'trophy-outline': 'table',
+  'time-outline': 'pending',
+  'search-outline': 'search',
+  'alert-circle-outline': 'errorState',
+  'cloud-offline-outline': 'offline',
+};
+
+const RETRY_LABEL = 'Try again';
+
+export default function EmptyState(props) {
+  const {
+    variant: variantProp,
+    inline: inlineProp,
+    type,
+    icon: iconProp,
+    duotoneColor: duotoneProp,
+    title: titleProp,
+    body: bodyProp,
+    subtitle,
+    action: actionProp,
+    actionLabel,
+    onAction,
+    secondaryAction,
+    onRetry,
+    retrying = false,
+    compact = false,
+    style,
+    testID,
+  } = props;
+  const styles = useStyles();
+
+  // Resolve old and new props into one shape.
+  const variant = variantProp ?? (type === 'error' || type === 'offline' ? type : compact ? 'inline' : 'screen');
+  const presetKey = variant === 'error' || variant === 'offline' ? variant : type;
+  const preset = PRESETS[presetKey] ?? (variantProp ? {} : PRESETS.noPools);
+  const inline = variant === 'inline' || inlineProp || (compact && (variant === 'error' || variant === 'offline'));
+
+  const mappedIcon = LEGACY_ICONS[iconProp] ?? iconProp;
+  const icon = mappedIcon && ICON_NAMES.includes(mappedIcon) ? mappedIcon : preset.icon;
+  const duotoneColor = duotoneProp ?? preset.duotoneColor;
+  const title = titleProp ?? preset.title;
+  const body = bodyProp ?? subtitle ?? preset.body;
+
+  let action = actionProp;
+  if (!action && actionLabel && onAction) action = { label: actionLabel, onPress: onAction };
+  if (!action && onRetry) action = { label: RETRY_LABEL, onPress: onRetry, loading: retrying };
+
+  const actionVariant = action?.variant ?? (inline ? 'text' : 'primary');
 
   return (
-    <View style={[styles.container, compact && styles.containerCompact]}>
-      <View style={[
-        styles.iconContainer, 
-        { backgroundColor: colors.accent + '15' },
-        compact && styles.iconContainerCompact,
-      ]}>
-        <Ionicons 
-          name={displayIcon} 
-          size={compact ? 32 : 48} 
-          color={colors.accent} 
-        />
-      </View>
-      
-      <Text style={[
-        styles.title, 
-        { color: colors.textPrimary },
-        compact && styles.titleCompact,
-      ]}>
-        {displayTitle}
-      </Text>
-      
-      <Text style={[
-        styles.subtitle, 
-        { color: colors.textMuted },
-        compact && styles.subtitleCompact,
-      ]}>
-        {displaySubtitle}
-      </Text>
-      
-      {actionLabel && onAction && (
-        <TouchableOpacity 
-          style={[styles.actionButton, { backgroundColor: colors.accent }]}
-          onPress={onAction}
-        >
-          <Text style={[styles.actionButtonText, { color: colors.textOnAccent }]}>
-            {actionLabel}
+    <View testID={testID} style={[inline ? styles.inline : styles.screen, style]}>
+      {!inline && <View style={styles.spacerTop} />}
+      <View style={inline ? styles.inlineContent : styles.screenContent}>
+        {icon ? (
+          <Icon
+            name={icon}
+            size={inline ? 'lg' : 'xl'}
+            weight="duotone"
+            // Brand green for empty screens (Michael, 2026-12-17: more
+            // colour); errors stay grey.
+            color={variant === 'error' || variant === 'offline' ? 'textSecondary' : 'brandText'}
+            duotoneColor={duotoneColor}
+          />
+        ) : null}
+        {title ? (
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={fontScale.body}
+            style={[styles.title, !inline && styles.centerText]}
+          >
+            {title}
           </Text>
-        </TouchableOpacity>
-      )}
+        ) : null}
+        {body ? (
+          <Text
+            numberOfLines={3}
+            maxFontSizeMultiplier={fontScale.body}
+            style={[styles.body, !inline && styles.centerText]}
+          >
+            {body}
+          </Text>
+        ) : null}
+        {action || secondaryAction ? (
+          <View style={[styles.actions, inline && styles.actionsInline]}>
+            {action ? (
+              <Button
+                label={action.label}
+                onPress={action.onPress}
+                loading={action.loading}
+                disabled={action.disabled}
+                variant={actionVariant}
+                size={inline && actionVariant === 'text' ? 'small' : 'medium'}
+              />
+            ) : null}
+            {secondaryAction ? (
+              <Button
+                label={secondaryAction.label}
+                onPress={secondaryAction.onPress}
+                variant="text"
+                size="medium"
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+      {!inline && <View style={styles.spacerBottom} />}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 48,
-    paddingHorizontal: 32,
+// Screens written before the redesign import { EmptyState }.
+export { EmptyState };
+
+const useStyles = makeStyles(({ colors, space, layout, type }) => ({
+  // Spacers 2 : 3 put the block at about 40% of the available height when
+  // the parent gives it room; inside a ScrollView they collapse.
+  screen: { flexGrow: 1, alignItems: 'center', paddingHorizontal: space.xxl, paddingVertical: space.xxxl },
+  spacerTop: { flex: 2 },
+  spacerBottom: { flex: 3 },
+  screenContent: { alignItems: 'center', maxWidth: layout.maxContentWidth },
+  inline: { padding: space.lg },
+  inlineContent: { alignItems: 'flex-start' },
+  title: { ...type.title3, color: colors.textPrimary, marginTop: space.lg },
+  body: {
+    ...type.subhead,
+    color: colors.textSecondary,
+    marginTop: space.sm,
+    maxWidth: layout.emptyBodyMaxWidth,
   },
-  containerCompact: {
-    paddingVertical: 24,
-    paddingHorizontal: 20,
-  },
-  iconContainer: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  iconContainerCompact: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  titleCompact: {
-    fontSize: 16,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 15,
-    textAlign: 'center',
-    lineHeight: 22,
-    maxWidth: 280,
-  },
-  subtitleCompact: {
-    fontSize: 13,
-    lineHeight: 18,
-    maxWidth: 240,
-  },
-  actionButton: {
-    marginTop: 24,
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    borderRadius: 12,
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
+  centerText: { textAlign: 'center' },
+  actions: { marginTop: space.xxl, alignItems: 'center', gap: space.sm },
+  actionsInline: { marginTop: space.md, alignItems: 'flex-start' },
+}));

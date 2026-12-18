@@ -12,4 +12,6 @@ __pycache__/
 
 # Ignore PNGs except frontend assets
 *.png
+# App images must ship with builds (EAS skips gitignored files, even tracked ones)
+!frontend/survivorpool-mobile/assets/**/*.png
 !frontend/survivorpool-mobile/assets/*.png

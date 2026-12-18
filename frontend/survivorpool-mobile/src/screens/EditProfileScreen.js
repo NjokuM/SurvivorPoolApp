@@ -1,30 +1,52 @@
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { View, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useState, useEffect } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
-import { createStyles } from './styles/EditProfileScreen.styles';
+import Avatar from '../components/Avatar';
+import Button from '../components/Button';
+import ScreenHeader from '../components/ScreenHeader';
+import TextField from '../components/TextField';
+import useProfilePhoto from '../hooks/useProfilePhoto';
+import { describeError } from '../api/errors';
+import EmptyState from '../components/EmptyState';
+import { toast } from '../components/feedback/toast';
+import { useTheme, makeStyles } from '../theme';
+
+// Field messages (voice.md 6.1). Each returns null when the value is fine.
+const checkUsername = (value) => (value.trim() ? null : 'Enter a username.');
+const checkEmail = (value) => {
+  if (!value.trim()) return 'Enter your email.';
+  if (!value.includes('@')) return 'Enter a valid email, like name@example.com.';
+  return null;
+};
 
 export default function EditProfileScreen({ route, navigation }) {
   const { userId } = route.params;
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const styles = useStyles();
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState(null);
+  // Photo editing lives here, not on Profile (Michael, 2026-12-17).
+  const photo = useProfilePhoto(user, setUser);
   
   // Form fields
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  // { kind, message } when the profile couldn't load
+  const [loadError, setLoadError] = useState(null);
+  // Shown on blur or submit, cleared as soon as the value changes.
+  const [errors, setErrors] = useState({});
+  const setFieldError = (field, message) => setErrors((prev) => ({ ...prev, [field]: message }));
 
   useEffect(() => {
     loadUser();
   }, []);
 
   const loadUser = async () => {
+    setLoadError(null);
     try {
       const userData = await apiService.getUser(userId);
       setUser(userData);
@@ -33,27 +55,16 @@ export default function EditProfileScreen({ route, navigation }) {
       setFirstName(userData.firstName || '');
       setLastName(userData.lastName || '');
     } catch (error) {
-      console.error('Error loading user:', error);
-      Alert.alert('Error', 'Failed to load profile data');
+      setLoadError(describeError(error));
     } finally {
       setLoading(false);
     }
   };
 
   const handleSave = async () => {
-    // Validation
-    if (!username.trim()) {
-      Alert.alert('Error', 'Username is required');
-      return;
-    }
-    if (!email.trim()) {
-      Alert.alert('Error', 'Email is required');
-      return;
-    }
-    if (!email.includes('@')) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
+    const nextErrors = { username: checkUsername(username), email: checkEmail(email) };
+    setErrors(nextErrors);
+    if (nextErrors.username || nextErrors.email) return;
 
     setSaving(true);
     try {
@@ -64,14 +75,15 @@ export default function EditProfileScreen({ route, navigation }) {
         lastName: lastName.trim(),
       });
       setUser(updated);
-
-      Alert.alert(
-        'Success',
-        'Your profile has been updated!',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      navigation.goBack();
+      toast.success('Profile saved');
     } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to update profile');
+      const described = describeError(error);
+      if (described.field === 'username' || described.field === 'email') {
+        setFieldError(described.field, described.message);
+      } else {
+        toast.error('Couldn’t save your profile', { error });
+      }
     } finally {
       setSaving(false);
     }
@@ -87,126 +99,123 @@ export default function EditProfileScreen({ route, navigation }) {
     );
   };
 
+  const canSave = hasChanges() && username.trim().length > 0 && email.trim().length > 0;
+
+  const header = <ScreenHeader title="Edit profile" onBack={() => navigation.goBack()} />;
+
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-        <ActivityIndicator size="large" color={colors.accent} />
+      <View style={styles.screen}>
+        {header}
+        <View style={styles.centred}>
+          <ActivityIndicator color={colors.textSecondary} />
+        </View>
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={styles.screen}>
+        {header}
+        <EmptyState
+          variant={loadError.kind === 'offline' ? 'offline' : 'error'}
+          title="Couldn’t load your profile"
+          body={loadError.message}
+          onRetry={() => {
+            setLoading(true);
+            loadUser();
+          }}
+        />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Profile</Text>
-        <TouchableOpacity 
-          style={[styles.saveButton, !hasChanges() && styles.saveButtonDisabled]}
-          onPress={handleSave}
-          disabled={!hasChanges() || saving}
-        >
-          {saving ? (
-            <ActivityIndicator size="small" color={colors.accent} />
-          ) : (
-            <Text style={[styles.saveButtonText, !hasChanges() && styles.saveButtonTextDisabled]}>
-              Save
-            </Text>
-          )}
-        </TouchableOpacity>
-      </View>
-
-      <KeyboardAvoidingView 
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <ScrollView 
-          style={styles.content}
-          contentContainerStyle={styles.contentContainer}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Avatar Section */}
-          <View style={styles.avatarSection}>
-            <View style={styles.avatarContainer}>
-              <Text style={styles.avatarText}>
-                {(username || 'U')[0].toUpperCase()}
-              </Text>
-            </View>
-            <TouchableOpacity style={styles.changeAvatarButton}>
-              <Ionicons name="camera" size={16} color={colors.accent} />
-              <Text style={styles.changeAvatarText}>Change Photo</Text>
-            </TouchableOpacity>
+    <View style={styles.screen}>
+      {header}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.avatar}>
+            <Avatar name={firstName || username || '?'} uri={apiService.avatarUri(user)} size={88} />
+            <Button
+              variant="text"
+              size="small"
+              label={user?.avatar_url ? 'Change photo' : 'Add photo'}
+              onPress={photo.choose}
+              loading={photo.busy}
+              disabled={!user}
+              style={styles.photoButton}
+            />
           </View>
-
-          {/* Form */}
-          <View style={styles.form}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Username *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter username"
-                placeholderTextColor={colors.placeholder}
-                value={username}
-                onChangeText={setUsername}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Email *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter email"
-                placeholderTextColor={colors.placeholder}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
-
-            <View style={styles.inputRow}>
-              <View style={[styles.inputGroup, { flex: 1 }]}>
-                <Text style={styles.label}>First Name</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="First name"
-                  placeholderTextColor={colors.placeholder}
-                  value={firstName}
-                  onChangeText={setFirstName}
-                />
-              </View>
-              <View style={{ width: 12 }} />
-              <View style={[styles.inputGroup, { flex: 1 }]}>
-                <Text style={styles.label}>Last Name</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Last name"
-                  placeholderTextColor={colors.placeholder}
-                  value={lastName}
-                  onChangeText={setLastName}
-                />
-              </View>
-            </View>
+          {photo.sheet}
+          <View style={styles.nameRow}>
+            <TextField
+              style={styles.half}
+              label="First name"
+              value={firstName}
+              onChangeText={setFirstName}
+              editable={!saving}
+              textContentType="givenName"
+            />
+            <TextField
+              style={styles.half}
+              label="Last name"
+              value={lastName}
+              onChangeText={setLastName}
+              editable={!saving}
+              textContentType="familyName"
+            />
           </View>
-
-          {/* Info Card */}
-          <View style={styles.infoCard}>
-            <Ionicons name="information-circle" size={20} color={colors.accent} />
-            <Text style={styles.infoText}>
-              Your username is visible to other players in your pools.
-            </Text>
-          </View>
-
+          <TextField
+            style={styles.fieldGap}
+            label="Username"
+            helper="Other players see this."
+            value={username}
+            onChangeText={(text) => {
+              setUsername(text);
+              setFieldError('username', null);
+            }}
+            onBlur={() => setFieldError('username', checkUsername(username))}
+            error={errors.username}
+            editable={!saving}
+            autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="username"
+          />
+          <TextField
+            style={styles.fieldGap}
+            label="Email"
+            value={email}
+            onChangeText={(text) => {
+              setEmail(text);
+              setFieldError('email', null);
+            }}
+            onBlur={() => setFieldError('email', checkEmail(email))}
+            error={errors.email}
+            editable={!saving}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="emailAddress"
+          />
+          <View style={styles.beforeButton} />
+          <Button label="Save" onPress={handleSave} loading={saving} disabled={!canSave} />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
 }
+
+const useStyles = makeStyles(({ colors, space, layout }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  centred: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { flexGrow: 1, paddingTop: space.lg, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
+  avatar: { alignItems: 'center', marginBottom: space.xl },
+  photoButton: { marginTop: space.xs },
+  nameRow: { flexDirection: 'row', gap: space.md },
+  half: { flex: 1, minWidth: 0 },
+  fieldGap: { marginTop: space.md },
+  beforeButton: { height: space.xxl },
+}));

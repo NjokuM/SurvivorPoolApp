@@ -1,172 +1,182 @@
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, KeyboardAvoidingView, Platform } from 'react-native';
+// Reset password, reached from Sign in. Two steps on one screen: email,
+// then the emailed 6-digit code and a new password. Rebuilt on the Sign in
+// screen's parts (Michael, 2026-12-17).
 import { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/colors';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import apiService from '../api/apiService';
-// Same card layout as the login screen this is reached from.
-import { createStyles } from './styles/LoginScreen.styles';
-
-const MIN_PASSWORD_LENGTH = 8;
+import { describeError } from '../api/errors';
+import Button from '../components/Button';
+import IconButton from '../components/IconButton';
+import ScreenHeader from '../components/ScreenHeader';
+import TextField from '../components/TextField';
+import InlineError from '../components/feedback/InlineError';
+import { MIN_PASSWORD_LENGTH, PASSWORD_TOO_SHORT } from '../config/password';
+import { makeStyles, fontScale } from '../theme';
 
 export default function ForgotPasswordScreen({ route, navigation }) {
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
-
+  const styles = useStyles();
   const [step, setStep] = useState('email'); // 'email' -> 'reset'
   const [email, setEmail] = useState(route.params?.email || '');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
+  const [error, setError] = useState(null);
 
   const sendCode = async () => {
-    setError('');
+    setError(null);
     if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address');
+      setError('Enter a valid email, like name@example.com.');
       return;
     }
     setIsLoading(true);
     try {
-      await apiService.forgotPassword(email);
-      setInfo(`If an account exists for ${email.trim()}, we've emailed it a 6-digit code. It expires in 15 minutes.`);
+      await apiService.forgotPassword(email.trim());
       setStep('reset');
-    } catch (err) {
-      setError(err.message || 'Failed to send reset code');
+    } catch (e) {
+      setError(describeError(e).message);
     } finally {
       setIsLoading(false);
     }
   };
 
   const resetPassword = async () => {
-    setError('');
+    setError(null);
     if (!/^\d{6}$/.test(code.trim())) {
-      setError('Enter the 6-digit code from the email');
+      setError('Enter the 6-digit code from the email.');
       return;
     }
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+      setError(PASSWORD_TOO_SHORT);
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('The passwords don’t match.');
       return;
     }
     setIsLoading(true);
     try {
-      const result = await apiService.resetPassword(email, code, newPassword);
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'Main', params: { userId: result.user.id } }],
-      });
-    } catch (err) {
-      setError(err.message || 'Failed to reset password');
+      const result = await apiService.resetPassword(email.trim(), code.trim(), newPassword);
+      navigation.reset({ index: 0, routes: [{ name: 'Main', params: { userId: result.user.id } }] });
+    } catch (e) {
+      setError(describeError(e).message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const renderInput = (label, value, onChange, props = {}) => (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={styles.input}
-        placeholderTextColor={colors.placeholder}
-        value={value}
-        onChangeText={onChange}
-        autoCapitalize="none"
-        autoCorrect={false}
-        {...props}
-      />
-    </View>
-  );
+  const isEmailStep = step === 'email';
 
   return (
-    <>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1, backgroundColor: colors.background }}
-      >
-        <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
-          <View style={styles.container}>
-            <View style={styles.header}>
-              <View style={styles.iconContainer}>
-                <Ionicons name="key" size={36} color={colors.accent} />
-              </View>
-              <Text style={styles.mainTitle}>Reset Password</Text>
-            </View>
+    <View style={styles.screen}>
+      <ScreenHeader title="Reset password" onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.column}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={fontScale.body} style={styles.title}>
+              {isEmailStep ? 'Forgot your password?' : 'Check your email'}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.body}>
+              {isEmailStep
+                ? 'We’ll email you a code to reset it.'
+                : `If there’s an account for ${email.trim()}, we’ve sent it a 6-digit code. It expires in 15 minutes.`}
+            </Text>
 
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>
-                  {step === 'email' ? 'Forgot your password?' : 'Enter your code'}
-                </Text>
-                <Text style={styles.cardDescription}>
-                  {step === 'email' ? "We'll email you a code to reset it" : info}
-                </Text>
-              </View>
+            {isEmailStep ? (
+              <TextField
+                style={styles.firstField}
+                label="Email"
+                placeholder="name@example.com"
+                value={email}
+                onChangeText={setEmail}
+                editable={!isLoading}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="emailAddress"
+                autoComplete="email"
+                returnKeyType="send"
+                onSubmitEditing={sendCode}
+              />
+            ) : (
+              <>
+                <TextField
+                  style={styles.firstField}
+                  label="Code"
+                  value={code}
+                  onChangeText={setCode}
+                  editable={!isLoading}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                />
+                <TextField
+                  style={styles.fieldGap}
+                  label="New password"
+                  helper={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  editable={!isLoading}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  trailing={
+                    <IconButton
+                      icon={showPassword ? 'hidePassword' : 'showPassword'}
+                      label={showPassword ? 'Hide password' : 'Show password'}
+                      size="sm"
+                      placement="inline"
+                      onPress={() => setShowPassword((v) => !v)}
+                    />
+                  }
+                />
+                <TextField
+                  style={styles.fieldGap}
+                  label="Confirm new password"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  editable={!isLoading}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="newPassword"
+                  returnKeyType="go"
+                  onSubmitEditing={resetPassword}
+                />
+              </>
+            )}
 
-              <View style={styles.form}>
-                {step === 'email' ? (
-                  renderInput('Email', email, setEmail, {
-                    placeholder: 'email@example.com',
-                    keyboardType: 'email-address',
-                  })
-                ) : (
-                  <>
-                    {renderInput('Code', code, setCode, {
-                      placeholder: '123456',
-                      keyboardType: 'number-pad',
-                      maxLength: 6,
-                      textContentType: 'oneTimeCode',
-                    })}
-                    {renderInput('New Password', newPassword, setNewPassword, {
-                      placeholder: '••••••••',
-                      secureTextEntry: true,
-                    })}
-                    {renderInput('Confirm Password', confirmPassword, setConfirmPassword, {
-                      placeholder: '••••••••',
-                      secureTextEntry: true,
-                    })}
-                  </>
-                )}
-
-                {error ? (
-                  <Text style={[styles.footerText, { color: colors.error, marginBottom: 12 }]}>{error}</Text>
-                ) : null}
-
-                <TouchableOpacity
-                  style={[styles.button, isLoading && styles.buttonDisabled]}
-                  onPress={step === 'email' ? sendCode : resetPassword}
-                  disabled={isLoading}
-                  activeOpacity={0.8}
-                >
-                  {isLoading ? (
-                    <ActivityIndicator color={colors.textOnAccent} />
-                  ) : (
-                    <Text style={styles.buttonText}>
-                      {step === 'email' ? 'Send Code' : 'Reset Password'}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.cardFooter}>
-                {step === 'reset' && (
-                  <Text style={[styles.linkText, { marginBottom: 12 }]} onPress={sendCode}>
-                    Didn't get it? Send a new code
-                  </Text>
-                )}
-                <Text style={styles.linkText} onPress={() => navigation.goBack()}>
-                  Back to sign in
-                </Text>
-              </View>
-            </View>
+            <View style={styles.beforeButton} />
+            <InlineError message={error} style={styles.formError} />
+            <Button
+              label={isEmailStep ? 'Send code' : 'Reset password'}
+              onPress={isEmailStep ? sendCode : resetPassword}
+              loading={isLoading}
+            />
+            {!isEmailStep ? (
+              <Button variant="text" size="small" label="Send a new code" onPress={sendCode} disabled={isLoading} style={styles.secondary} />
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </>
+    </View>
   );
 }
+
+const useStyles = makeStyles(({ colors, space, layout, type }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, paddingTop: space.lg, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
+  column: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
+  title: { ...type.title2, color: colors.textPrimary },
+  body: { ...type.subhead, color: colors.textSecondary, marginTop: space.xs },
+  firstField: { marginTop: space.xl },
+  fieldGap: { marginTop: space.md },
+  beforeButton: { height: space.xxl },
+  formError: { marginBottom: space.sm },
+  secondary: { alignSelf: 'center', marginTop: space.md },
+}));

@@ -1,0 +1,160 @@
+// Pool screen, Info tab. Today's content, lightly restyled with the shared
+// components (the full Info redesign is a separate piece of work). Copy
+// follows voice.md C9 and C10 where a label changed.
+import { Text, View } from 'react-native';
+import apiService from '../../api/apiService';
+import Avatar from '../../components/Avatar';
+import TintIcon from '../../components/TintIcon';
+import Button from '../../components/Button';
+import IconButton from '../../components/IconButton';
+import InfoButton from '../../components/InfoButton';
+import ListGroup from '../../components/ListGroup';
+import ListRow from '../../components/ListRow';
+import Pill from '../../components/Pill';
+import StepperRow from '../../components/StepperRow';
+import { makeStyles, fontScale, tabular } from '../../theme';
+import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
+
+// Behind the "i" next to Double weeks (Michael, 2026-12-17: rows stay short).
+const DOUBLE_WEEKS_ADMIN_INFO =
+  'A double week lets a player pick two teams in one gameweek, and both results score. Set 0 to switch them off. Weeks already played stay scored.\n\nTo give one player their own number, use the edit button next to them in Players.';
+
+const POINTS_RULES_INFO =
+  `Pick one team each gameweek. A win scores 3 points and a draw 1. A missed week counts as a loss.\n\n${TIMES_PER_TEAM_INFO}`;
+const SURVIVOR_RULES_INFO = `Pick one team each gameweek. ${LIVES_INFO}\n\n${TIMES_PER_TEAM_INFO}`;
+
+const MAX_DOUBLE_WEEKS = 5; // today's stepper limit
+
+export default function InfoTab({
+  pool,
+  leaderboard,
+  doubleWeeks,
+  isPoolCreator,
+  adminDoubleWeeks,
+  onChangeAdminDoubleWeeks,
+  onSaveDoubleWeeks,
+  onCopyCode,
+  onEditPicks,
+  onLeave,
+  onDelete,
+}) {
+  const styles = useStyles();
+  const isPointsPool = pool?.has_lives === false;
+  const limit = pool?.max_picks_per_team || 2;
+  const savedDoubleWeeks = pool?.double_weeks ?? 0;
+
+  return (
+    <>
+      <ListGroup
+        header="Rules"
+        headerTrailing={<InfoButton title="How this pool works" body={isPointsPool ? POINTS_RULES_INFO : SURVIVOR_RULES_INFO} />}
+      >
+        {isPointsPool ? (
+          <ListRow leading={<TintIcon name="points" />} title="3 for a win, 1 for a draw" />
+        ) : (
+          <ListRow leading={<TintIcon name="lives" tone="lives" weight="fill" />} title={livesSummary(pool?.total_lives || 3)} />
+        )}
+        <ListRow leading={<TintIcon name="timesPerTeam" />} title={timesPerTeamSummary(limit)} />
+        {isPointsPool ? (
+          <ListRow
+            leading={<TintIcon name="doubleWeek" tone="double" weight="fill" />}
+            title={doubleWeeksSummary(pool?.double_weeks ?? 0)}
+            value={pool?.double_weeks ? `${doubleWeeks.remaining} left` : undefined}
+          />
+        ) : null}
+        <ListRow leading={<TintIcon name="players" />} title="Players" value={String(leaderboard.length)} />
+      </ListGroup>
+
+      {isPoolCreator && isPointsPool && adminDoubleWeeks !== null ? (
+        <ListGroup
+          header="Double weeks"
+          headerTrailing={
+            <Button
+              label="Save"
+              variant="text"
+              size="small"
+              disabled={adminDoubleWeeks === savedDoubleWeeks}
+              onPress={onSaveDoubleWeeks}
+            />
+          }
+          style={styles.gap}
+        >
+          <StepperRow
+            title="Each player gets"
+            info={{ title: 'Double weeks', body: DOUBLE_WEEKS_ADMIN_INFO }}
+            value={adminDoubleWeeks}
+            min={0}
+            max={MAX_DOUBLE_WEEKS}
+            onChange={onChangeAdminDoubleWeeks}
+            decreaseLabel="Fewer double weeks"
+            increaseLabel="More double weeks"
+            divider={false}
+          />
+        </ListGroup>
+      ) : null}
+
+      <ListGroup header="Invite code" style={styles.gap} footer="Share this code to invite friends.">
+        <ListRow
+          leading={<TintIcon name="inviteCode" />}
+          title={pool?.session_code ?? ''}
+          accessibilityLabel={`Invite code, ${(pool?.session_code ?? '').split('').join(' ')}`}
+          trailing={<IconButton icon="copy" size="sm" placement="inline" label="Copy invite code" onPress={onCopyCode} />}
+          style={styles.codeRow}
+        />
+      </ListGroup>
+
+      <ListGroup header="Players" style={styles.gap}>
+        {leaderboard.map((entry) => {
+          const admin = entry.user_id === pool?.created_by;
+          return (
+            <ListRow
+              key={entry.user_id}
+              title={entry.username}
+              titleLines={1}
+              leading={<Avatar name={entry.username} uri={apiService.avatarUri(entry)} size="sm" />}
+              accessibilityLabel={`${entry.username}${admin ? ', admin' : ''}`}
+              trailing={
+                <>
+                  {admin ? <Pill tone="brand" icon="admin" label="Admin" style={styles.centerSelf} /> : null}
+                  {isPoolCreator ? (
+                    <IconButton
+                      icon="edit"
+                      size="sm"
+                      placement="inline"
+                      label={`Edit ${entry.username}’s picks`}
+                      onPress={() => onEditPicks(entry)}
+                    />
+                  ) : null}
+                </>
+              }
+            />
+          );
+        })}
+      </ListGroup>
+
+      <ListGroup style={styles.gap}>
+        {isPoolCreator ? (
+          <ListRow title="Delete pool" destructive onPress={onDelete} />
+        ) : (
+          <ListRow title="Leave pool" destructive onPress={onLeave} />
+        )}
+      </ListGroup>
+    </>
+  );
+}
+
+const useStyles = makeStyles(({ colors, space, layout, type }) => ({
+  gap: { marginTop: space.xxl },
+  flex: { flex: 1 },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: layout.rowMinHeight,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
+  stepperValue: { ...type.headline, ...tabular, color: colors.textPrimary, minWidth: layout.hitTarget, textAlign: 'center' },
+  codeRow: { paddingVertical: space.xs },
+  centerSelf: { alignSelf: 'center' },
+}));

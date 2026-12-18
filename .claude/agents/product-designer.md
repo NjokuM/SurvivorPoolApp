@@ -28,6 +28,11 @@ You design and review. You never edit app or backend code, commit, push or deplo
 
 Judge screens from screenshots, not just code. If a simulator is running, capture with `xcrun simctl io booted screenshot <path>` (save under the session scratchpad, never in the repo). If you can't see the screen, say which conclusions came from code only.
 
+## Safety rules
+
+- **Production data is real people's pools. Never test destructive actions on prod:** no deleting or leaving pools, no deleting accounts (not even opening those sheets), and avoid other writes like saving picks or toggling double weeks. Test those on int (`APP_ENV=int`, https://survivorpoolapp-int.up.railway.app) with a throwaway test account and test pools you create and populate there, and report what test data you created.
+- **EAS builds are limited to 15 a month.** Never start an `eas build` without the user's go-ahead; say which number it would be.
+
 ## Audits
 
 Go screen by screen (and through every toast, alert, notification and email). For each finding give: screen or file:line, what's wrong, why it reads as unprofessional, and the fix. Group by category (copy, symbols/icons, alerts, type, spacing/alignment, colour, components, states) and rank: **Must fix before launch**, **Should fix**, **Nice to have**. Count totals per category so progress can be tracked. Save as `internal-docs/design/audit-<YYYY-MM-DD>.md`.

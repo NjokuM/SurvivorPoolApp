@@ -2,19 +2,14 @@
   "expo": {
     "name": "Survivor Pool",
     "slug": "survivorpool-mobile",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.njokum.survivorpoolmobile",
-      "buildNumber": "6",
+      "buildNumber": "9",
       "googleServicesFile": "./GoogleService-Info.plist",
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -24,9 +19,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#010c22"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.njokum.survivorpoolmobile",
       "versionCode": 2,
       "googleServicesFile": "./google-services.json"
@@ -36,7 +30,24 @@
     },
     "plugins": [
       "@react-native-google-signin/google-signin",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Survivor Pool uses your photos so you can choose a profile picture.",
+          "cameraPermission": "Survivor Pool uses the camera so you can take a profile picture.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#010c22",
+          "imageWidth": 200
+        }
+      ]
     ],
     "extra": {
       "eas": {

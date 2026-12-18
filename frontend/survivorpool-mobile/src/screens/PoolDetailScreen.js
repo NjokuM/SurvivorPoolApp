@@ -1,58 +1,118 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, RefreshControl, Image, Alert } from 'react-native';
-import { useEffect, useState, useCallback } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import Toast from 'react-native-toast-message';
+// Pool screen: header, PoolTabBar and the four tabs (Summary, Pick, Table,
+// Info). Specs: internal-docs/design/specs/screens/pool-summary.md,
+// make-pick.md and table.md. The tabs live in ./pool/; this file owns the
+// data (one load for the whole screen, as before), the pick and double-week
+// actions, and the sticky confirm bar.
+//
+// API calls are unchanged: getHomeScreenData + getTeamLeaderboard on load,
+// createPick / updatePick to save, activate/deactivateDoubleWeek,
+// setDoubleWeekAllowance, leavePool and deletePool.
+import { LeagueThemeProvider } from '../theme';
+import usePoolLeague from '../hooks/usePoolLeague';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
-import { useTheme } from '../theme/colors';
 import apiService from '../api/apiService';
-import { createStyles } from './styles/PoolDetailScreen.styles';
-import { formatGoalDifference } from '../utils/format';
+import { describeError } from '../api/errors';
 import { FEATURES } from '../config/features';
+import Button from '../components/Button';
+import EmptyState from '../components/EmptyState';
+import ListGroup from '../components/ListGroup';
+import PoolTabBar, { POOL_TABS } from '../components/PoolTabBar';
+import ScreenHeader from '../components/ScreenHeader';
+import SegmentedControl from '../components/SegmentedControl';
+import Skeleton from '../components/Skeleton';
+import { PickListSkeleton, SummarySkeleton, TableSkeleton } from '../components/LoadingSkeletons';
+import { toast } from '../components/feedback/toast';
+import { useConfirmSheet } from '../components/feedback/ConfirmSheetProvider';
+import useReduceMotion from '../hooks/useReduceMotion';
+import { useTheme, makeStyles } from '../theme';
+import {
+  firstKickoff,
+  fixtureState,
+  gameweekInProgress,
+  isOut,
+  liveStandings,
+  liveTeamStandings,
+  pickScore,
+  placesMoved,
+  playerRanksAfter,
+  sharesMatch,
+  teamPositionsAfter,
+  toggleDoubleSelection,
+} from '../utils/pool';
+import { useIsFocused } from '@react-navigation/native';
 
-export default function PoolDetailScreen({ route, navigation }) {
+const LIVE_REFRESH_MS = 45000;
+import SummaryTab from './pool/SummaryTab';
+import PickTab from './pool/PickTab';
+import TableTab from './pool/TableTab';
+import InfoTab from './pool/InfoTab';
+import HistoryTab from './pool/HistoryTab';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TABS = FEATURES.historyTab
+  ? [...POOL_TABS.slice(0, 3), { key: 'history', label: 'History', icon: 'pending' }, POOL_TABS[3]]
+  : POOL_TABS;
+
+function PoolDetail({ route, navigation, onCompetition }) {
   const { poolId, userId, poolName } = route.params;
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
-  
+  const { colors, isDark, layout, motion, space } = useTheme();
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const confirm = useConfirmSheet();
+  const scrollRef = useRef(null);
+  const hasData = useRef(false);
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState('summary'); // 'summary', 'pick', 'standings', 'teams', 'history', 'info'
-  
+  const [retrying, setRetrying] = useState(false);
+  const [loadError, setLoadError] = useState(null); // describeError kind on a failed first load
+  const [activeTab, setActiveTab] = useState('summary'); // 'summary' | 'pick' | 'table' | 'info' (| 'history')
+
   // Data state
   const [pool, setPool] = useState(null);
   const [userStats, setUserStats] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [teamLeaderboard, setTeamLeaderboard] = useState([]);
+  const [teamBoardFailed, setTeamBoardFailed] = useState(false);
   const [teams, setTeams] = useState([]);
   const [fixtures, setFixtures] = useState([]);
   const [userPicks, setUserPicks] = useState([]);
   const [allPoolPicks, setAllPoolPicks] = useState([]);
   const [currentGameweek, setCurrentGameweek] = useState(1);
-  const [earliestKickoff, setEarliestKickoff] = useState(null);
-  const [hasCurrentPick, setHasCurrentPick] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState(null);
-  const [historyWeek, setHistoryWeek] = useState(null);
-  const [historyFilter, setHistoryFilter] = useState('week'); // 'week' or 'user'
-  const [selectedHistoryUser, setSelectedHistoryUser] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [historyWeek, setHistoryWeek] = useState(null); // Summary picks list gameweek
   const [standingsView, setStandingsView] = useState('players'); // 'players' or 'teams'
   const [pickGameweek, setPickGameweek] = useState(null); // Gameweek for making picks
   const [doubleWeeks, setDoubleWeeks] = useState({ allowance: 0, used: 0, remaining: 0, active_gameweeks: [] });
   // In a double week with both picks made, which of the two a new selection replaces
   const [editPickId, setEditPickId] = useState(null);
+  // Double-week toggle switched on but not saved yet: the player is choosing
+  // the week's teams (Michael, 2026-12-16). Nothing is used up until they
+  // confirm, which turns the double week on and saves both picks together.
+  const [doubleDraft, setDoubleDraft] = useState(false);
+  const [doubleSelection, setDoubleSelection] = useState([]);
   const [adminDoubleWeeks, setAdminDoubleWeeks] = useState(null);
+  const [barHeight, setBarHeight] = useState(0);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ silent = false } = {}) => {
     try {
       const [data, teamBoard] = await Promise.all([
         apiService.getHomeScreenData(userId, poolId),
-        // The Teams tab is secondary - don't let it block the rest of the screen.
+        // The Teams table is secondary - don't let it block the rest of the screen.
         apiService.getTeamLeaderboard(poolId).catch((error) => {
           console.error('Error loading team leaderboard:', error);
-          return [];
+          return null;
         }),
       ]);
-      setTeamLeaderboard(teamBoard);
+      setTeamLeaderboard(teamBoard ?? []);
+      setTeamBoardFailed(teamBoard === null);
       setPool(data.pool);
+      if (data.pool?.competition_id) onCompetition?.(data.pool.competition_id);
       setUserStats(data.userStats);
       setLeaderboard(data.leaderboard);
       setTeams(data.teams);
@@ -60,17 +120,25 @@ export default function PoolDetailScreen({ route, navigation }) {
       setUserPicks(data.userPicks);
       setAllPoolPicks(data.allPoolPicks || []);
       setCurrentGameweek(data.currentGameweek);
-      setEarliestKickoff(data.earliestKickoff);
-      setHasCurrentPick(data.hasCurrentPick || false);
       if (data.doubleWeeks) setDoubleWeeks(data.doubleWeeks);
       setAdminDoubleWeeks(data.pool?.double_weeks ?? 0);
       setHistoryWeek((week) => week ?? data.currentGameweek);
-      if (!pickGameweek) setPickGameweek(data.currentGameweek); // Default to current gameweek
+      setPickGameweek((week) => week ?? data.currentGameweek); // Default to current gameweek
+      hasData.current = true;
+      setLoadError(null);
     } catch (error) {
       console.error('Error loading pool data:', error);
+      if (hasData.current) {
+        // Content is already on screen: keep it (voice.md 6.3).
+        // The live auto-refresh retries quietly a minute later.
+        if (!silent) toast.error('Couldn’t refresh', { detail: 'Check your connection and try again.' });
+      } else {
+        setLoadError(describeError(error).kind);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setRetrying(false);
     }
   }, [userId, poolId]);
 
@@ -83,154 +151,78 @@ export default function PoolDetailScreen({ route, navigation }) {
     loadData();
   }, [loadData]);
 
-  const isPoolCreator = pool?.created_by === userId;
+  const onRetry = useCallback(() => {
+    setRetrying(true);
+    loadData();
+  }, [loadData]);
 
+  const now = new Date();
+  const isPoolCreator = pool?.created_by === userId;
+  const hasLives = pool?.has_lives !== false;
+  // Pool name as the user typed it; the route param covers the first load.
+  const displayName = pool?.name || poolName;
+
+  const teamsById = Object.fromEntries(teams.map((t) => [t.id, t]));
+  const fixturesById = Object.fromEntries(fixtures.map((f) => [f.id, f]));
+  const nameOf = (teamId) => teamsById[teamId]?.name || '';
+  const me = leaderboard.find((e) => e.user_id === userId);
+  const out = isOut(me, hasLives);
+
+  // ---- Live matchday (Michael, 2026-12-16) ----
+  // While picks are being played, the table shows where everyone would be
+  // if those matches ended now, and the screen refreshes every 45 seconds
+  // (the server updates live scores once a minute).
+  const standings = liveStandings({ leaderboard, picks: allPoolPicks, fixturesById, hasLives, now });
+  const shownLeaderboard = standings.live ? standings.entries : leaderboard;
+  const anyMatchLive = fixtures.some((f) => f.gameweek === currentGameweek && fixtureState(f, now) === 'live');
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (!anyMatchLive || !isFocused) return undefined;
+    const timer = setInterval(() => loadData({ silent: true }), LIVE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [anyMatchLive, isFocused, loadData]);
+
+  // ---- Leave / delete (unchanged) ----
   const handleLeavePool = () => {
-    Alert.alert(
-      'Leave Pool',
-      'Are you sure you want to leave this pool? Your picks and stats will be deleted.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await apiService.leavePool(poolId, userId);
-              Toast.show({
-                type: 'success',
-                text1: 'Left Pool',
-                text2: 'You have successfully left the pool',
-              });
-              navigation.goBack();
-            } catch (error) {
-              Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'Failed to leave pool',
-              });
-            }
-          },
-        },
-      ]
-    );
+    confirm({
+      title: `Leave ${displayName}?`,
+      body: 'Your picks and points in this pool will be deleted. You can rejoin with the invite code, but you’ll start from zero.',
+      confirmLabel: 'Leave pool',
+      errorTitle: 'Couldn’t leave the pool.',
+      onConfirm: () => apiService.leavePool(poolId, userId),
+      onDone: () => {
+        navigation.goBack();
+        toast.success(`You left ${displayName}`);
+      },
+    });
   };
 
   const handleDeletePool = () => {
-    Alert.alert(
-      'Delete Pool',
-      'Are you sure you want to delete this pool? This action cannot be undone and will remove all members, picks, and stats.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await apiService.deletePool(poolId, userId);
-              Toast.show({
-                type: 'success',
-                text1: 'Pool Deleted',
-                text2: 'The pool has been permanently deleted',
-              });
-              navigation.goBack();
-            } catch (error) {
-              Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.message || 'Failed to delete pool',
-              });
-            }
-          },
-        },
-      ]
-    );
+    const players = leaderboard.length;
+    confirm({
+      title: `Delete ${displayName}?`,
+      body: players > 1
+        ? `This removes the pool for all ${players} players, with every pick and result. It can’t be undone.`
+        : 'This removes the pool, with every pick and result. It can’t be undone.',
+      confirmLabel: 'Delete pool',
+      errorTitle: 'Couldn’t delete the pool.',
+      permanent: true,
+      onConfirm: () => apiService.deletePool(poolId, userId),
+      onDone: () => {
+        navigation.goBack();
+        toast.success(`${displayName} deleted`);
+      },
+    });
   };
 
-  const handleMakePick = async () => {
-    if (!selectedTeam) {
-      Toast.show({
-        type: 'error',
-        text1: 'No Team Selected',
-        text2: 'Please select a team to pick',
-      });
-      return;
-    }
-
-    try {
-      // Find fixture for the selected team in the selected gameweek
-      const fixture = fixtures.find(f => 
-        (f.home_team_id === selectedTeam || f.away_team_id === selectedTeam) &&
-        f.gameweek === pickGameweek
-      );
-      
-      if (!fixture) {
-        Toast.show({
-          type: 'error',
-          text1: 'No Fixture',
-          text2: `No match found for this team in GW${pickGameweek}`,
-        });
-        return;
-      }
-      
-      // Edit an existing pick, or add one (a second pick in a double week)
-      const existingPick = getEditTarget(pickGameweek);
-      const isSecondPick = !existingPick && weekPicksFor(pickGameweek).length > 0;
-
-      if (existingPick) {
-        // Update existing pick
-        await apiService.updatePick(existingPick.id, {
-          team_id: selectedTeam,
-          fixture_id: fixture.id,
-        });
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Pick Updated!',
-          text2: `Your pick for Gameweek ${pickGameweek} has been changed`,
-        });
-      } else {
-        // Create new pick
-        await apiService.createPick({
-          pool_id: poolId,
-          user_id: userId,
-          team_id: selectedTeam,
-          fixture_id: fixture.id,
-        });
-        
-        Toast.show({
-          type: 'success',
-          text1: isSecondPick ? 'Second Pick Submitted!' : 'Pick Submitted!',
-          text2: isSecondPick
-            ? `Your double week for Gameweek ${pickGameweek} is set`
-            : `Your pick for Gameweek ${pickGameweek} is locked in`,
-        });
-      }
-      
-      setSelectedTeam(null);
-      loadData();
-    } catch (error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Pick Failed',
-        text2: error.message || 'Failed to submit pick',
-      });
-    }
-  };
-
-  const getUsedTeamIds = () => {
-    return userPicks.map(p => p.team_id);
-  };
-
-  // ---- Double weeks (points-only pools) ----
-  const isPointsPool = pool?.has_lives === false;
-  const weekPicksFor = (gw) => userPicks.filter(p => p.gameweek === gw).sort((a, b) => a.id - b.id);
+  // ---- Picks (behaviour unchanged; `saving` drives the button spinner) ----
+  const weekPicksFor = (gw) => userPicks.filter((p) => p.gameweek === gw).sort((a, b) => a.id - b.id);
   const isDoubleWeekOn = (gw) => (doubleWeeks.active_gameweeks || []).includes(gw);
   const fixtureStarted = (fixtureId) => {
-    const f = fixtures.find(x => x.id === fixtureId);
+    const f = fixturesById[fixtureId];
     return !!f && new Date(f.kickoff_time) <= new Date();
   };
-  const gameweekOpen = (gw) => fixtures.some(f => f.gameweek === gw && new Date(f.kickoff_time) > new Date());
+  const gameweekOpen = (gw) => fixtures.some((f) => f.gameweek === gw && new Date(f.kickoff_time) > new Date());
 
   // Which existing pick a new selection replaces, or null to add a new pick.
   const getEditTarget = (gw) => {
@@ -238,1100 +230,648 @@ export default function PoolDetailScreen({ route, navigation }) {
     const maxPicks = isDoubleWeekOn(gw) ? 2 : 1;
     if (weekPicks.length < maxPicks) return null;
     return (
-      weekPicks.find(p => p.id === editPickId) ||
-      [...weekPicks].reverse().find(p => !fixtureStarted(p.fixture_id)) ||
+      weekPicks.find((p) => p.id === editPickId) ||
+      [...weekPicks].reverse().find((p) => !fixtureStarted(p.fixture_id)) ||
       weekPicks[weekPicks.length - 1]
     );
   };
 
   const teamShortName = (teamId) => {
-    const team = teams.find(t => t.id === teamId);
-    return team?.short_name || team?.name || 'TBD';
+    const team = teamsById[teamId];
+    return team?.short_name || team?.name || '';
   };
 
-  const handleActivateDoubleWeek = () => {
-    Alert.alert(
-      '⚡ Play a Double Week?',
-      `Pick a second team in Gameweek ${pickGameweek}, from a different match. Both results count towards your points.\n\nYou have ${doubleWeeks.remaining} left. You can turn it off again until your second pick kicks off.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Play Double Week',
-          onPress: async () => {
-            try {
-              setDoubleWeeks(await apiService.activateDoubleWeek(poolId, pickGameweek));
-              setEditPickId(null);
-              setSelectedTeam(null);
-              Toast.show({ type: 'success', text1: 'Double Week on', text2: `Pick a second team for Gameweek ${pickGameweek}` });
-            } catch (error) {
-              Toast.show({ type: 'error', text1: 'Could not start double week', text2: error.message });
-            }
-          },
-        },
-      ]
-    );
+  const teamFullName = (teamId) => teamsById[teamId]?.name || teamShortName(teamId);
+  const fixtureForTeam = (teamId, gw) =>
+    fixtures.find((f) => (f.home_team_id === teamId || f.away_team_id === teamId) && f.gameweek === gw);
+
+  // Both picks from one match is allowed (it's the player's call), but check
+  // it was meant before saving (Michael, 2026-12-16).
+  const checkSameMatch = (teamIds, save) => {
+    const [a, b] = teamIds.map(teamFullName);
+    confirm({
+      variant: 'primary',
+      title: 'Pick both teams from one match?',
+      body: `${a} play ${b} in Gameweek ${pickGameweek}. Only one can win, but a draw scores for both.`,
+      confirmLabel: 'Pick both',
+      errorTitle: 'Couldn’t save your picks.',
+      onConfirm: async () => {
+        await save.run();
+      },
+      onDone: save.done,
+    });
   };
 
-  const handleDeactivateDoubleWeek = () => {
-    const hasSecondPick = weekPicksFor(pickGameweek).length > 1;
-    Alert.alert(
-      'Turn off Double Week?',
-      hasSecondPick
-        ? `Your second pick for Gameweek ${pickGameweek} will be removed and you'll get the double week back.`
-        : "You'll get the double week back.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Turn Off',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setDoubleWeeks(await apiService.deactivateDoubleWeek(poolId, pickGameweek));
-              setEditPickId(null);
-              setSelectedTeam(null);
-              loadData();
-            } catch (error) {
-              Toast.show({ type: 'error', text1: 'Could not turn off double week', text2: error.message });
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const renderHistoryPicks = (picks, teamStyle, align = 'flex-end') => {
-    const realPicks = picks.filter(p => p.team_id);
-    if (realPicks.length === 0) {
-      return <Text style={styles.historyNoPick}>No pick</Text>;
+  // Double-week toggle on: save the double week and its new picks together.
+  const confirmDoublePicks = async () => {
+    const gw = pickGameweek;
+    const existing = weekPicksFor(gw);
+    const picks = doubleSelection.map((teamId) => ({ team_id: teamId, fixture_id: fixtureForTeam(teamId, gw)?.id }));
+    if (picks.some((p) => !p.fixture_id)) {
+      toast.error('Couldn’t save your picks', { detail: `One of those teams doesn’t play in Gameweek ${gw}.` });
+      return;
     }
-    return (
-      <View style={{ flex: 1, alignItems: align, gap: 4 }}>
-        {realPicks.map((pick) => (
-          <View key={pick.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {realPicks.length > 1 && <Ionicons name="flash" size={13} color={colors.warning} style={{ marginRight: 4 }} />}
-            <Text style={[teamStyle, { flex: 0, flexShrink: 1, marginRight: 8 }]} numberOfLines={1}>{teams.find(t => t.id === pick.team_id)?.name || 'TBD'}</Text>
-            <View style={[
-              styles.historyResult,
-              pick.result === 'WIN' && styles.historyResultWin,
-              pick.result === 'DRAW' && styles.historyResultDraw,
-              pick.result === 'LOSS' && styles.historyResultLoss,
-            ]}>
-              <Text style={styles.historyResultText}>
-                {pick.result === 'WIN' ? '✓' : pick.result === 'DRAW' ? 'D' : pick.result === 'LOSS' ? '✗' : '-'}
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
-    );
+    const allTeams = [...existing.map((p) => p.team_id), ...doubleSelection];
+    const save = {
+      run: async () => {
+        setDoubleWeeks(await apiService.playDoubleWeek(poolId, gw, picks));
+      },
+      done: () => {
+        setDoubleDraft(false);
+        setDoubleSelection([]);
+        setEditPickId(null);
+        toast.success('Double week saved', {
+          detail: `${teamFullName(allTeams[0])} and ${teamFullName(allTeams[1])} for Gameweek ${gw}.`,
+        });
+        loadData();
+      },
+    };
+    if (sharesMatch([...existing.map((p) => p.fixture_id), ...picks.map((p) => p.fixture_id)])) {
+      checkSameMatch(allTeams, save);
+      return;
+    }
+    setSaving(true);
+    try {
+      await save.run();
+      save.done();
+    } catch (error) {
+      toast.error('Couldn’t save your picks', { error });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleMakePick = async () => {
+    if (doubleDraft) {
+      if (!saving) confirmDoublePicks();
+      return;
+    }
+    // The confirm button only renders once a team is selected.
+    if (!selectedTeam || saving) return;
+
+    // Find fixture for the selected team in the selected gameweek
+    const fixture = fixtureForTeam(selectedTeam, pickGameweek);
+    if (!fixture) {
+      toast.error('Couldn’t save your pick', { detail: `That team doesn’t play in Gameweek ${pickGameweek}.` });
+      return;
+    }
+
+    // Edit an existing pick, or add one (a second pick in a double week)
+    const gw = pickGameweek;
+    const teamId = selectedTeam;
+    const weekPicks = weekPicksFor(gw);
+    const existingPick = getEditTarget(gw);
+    const firstPick = weekPicks[0];
+    const isSecondPick = !existingPick && !!firstPick;
+    // The week's other pick, if this one lands in a double week
+    const otherPick = existingPick ? weekPicks.find((p) => p.id !== existingPick.id) : firstPick;
+
+    const save = {
+      run: async () => {
+        if (existingPick) {
+          await apiService.updatePick(existingPick.id, { team_id: teamId, fixture_id: fixture.id });
+        } else {
+          await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: teamId, fixture_id: fixture.id });
+        }
+      },
+      done: () => {
+        if (existingPick) {
+          toast.success('Pick changed', { detail: `${teamFullName(teamId)} for Gameweek ${gw}.` });
+        } else if (isSecondPick) {
+          toast.success('Double week saved', {
+            detail: `${teamFullName(firstPick.team_id)} and ${teamFullName(teamId)} for Gameweek ${gw}.`,
+          });
+        } else {
+          toast.success('Pick saved', { detail: `${teamFullName(teamId)} for Gameweek ${gw}.` });
+        }
+        setSelectedTeam(null);
+        loadData();
+      },
+    };
+
+    if (otherPick && isDoubleWeekOn(gw) && otherPick.fixture_id === fixture.id) {
+      checkSameMatch([otherPick.team_id, teamId], save);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await save.run();
+      save.done();
+    } catch (error) {
+      toast.error('Couldn’t save your pick', { error });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---- Double weeks (points-only pools) ----
+  // Turning a saved double week off is reversible, so no confirmation: the
+  // toast offers Undo (toast spec 5.6).
+  const turnOnDoubleWeek = async (gw) => {
+    setDoubleWeeks(await apiService.activateDoubleWeek(poolId, gw));
+    setEditPickId(null);
+    setSelectedTeam(null);
+  };
+
+  const turnOffDoubleWeek = async (gw) => {
+    setDoubleWeeks(await apiService.deactivateDoubleWeek(poolId, gw));
+    setEditPickId(null);
+    setSelectedTeam(null);
+    loadData();
+  };
+
+  const handleDeactivateDoubleWeek = async () => {
+    const gw = pickGameweek;
+    const weekPicks = weekPicksFor(gw);
+    // The backend removes the most recent pick that hasn't kicked off.
+    const removed = weekPicks.length > 1
+      ? [...weekPicks].reverse().find((p) => !fixtureStarted(p.fixture_id))
+      : null;
+    try {
+      await turnOffDoubleWeek(gw);
+      if (!removed) {
+        toast.success('Double week off');
+        return;
+      }
+      toast.undo(
+        'Double week off',
+        async () => {
+          try {
+            // Bring back the double week and the removed pick together.
+            await turnOnDoubleWeek(gw);
+            await apiService.createPick({
+              pool_id: poolId,
+              user_id: userId,
+              team_id: removed.team_id,
+              fixture_id: removed.fixture_id,
+            });
+            loadData();
+          } catch (error) {
+            loadData();
+            toast.error('Couldn’t turn on the double week', { error });
+          }
+        },
+        { detail: `Your second pick for Gameweek ${gw} is removed.` }
+      );
+    } catch (error) {
+      toast.error('Couldn’t turn off the double week', { error });
+    }
+  };
+
+  // The double-week toggle (Michael, 2026-12-16). Switching it on starts
+  // choosing teams; nothing is saved until the player confirms. Switching
+  // off a saved double week works as before (Undo toast).
+  const handleToggleDoubleWeek = (on) => {
+    if (isDoubleWeekOn(pickGameweek)) {
+      if (!on) handleDeactivateDoubleWeek();
+      return;
+    }
+    setDoubleDraft(on);
+    setEditPickId(null);
+    // A team already tapped before switching on counts as the first choice.
+    setDoubleSelection(on && selectedTeam ? [selectedTeam] : []);
+    setSelectedTeam(null);
+  };
+
+  const doubleNeeded = doubleDraft ? Math.max(0, 2 - weekPicksFor(pickGameweek).length) : 0;
+  const handleSelectTeam = (teamId) => {
+    if (doubleDraft) {
+      setDoubleSelection((current) => toggleDoubleSelection(current, teamId, doubleNeeded));
+    } else {
+      setSelectedTeam(teamId);
+    }
   };
 
   const handleSaveDoubleWeekAllowance = async () => {
     try {
       await apiService.setDoubleWeekAllowance(poolId, adminDoubleWeeks);
-      Toast.show({
-        type: 'success',
-        text1: 'Double weeks updated',
-        text2: adminDoubleWeeks > 0 ? `${adminDoubleWeeks} per player (custom numbers kept)` : 'Double weeks switched off (custom numbers kept)',
-      });
+      if (adminDoubleWeeks > 0) {
+        toast.success('Double weeks saved', {
+          detail: `Each player gets ${adminDoubleWeeks}. Players with their own number keep it.`,
+        });
+      } else {
+        toast.success('Double weeks off', { detail: 'Players with their own number keep it.' });
+      }
       loadData();
     } catch (error) {
-      Toast.show({ type: 'error', text1: 'Could not update double weeks', text2: error.message });
+      toast.error('Couldn’t save double weeks', { error });
     }
   };
 
-  const getDeadlineCountdown = () => {
-    if (!earliestKickoff) {
-      return 'No deadline';
+  const handleCopyCode = async () => {
+    if (pool?.session_code) {
+      await Clipboard.setStringAsync(pool.session_code);
+      toast.success('Code copied');
     }
-    
-    const now = new Date();
-    const deadline = new Date(earliestKickoff);
-    const diff = deadline - now;
-    
-    if (diff <= 0) {
-      return 'Games Started';
-    }
-    
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    
-    if (hours >= 24) {
-      const days = Math.floor(hours / 24);
-      return `${days}d ${hours % 24}h`;
-    }
-    return `${hours}h ${minutes}m`;
   };
 
-  const livesLeft = userStats?.lives_left || pool?.total_lives || 3;
-  const usedTeamIds = getUsedTeamIds();
-  
-  // Calculate user's rank from leaderboard
-  const userRank = leaderboard.findIndex(e => e.user_id === userId) + 1 || '-';
-
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-        <ActivityIndicator size="large" color={colors.accent} />
-        <Text style={styles.loadingText}>Loading pool...</Text>
-      </View>
-    );
-  }
-
-  const tabs = [
-    { id: 'summary', label: 'Summary', icon: 'home' },
-    { id: 'pick', label: 'Make Pick', icon: 'football' },
-    { id: 'standings', label: 'Standings', icon: 'trophy' },
-    { id: 'history', label: 'History', icon: 'time' },
-    { id: 'info', label: 'Info', icon: 'information-circle' },
-  ].filter((tab) => tab.id !== 'history' || FEATURES.historyTab);
-
-  // Gameweeks the Summary picks card can step through (and, newest first,
-  // the weeks a player's picks page lists).
+  // ---- Navigation out ----
+  // Gameweeks a player's picks page lists, newest first.
   const firstGameweek = Math.min(pool?.start_gameweek || 1, currentGameweek || 1);
-  const summaryWeek = historyWeek ?? currentGameweek;
+
+  // Weekly movement arrows (Michael, 2026-12-16): places gained or lost
+  // since the end of last gameweek, shown only while this gameweek is
+  // being played.
+  const showMovement = gameweekInProgress(fixtures, currentGameweek, now) && currentGameweek - 1 >= firstGameweek;
+  const playerBaseline = showMovement
+    ? playerRanksAfter({
+        members: leaderboard,
+        picks: allPoolPicks,
+        fixturesById,
+        upTo: currentGameweek - 1,
+        hasLives,
+        totalLives: pool?.total_lives || 3,
+      })
+    : null;
+  const teamBaseline = showMovement
+    ? teamPositionsAfter({ teams, picks: allPoolPicks, fixturesById, upTo: currentGameweek - 1 })
+    : null;
+  const playerMovement = (entry) => placesMoved(playerBaseline?.get(entry.user_id), entry.rank);
+  const teamMovement = (teamId, position) => placesMoved(teamBaseline?.get(teamId), position);
+  const teamStandings = liveTeamStandings({ teamLeaderboard, picks: allPoolPicks, fixturesById, now });
   const playedGameweeks = currentGameweek
     ? [...Array(currentGameweek - firstGameweek + 1)].map((_, i) => currentGameweek - i)
     : [];
 
-  return (
-    <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surface} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>{poolName || pool?.name}</Text>
-          <Text style={styles.headerSubtitle}>Gameweek {currentGameweek}</Text>
-        </View>
-        <View style={styles.headerRight}>
-          <View style={styles.livesIndicator}>
-            {pool?.has_lives === false ? (
-              <>
-                <Ionicons name="trophy" size={16} color={colors.accent} />
-                <Text style={styles.livesText}>{userStats?.total_points || 0}</Text>
-              </>
-            ) : (
-              <>
-                <Ionicons name="heart" size={16} color={colors.heart} />
-                <Text style={styles.livesText}>{livesLeft}</Text>
-              </>
-            )}
-          </View>
-        </View>
-      </View>
+  const openPlayer = (entry, { record, shared }) => {
+    navigation.navigate('PlayerPicks', {
+      competitionId: pool?.competition_id ?? null,
+      username: entry.username,
+      isCurrentUser: entry.user_id === userId,
+      poolName: displayName,
+      hasLives,
+      totalLives: pool?.total_lives || 3,
+      totalPoints: entry.total_points || 0,
+      goalDifference: entry.goal_difference,
+      goalsScored: entry.goals_scored ?? null,
+      livesLeft: hasLives ? entry.lives_left || 0 : null,
+      eliminatedGameweek: entry.eliminated_gameweek ?? null,
+      rank: entry.rank ?? null,
+      sharedRank: shared,
+      record,
+      gameweeks: playedGameweeks,
+      // Gameweeks with every match kicked off: a week with no pick is missed.
+      closedGameweeks: playedGameweeks.filter((gw) => {
+        const week = fixtures.filter((f) => f.gameweek === gw);
+        return week.length > 0 && week.every((f) => new Date(f.kickoff_time) <= now);
+      }),
+      // For the "Picks left" grid: every team and the per-team limit.
+      teams: teams.map((t) => ({ id: t.id, name: t.name, short_name: t.short_name, logo: t.logo })),
+      maxPicksPerTeam: pool?.max_picks_per_team || 2,
+      // Scored, pending and missed (NP) picks, with what each row shows.
+      picks: allPoolPicks
+        .filter((p) => p.user_id === entry.user_id)
+        .map((p) => {
+          const fixture = fixturesById[p.fixture_id];
+          const missed = !p.team_id;
+          const isHome = fixture && !missed ? fixture.home_team_id === p.team_id : null;
+          const opponentId = isHome === null ? null : isHome ? fixture.away_team_id : fixture.home_team_id;
+          const score = missed ? null : pickScore(p, fixture);
+          const team = teamsById[p.team_id];
+          return {
+            id: p.id,
+            teamId: p.team_id ?? null,
+            gameweek: p.gameweek,
+            result: p.result ? String(p.result).toUpperCase() : null,
+            points: p.points,
+            missed,
+            teamName: missed ? null : team?.name || '',
+            teamLogo: team?.logo ?? null,
+            opponentName: opponentId ? nameOf(opponentId) : null,
+            isHome,
+            teamGoals: score ? score[0] : null,
+            opponentGoals: score ? score[1] : null,
+            kickoffTime: fixture?.kickoff_time ?? null,
+            state: fixtureState(fixture, now),
+          };
+        }),
+    });
+  };
 
-      {/* Tab Bar */}
-      <View style={styles.tabBar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarContent}>
-          {tabs.map((tab) => (
-            <TouchableOpacity
-              key={tab.id}
-              style={[styles.tabButton, activeTab === tab.id && styles.tabButtonActive]}
-              onPress={() => setActiveTab(tab.id)}
-            >
-              <Ionicons 
-                name={tab.icon} 
-                size={18} 
-                color={activeTab === tab.id ? colors.textOnAccent : colors.textMuted} 
-              />
-              <Text style={[styles.tabText, activeTab === tab.id && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
+  const openTeam = (team) => {
+    navigation.navigate('TeamPicks', {
+      competitionId: pool?.competition_id ?? null,
+      poolId,
+      userId,
+      teamId: team.team_id,
+      teamName: team.team_name,
+      teamLogo: team.logo,
+    });
+  };
+
+  const changePickGameweek = (gw) => {
+    setPickGameweek(gw);
+    setEditPickId(null);
+    setDoubleDraft(false);
+    setDoubleSelection([]);
+    // make-pick.md 6: switching gameweeks scrolls to the top.
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  // ---- Pick tab attention dot (pool-summary.md 2.2) ----
+  const attention = {};
+  const currentTeamPicks = weekPicksFor(currentGameweek).filter((p) => p.team_id);
+  if (pool && !out && currentTeamPicks.length === 0 && gameweekOpen(currentGameweek)) {
+    const start = firstKickoff(fixtures, currentGameweek);
+    attention.pick = start && start - now < DAY_MS ? 'warning' : 'waiting';
+  }
+
+  // ---- Sticky confirm bar (make-pick.md 2.3.F) ----
+  const showBar =
+    activeTab === 'pick' && (doubleDraft ? doubleSelection.length > 0 : !!selectedTeam) && !loading && !loadError && !out;
+  const barAnim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!showBar) return;
+    if (reduceMotion) {
+      barAnim.setValue(1);
+      return;
+    }
+    barAnim.setValue(0);
+    Animated.timing(barAnim, {
+      toValue: 1,
+      duration: motion.base,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [showBar, reduceMotion, barAnim, motion.base]);
+
+  let barLabel = '';
+  let barSecondPick = false;
+  let barReady = true;
+  if (showBar && doubleDraft) {
+    const names = [...weekPicksFor(pickGameweek).map((p) => p.team_id), ...doubleSelection].map(
+      (id) => teamsById[id]?.name
+    );
+    barSecondPick = true;
+    barReady = doubleSelection.length >= doubleNeeded;
+    barLabel = barReady ? `Confirm picks: ${names[0]} and ${names[1]}` : 'Pick 1 more team';
+  } else if (showBar) {
+    const isEditMode = !!getEditTarget(pickGameweek);
+    barSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;
+    const teamName = teamsById[selectedTeam]?.name;
+    const firstTeamName = barSecondPick ? teamsById[weekPicksFor(pickGameweek)[0]?.team_id]?.name : null;
+    barLabel = isEditMode
+      ? `Change pick to ${teamName}`
+      : barSecondPick
+        ? `Confirm picks: ${firstTeamName} and ${teamName}`
+        : `Confirm pick: ${teamName}`;
+  }
+
+  // ---- Render ----
+  const subtitle = pool ? (hasLives ? 'Survivor' : 'Points') : undefined;
+  const header = (
+    <ScreenHeader title={displayName} subtitle={subtitle} titleLoading={!displayName} onBack={() => navigation.goBack()} />
+  );
+
+  if (loadError && !loading) {
+    let errorState;
+    if (loadError === 'notFound') {
+      errorState = (
+        <EmptyState
+          variant="screen"
+          icon="errorState"
+          duotoneColor="warning"
+          title="This pool no longer exists"
+          body="The admin may have deleted it."
+          action={{ label: 'Back to pools', onPress: () => navigation.popToTop() }}
+        />
+      );
+    } else if (loadError === 'offline') {
+      errorState = <EmptyState variant="offline" onRetry={onRetry} retrying={retrying} />;
+    } else {
+      errorState = (
+        <EmptyState variant="error" title={`Couldn’t load ${displayName || 'this pool'}`} onRetry={onRetry} retrying={retrying} />
+      );
+    }
+    return (
+      <View style={styles.screen}>
+        {header}
+        {errorState}
+      </View>
+    );
+  }
+
+  let content;
+  if (loading) {
+    content =
+      activeTab === 'pick' ? (
+        <PickListSkeleton />
+      ) : activeTab === 'table' ? (
+        <>
+          <SegmentedControl segments={['Players', 'Teams']} value="Players" disabled />
+          <Skeleton.Group style={styles.countSkeleton}>
+            <Skeleton.Bar width={64} height={12} />
+          </Skeleton.Group>
+          <TableSkeleton />
+        </>
+      ) : activeTab === 'info' ? (
+        <ListGroup>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton.Row key={i} subtitleWidth={0} />
           ))}
-        </ScrollView>
-      </View>
+        </ListGroup>
+      ) : (
+        <SummarySkeleton />
+      );
+  } else if (activeTab === 'summary') {
+    content = (
+      <SummaryTab
+        pool={pool}
+        userId={userId}
+        userStats={userStats}
+        leaderboard={shownLeaderboard}
+        allPoolPicks={allPoolPicks}
+        fixtures={fixtures}
+        fixturesById={fixturesById}
+        teamsById={teamsById}
+        nameOf={nameOf}
+        currentGameweek={currentGameweek}
+        summaryWeek={historyWeek ?? currentGameweek}
+        firstGameweek={firstGameweek}
+        onChangeWeek={setHistoryWeek}
+        onOpenPick={() => setActiveTab('pick')}
+        now={now}
+      />
+    );
+  } else if (activeTab === 'pick') {
+    content = (
+      <PickTab
+        pool={pool}
+        out={out}
+        userPicks={userPicks}
+        fixtures={fixtures}
+        teamsById={teamsById}
+        nameOf={nameOf}
+        currentGameweek={currentGameweek}
+        firstGameweek={firstGameweek}
+        gameweek={pickGameweek ?? currentGameweek}
+        onChangeGameweek={changePickGameweek}
+        selectedTeam={selectedTeam}
+        onSelectTeam={handleSelectTeam}
+        doubleDraft={doubleDraft}
+        doubleSelection={doubleSelection}
+        onToggleDoubleWeek={handleToggleDoubleWeek}
+        saving={saving}
+        doubleWeeks={doubleWeeks}
+        isDoubleWeekOn={isDoubleWeekOn}
+        weekPicksFor={weekPicksFor}
+        getEditTarget={getEditTarget}
+        fixtureStarted={fixtureStarted}
+        gameweekOpen={gameweekOpen}
+        onSetEditPick={(id) => {
+          setEditPickId(id);
+          setSelectedTeam(null);
+        }}
+        onViewTable={() => setActiveTab('table')}
+        now={now}
+      />
+    );
+  } else if (activeTab === 'table') {
+    content = (
+      <TableTab
+        pool={pool}
+        userId={userId}
+        view={standingsView}
+        onChangeView={setStandingsView}
+        leaderboard={leaderboard}
+        liveLeaderboard={standings.live ? standings.entries : null}
+        liveTeamLeaderboard={teamStandings.live ? teamStandings.rows : null}
+        playerMovement={playerMovement}
+        teamMovement={teamMovement}
+        allPoolPicks={allPoolPicks}
+        teamLeaderboard={teamLeaderboard}
+        teamBoardFailed={teamBoardFailed}
+        onRetry={onRefresh}
+        onOpenPlayer={openPlayer}
+        onOpenTeam={openTeam}
+      />
+    );
+  } else if (activeTab === 'history') {
+    content = (
+      <HistoryTab
+        pool={pool}
+        leaderboard={leaderboard}
+        allPoolPicks={allPoolPicks}
+        teams={teams}
+        currentGameweek={currentGameweek}
+        historyWeek={historyWeek ?? currentGameweek}
+        setHistoryWeek={setHistoryWeek}
+      />
+    );
+  } else {
+    content = (
+      <InfoTab
+        pool={pool}
+        leaderboard={leaderboard}
+        doubleWeeks={doubleWeeks}
+        isPoolCreator={isPoolCreator}
+        adminDoubleWeeks={adminDoubleWeeks}
+        onChangeAdminDoubleWeeks={setAdminDoubleWeeks}
+        onSaveDoubleWeeks={handleSaveDoubleWeekAllowance}
+        onCopyCode={handleCopyCode}
+        onEditPicks={(entry) =>
+          navigation.navigate('AdminEditPicks', {
+            poolId,
+            targetUserId: entry.user_id,
+            targetUsername: entry.username,
+            competitionId: pool?.competition_id ?? null,
+          })
+        }
+        onLeave={handleLeavePool}
+        onDelete={handleDeletePool}
+      />
+    );
+  }
 
+  const bottomPadding = showBar ? barHeight + layout.gutter : space.xxxl;
+
+  return (
+    <View style={styles.screen}>
+      {header}
+      <PoolTabBar activeKey={activeTab} onChange={setActiveTab} attention={attention} tabs={TABS} />
       <ScrollView
-        style={styles.content}
+        ref={scrollRef}
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.accent}
-            colors={[colors.accent]}
-          />
+          loading ? undefined : (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.brandText}
+              colors={[colors.brandText]}
+              progressBackgroundColor={colors.surface}
+            />
+          )
         }
       >
-        {/* SUMMARY TAB */}
-        {activeTab === 'summary' && (
-          <>
-            {/* Deadline Alert - only show if user hasn't made a pick */}
-            {!hasCurrentPick && (() => {
-              const gamesStarted = earliestKickoff && new Date(earliestKickoff) <= new Date();
-              
-              return gamesStarted ? (
-                <View style={[styles.deadlineCard, styles.deadlineCardUrgent]}>
-                  <View style={[styles.deadlineIcon, styles.deadlineIconUrgent]}>
-                    <Ionicons name="warning" size={24} color={colors.error} />
-                  </View>
-                  <View style={styles.deadlineContent}>
-                    <Text style={[styles.deadlineLabel, styles.deadlineLabelUrgent]}>Games Started</Text>
-                    <Text style={[styles.deadlineTime, styles.deadlineTimeUrgent]}>
-                      Some teams may be unavailable
-                    </Text>
-                  </View>
-                  <TouchableOpacity 
-                    style={[styles.deadlineButton, styles.deadlineButtonUrgent]}
-                    onPress={() => setActiveTab('pick')}
-                  >
-                    <Text style={styles.deadlineButtonText}>Pick Now</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <View style={styles.deadlineCard}>
-                  <View style={styles.deadlineIcon}>
-                    <Ionicons name="alarm" size={24} color={colors.warning} />
-                  </View>
-                  <View style={styles.deadlineContent}>
-                    <Text style={styles.deadlineLabel}>Pick Deadline</Text>
-                    <Text style={styles.deadlineTime}>{getDeadlineCountdown()}</Text>
-                  </View>
-                  <TouchableOpacity 
-                    style={styles.deadlineButton}
-                    onPress={() => setActiveTab('pick')}
-                  >
-                    <Text style={styles.deadlineButtonText}>Make Pick</Text>
-                  </TouchableOpacity>
-                </View>
-              );
-            })()}
-
-            {/* Stats Overview */}
-            <View style={styles.statsGrid}>
-              {pool?.has_lives === false ? (
-                <View style={styles.statsCard}>
-                  <Text style={styles.statsValue}>{userStats?.total_points || 0}</Text>
-                  <Text style={styles.statsLabel}>Total Points</Text>
-                </View>
-              ) : (
-                <View style={styles.statsCard}>
-                  <View style={styles.livesDisplay}>
-                    {[...Array(livesLeft)].map((_, i) => (
-                      <Ionicons key={i} name="heart" size={20} color={colors.heart} />
-                    ))}
-                    {[...Array(Math.max(0, (pool?.total_lives || 3) - livesLeft))].map((_, i) => (
-                      <Ionicons key={`e-${i}`} name="heart-outline" size={20} color={colors.heartEmpty} />
-                    ))}
-                  </View>
-                  <Text style={styles.statsLabel}>Lives Remaining</Text>
-                </View>
-              )}
-              <View style={styles.statsCard}>
-                <Text style={styles.statsValue}>#{userRank}</Text>
-                <Text style={styles.statsLabel}>Your Rank</Text>
-              </View>
-              <View style={styles.statsCard}>
-                <Text style={styles.statsValue}>{userPicks.length}</Text>
-                <Text style={styles.statsLabel}>Picks Made</Text>
-              </View>
-              <View style={styles.statsCard}>
-                <Text style={styles.statsValue}>{leaderboard.length}</Text>
-                <Text style={styles.statsLabel}>Players</Text>
-              </View>
-            </View>
-
-            {/* Picks for This Week - All Pool Members */}
-            <View style={styles.recentPickCard}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>
-                  {summaryWeek === currentGameweek ? 'Picks This Week' : 'Picks'}
-                </Text>
-                <View style={styles.summaryWeekSelector}>
-                  <TouchableOpacity
-                    style={styles.weekButton}
-                    onPress={() => setHistoryWeek(Math.max(firstGameweek, summaryWeek - 1))}
-                    disabled={summaryWeek <= firstGameweek}
-                  >
-                    <Ionicons name="chevron-back" size={18} color={summaryWeek <= firstGameweek ? colors.textMuted : colors.textPrimary} />
-                  </TouchableOpacity>
-                  <Text style={styles.cardSubtitle}>GW{summaryWeek}</Text>
-                  <TouchableOpacity
-                    style={styles.weekButton}
-                    onPress={() => setHistoryWeek(Math.min(currentGameweek, summaryWeek + 1))}
-                    disabled={summaryWeek >= currentGameweek}
-                  >
-                    <Ionicons name="chevron-forward" size={18} color={summaryWeek >= currentGameweek ? colors.textMuted : colors.textPrimary} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-              {leaderboard.map((entry) => {
-                const memberPicks = allPoolPicks.filter(p => p.user_id === entry.user_id && p.gameweek === summaryWeek && p.team_id);
-                const isCurrentUser = entry.user_id === userId;
-                
-                return (
-                  <View key={entry.user_id} style={[styles.weekPickRow, isCurrentUser && styles.weekPickRowHighlight]}>
-                    <View style={styles.weekPickUser}>
-                      <View style={[styles.weekPickAvatar, isCurrentUser && styles.weekPickAvatarHighlight]}>
-                        <Text style={[styles.weekPickAvatarText, isCurrentUser && styles.weekPickAvatarTextHighlight]}>
-                          {entry.username[0].toUpperCase()}
-                        </Text>
-                      </View>
-                      <Text style={[styles.weekPickUsername, isCurrentUser && styles.weekPickUsernameHighlight]}>
-                        {isCurrentUser ? 'You' : entry.username}
-                      </Text>
-                    </View>
-                    {memberPicks.length > 0 ? (
-                      <View style={styles.weekPickBadges}>
-                        {memberPicks.length > 1 && (
-                          <Ionicons name="flash" size={14} color={colors.warning} />
-                        )}
-                        {memberPicks.map((memberPick) => {
-                          const pickResult = memberPick.result?.toUpperCase();
-                          return (
-                            <View key={memberPick.id} style={[
-                              styles.weekPickTeamBadge,
-                              pickResult === 'WIN' && styles.weekPickTeamBadgeWin,
-                              pickResult === 'DRAW' && styles.weekPickTeamBadgeDraw,
-                              pickResult === 'LOSS' && styles.weekPickTeamBadgeLoss,
-                            ]}>
-                              <Text style={[
-                                styles.weekPickTeamText,
-                                pickResult === 'WIN' && styles.weekPickTeamTextWin,
-                                pickResult === 'DRAW' && styles.weekPickTeamTextDraw,
-                                pickResult === 'LOSS' && styles.weekPickTeamTextLoss,
-                              ]}>
-                                {teamShortName(memberPick.team_id)}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    ) : (
-                      <Text style={styles.weekPickNoPick}>No pick</Text>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </>
-        )}
-
-        {/* MAKE PICK TAB */}
-        {activeTab === 'pick' && (
-          <>
-            <View style={styles.pickHeader}>
-              <Text style={styles.pickTitle}>Select Your Team</Text>
-              <Text style={styles.pickSubtitle}>
-                Choose wisely - you can only pick each team {pool?.max_picks_per_team || 2} times
-              </Text>
-            </View>
-
-            {/* Gameweek Selector */}
-            <View style={styles.weekSelectorContainer}>
-              <View style={styles.weekSelector}>
-                <TouchableOpacity 
-                  style={styles.weekButton}
-                  onPress={() => { setPickGameweek(Math.max(currentGameweek, pickGameweek - 1)); setEditPickId(null); }}
-                  disabled={pickGameweek <= currentGameweek}
-                >
-                  <Ionicons name="chevron-back" size={20} color={pickGameweek <= currentGameweek ? colors.textMuted : colors.textPrimary} />
-                </TouchableOpacity>
-                <View style={{ alignItems: 'center' }}>
-                  <Text style={styles.weekText}>Gameweek {pickGameweek}</Text>
-                  {pickGameweek === currentGameweek && (
-                    <Text style={{ color: colors.success, fontSize: 11 }}>Current</Text>
-                  )}
-                  {pickGameweek > currentGameweek && (
-                    <Text style={{ color: colors.info, fontSize: 11 }}>Future</Text>
-                  )}
-                </View>
-                <TouchableOpacity 
-                  style={styles.weekButton}
-                  onPress={() => { setPickGameweek(Math.min(38, pickGameweek + 1)); setEditPickId(null); }}
-                >
-                  <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Double Week (points-only pools) */}
-            {isPointsPool && doubleWeeks.allowance > 0 && (() => {
-              const doubleOn = isDoubleWeekOn(pickGameweek);
-              const weekPicks = weekPicksFor(pickGameweek);
-              const open = gameweekOpen(pickGameweek);
-              if (!doubleOn && !open) return null;
-              const target = getEditTarget(pickGameweek);
-
-              return (
-                <View style={[styles.doubleWeekCard, doubleOn && styles.doubleWeekCardActive]}>
-                  <View style={styles.doubleWeekRow}>
-                    <Ionicons name="flash" size={22} color={colors.warning} />
-                    <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={styles.doubleWeekTitle}>
-                        {doubleOn ? 'Double Week on' : 'Double Week'}
-                      </Text>
-                      <Text style={styles.doubleWeekSub}>
-                        {doubleOn
-                          ? (weekPicks.length < 2
-                            ? 'Pick a second team from a different match'
-                            : 'Both picks count this gameweek')
-                          : `Pick two teams this gameweek · ${doubleWeeks.remaining} of ${doubleWeeks.allowance} left`}
-                      </Text>
-                    </View>
-                    {doubleOn ? (
-                      open && (
-                        <TouchableOpacity style={styles.doubleWeekButtonOutline} onPress={handleDeactivateDoubleWeek}>
-                          <Text style={styles.doubleWeekButtonOutlineText}>Turn off</Text>
-                        </TouchableOpacity>
-                      )
-                    ) : (
-                      <TouchableOpacity
-                        style={[styles.doubleWeekButton, doubleWeeks.remaining <= 0 && styles.doubleWeekButtonDisabled]}
-                        onPress={handleActivateDoubleWeek}
-                        disabled={doubleWeeks.remaining <= 0}
-                      >
-                        <Text style={styles.doubleWeekButtonText}>
-                          {doubleWeeks.remaining > 0 ? 'Play' : 'None left'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  {/* With both picks made, choose which one a new selection replaces */}
-                  {doubleOn && weekPicks.length === 2 && (
-                    <View style={styles.doubleWeekChips}>
-                      <Text style={styles.doubleWeekSub}>Change:</Text>
-                      {weekPicks.map((p) => {
-                        const started = fixtureStarted(p.fixture_id);
-                        const active = target?.id === p.id;
-                        return (
-                          <TouchableOpacity
-                            key={p.id}
-                            style={[styles.doubleWeekChip, active && styles.doubleWeekChipActive, started && { opacity: 0.5 }]}
-                            onPress={() => { setEditPickId(p.id); setSelectedTeam(null); }}
-                            disabled={started}
-                          >
-                            <Text style={[styles.doubleWeekChipText, active && styles.doubleWeekChipTextActive]}>
-                              {teamShortName(p.team_id)}{started ? ' (started)' : ''}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  )}
-                </View>
-              );
-            })()}
-
-            {/* Teams Grid */}
-            {(() => {
-              // The pick a selection would replace (null = adding a new pick).
-              // Editing is locked once that pick's match has started.
-              const weekPicks = weekPicksFor(pickGameweek);
-              const existingPick = getEditTarget(pickGameweek);
-              const currentPickStarted = existingPick ? fixtureStarted(existingPick.fixture_id) : false;
-              // Adding a second pick: it must come from a different match.
-              const takenFixtureIds = existingPick ? [] : weekPicks.map(p => p.fixture_id);
-              
-              return (
-                <View style={styles.teamsGrid}>
-                  {teams.map((team) => {
-                    const isSelected = selectedTeam === team.id;
-                    const isUsed = usedTeamIds.includes(team.id);
-                    const usedCount = usedTeamIds.filter(id => id === team.id).length;
-                    const isMaxed = usedCount >= (pool?.max_picks_per_team || 2);
-                    
-                    // Check if this is one of the user's picks for this gameweek
-                    const isUserPick = weekPicks.some(p => p.team_id === team.id);
-                    
-                    // Find fixture for this team in the selected gameweek
-                    const gameweekFixture = fixtures.find(f => 
-                      (f.home_team_id === team.id || f.away_team_id === team.id) &&
-                      f.gameweek === pickGameweek
-                    );
-                    
-                    // Check if match has already started
-                    const matchStarted = gameweekFixture && new Date(gameweekFixture.kickoff_time) <= new Date();
-                    
-                    // Build match display string for selected gameweek
-                    let matchDisplay = 'No match this week';
-                    if (gameweekFixture) {
-                      const homeTeam = teams.find(t => t.id === gameweekFixture.home_team_id);
-                      const awayTeam = teams.find(t => t.id === gameweekFixture.away_team_id);
-                      const homeShort = homeTeam?.short_name || homeTeam?.name?.substring(0, 3) || 'TBD';
-                      const awayShort = awayTeam?.short_name || awayTeam?.name?.substring(0, 3) || 'TBD';
-                      matchDisplay = `${homeShort} vs ${awayShort}`;
-                    }
-                    
-                    // Determine if team is disabled:
-                    // - maxed out picks for this team
-                    // - no fixture this week
-                    // - this team's match has started
-                    // - user's current pick's match has started (can't edit anymore)
-                    // - this is the user's current pick (no point selecting same team)
-                    // - a second double week pick in the same match as the first
-                    const sameMatchAsPick = !!gameweekFixture && takenFixtureIds.includes(gameweekFixture.id);
-                    const isDisabled = isMaxed || !gameweekFixture || matchStarted || (currentPickStarted && !isUserPick) || isUserPick || sameMatchAsPick;
-                    
-                    return (
-                      <TouchableOpacity
-                        key={team.id}
-                        style={[
-                          styles.teamCard,
-                          isSelected && styles.teamCardSelected,
-                          isUserPick && styles.teamCardUserPick,
-                          isDisabled && !isUserPick && styles.teamCardDisabled,
-                        ]}
-                        onPress={() => !isDisabled && !currentPickStarted && setSelectedTeam(isSelected ? null : team.id)}
-                        disabled={isDisabled || currentPickStarted}
-                        activeOpacity={0.7}
-                      >
-                        {/* Match Started ribbon banner */}
-                        {matchStarted && !isMaxed && !isUserPick && (
-                          <View style={styles.matchStartedBanner} pointerEvents="none">
-                            <View style={styles.matchStartedRibbon}>
-                              <Text style={styles.matchStartedText}>STARTED</Text>
-                            </View>
-                          </View>
-                        )}
-                        {/* User's Pick indicator */}
-                        {isUserPick && (
-                          <View style={styles.userPickBadge}>
-                            <Text style={styles.userPickBadgeText}>YOUR PICK</Text>
-                          </View>
-                        )}
-                        <Image
-                          source={{ uri: team.logo }}
-                          style={styles.teamLogo}
-                          resizeMode="contain"
-                        />
-                        <Text style={styles.teamName} numberOfLines={1}>{team.name}</Text>
-                        <Text style={styles.teamFixture} numberOfLines={1}>{matchDisplay}</Text>
-                        {usedCount > 0 && (
-                          <View style={[styles.usedCountBadge, isMaxed && styles.usedCountBadgeMaxed]}>
-                            <Text style={[styles.usedCountText, isMaxed && styles.usedCountTextMaxed]}>
-                              {usedCount}/{pool?.max_picks_per_team || 2}
-                            </Text>
-                          </View>
-                        )}
-                        {isSelected && (
-                          <View style={styles.selectedIndicator}>
-                            <Ionicons name="checkmark-circle" size={16} color={colors.accent} />
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              );
-            })()}
-
-            {/* Confirm Button */}
-            {selectedTeam && (() => {
-              const isEditMode = !!getEditTarget(pickGameweek);
-              const isSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;
-              const teamName = teams.find(t => t.id === selectedTeam)?.name;
-              
-              return (
-                <View style={styles.confirmContainer}>
-                  <TouchableOpacity 
-                    style={[styles.confirmButton, isEditMode && styles.confirmButtonEdit]} 
-                    onPress={handleMakePick}
-                  >
-                    <Text style={styles.confirmButtonText}>
-                      {isEditMode
-                        ? `Confirm Pick Edit: ${teamName}`
-                        : isSecondPick
-                          ? `⚡ Confirm Second Pick: ${teamName}`
-                          : `Confirm Pick: ${teamName}`
-                      }
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              );
-            })()}
-          </>
-        )}
-
-        {/* STANDINGS TAB */}
-        {activeTab === 'standings' && (
-          <>
-            <View style={styles.historyFilterRow}>
-              {[
-                { id: 'players', label: 'Players', icon: 'person' },
-                { id: 'teams', label: 'Teams', icon: 'shield' },
-              ].map((view) => (
-                <TouchableOpacity
-                  key={view.id}
-                  style={[styles.historyFilterButton, standingsView === view.id && styles.historyFilterButtonActive]}
-                  onPress={() => setStandingsView(view.id)}
-                >
-                  <Ionicons name={view.icon} size={16} color={standingsView === view.id ? colors.textOnAccent : colors.textMuted} />
-                  <Text style={[styles.historyFilterText, standingsView === view.id && styles.historyFilterTextActive]}>
-                    {view.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {standingsView === 'players' && (
-            <>
-            <View style={styles.standingsHeader}>
-              <Text style={styles.standingsTitle}>Pool Standings</Text>
-              <Text style={styles.standingsSubtitle}>{leaderboard.length} players · tap a player to see their picks · missed weeks count as L</Text>
-            </View>
-
-            {/* League table - one card, P/W/D/L like a football table */}
-            <View style={styles.tableCard}>
-              <View style={styles.tableHeaderRow}>
-                <Text style={[styles.tableHeaderText, styles.tableRankCell]}>#</Text>
-                <Text style={[styles.tableHeaderText, styles.tablePlayerCell]}>Player</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>P</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>W</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>D</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>L</Text>
-                <Text style={[styles.tableHeaderText, styles.tableWideCell]}>GD</Text>
-                <Text style={[styles.tableHeaderText, styles.tableWideCell]}>Pts</Text>
-                {pool?.has_lives !== false && (
-                  <Ionicons name="heart" size={14} color={colors.textMuted} style={styles.tableLivesCell} />
-                )}
-                <View style={styles.tableChevronCell} />
-              </View>
-
-              {leaderboard.map((entry, index) => {
-                const isCurrentUser = entry.user_id === userId;
-                // Scored picks only. A missed week (NP) counts as a loss -
-                // it costs a life / scores nothing, just like losing.
-                const results = allPoolPicks
-                  .filter(p => p.user_id === entry.user_id && p.result)
-                  .map(p => p.result.toUpperCase());
-                const wins = results.filter(r => r === 'WIN').length;
-                const draws = results.filter(r => r === 'DRAW').length;
-                const losses = results.filter(r => r === 'LOSS' || r === 'NP').length;
-                return (
-                  <TouchableOpacity
-                    key={entry.user_id}
-                    style={[styles.tableRow, index > 0 && styles.tableRowDivider, isCurrentUser && styles.tableRowHighlight]}
-                    onPress={() => navigation.navigate('PlayerPicks', {
-                      username: entry.username,
-                      isCurrentUser,
-                      totalPoints: entry.total_points || 0,
-                      goalDifference: entry.goal_difference,
-                      livesLeft: pool?.has_lives !== false ? (entry.lives_left || 0) : null,
-                      gameweeks: playedGameweeks,
-                      picks: allPoolPicks
-                        .filter(p => p.user_id === entry.user_id && p.team_id)
-                        .map(p => {
-                          const fixture = fixtures.find(f => f.id === p.fixture_id);
-                          const isHome = fixture ? fixture.home_team_id === p.team_id : null;
-                          const opponentId = fixture ? (isHome ? fixture.away_team_id : fixture.home_team_id) : null;
-                          const hasScore = p.home_score !== null && p.home_score !== undefined;
-                          return {
-                            id: p.id,
-                            gameweek: p.gameweek,
-                            result: p.result?.toUpperCase(),
-                            points: p.points,
-                            teamName: teams.find(t => t.id === p.team_id)?.name || 'TBD',
-                            opponentName: teams.find(t => t.id === opponentId)?.name || null,
-                            isHome,
-                            teamGoals: hasScore ? (isHome ? p.home_score : p.away_score) : null,
-                            opponentGoals: hasScore ? (isHome ? p.away_score : p.home_score) : null,
-                          };
-                        }),
-                    })}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.tableRankCell}>
-                      <View style={[
-                        styles.tableRankBadge,
-                        index === 0 && styles.standingsRankGold,
-                        index === 1 && styles.standingsRankSilver,
-                        index === 2 && styles.standingsRankBronze,
-                      ]}>
-                        <Text style={styles.tableRankText}>{index + 1}</Text>
-                      </View>
-                    </View>
-                    <Text
-                      style={[styles.tableCellText, styles.tablePlayerCell, styles.tablePlayerName, isCurrentUser && styles.standingsNameHighlight]}
-                      numberOfLines={1}
-                    >
-                      {entry.username}
-                    </Text>
-                    <Text style={[styles.tableCellText, styles.tableStatCell]}>{results.length}</Text>
-                    <Text style={[styles.tableCellText, styles.tableStatCell]}>{wins}</Text>
-                    <Text style={[styles.tableCellText, styles.tableStatCell]}>{draws}</Text>
-                    <Text style={[styles.tableCellText, styles.tableStatCell]}>{losses}</Text>
-                    <Text style={[styles.tableCellText, styles.tableWideCell, styles.tableMutedText]}>
-                      {formatGoalDifference(entry.goal_difference)}
-                    </Text>
-                    <Text style={[styles.tableCellText, styles.tableWideCell, styles.tablePointsText]}>
-                      {entry.total_points || 0}
-                    </Text>
-                    {pool?.has_lives !== false && (
-                      <Text style={[styles.tableCellText, styles.tableLivesCell, (entry.lives_left || 0) === 0 && styles.tableMutedText]}>
-                        {entry.lives_left || 0}
-                      </Text>
-                    )}
-                    <Ionicons name="chevron-forward" size={14} color={colors.textMuted} style={styles.tableChevronCell} />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            </>
-            )}
-
-            {/* Teams view - points players earned picking each team */}
-            {standingsView === 'teams' && (
-            <>
-            <View style={styles.standingsHeader}>
-              <Text style={styles.standingsTitle}>Team Leaderboard</Text>
-              <Text style={styles.standingsSubtitle}>Points players earned picking each team · tap a team to see who picked them</Text>
-            </View>
-
-            {teamLeaderboard.length === 0 ? (
-              <Text style={styles.historySubtitle}>No team data yet</Text>
-            ) : (
-            <View style={styles.tableCard}>
-              <View style={styles.tableHeaderRow}>
-                <Text style={[styles.tableHeaderText, styles.tableRankCell]}>#</Text>
-                <Text style={[styles.tableHeaderText, styles.tablePlayerCell]}>Team</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>P</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>W</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>D</Text>
-                <Text style={[styles.tableHeaderText, styles.tableStatCell]}>L</Text>
-                <Text style={[styles.tableHeaderText, styles.tableWideCell]}>GD</Text>
-                <Text style={[styles.tableHeaderText, styles.tableWideCell]}>Pts</Text>
-                <View style={styles.tableChevronCell} />
-              </View>
-
-              {teamLeaderboard.map((team, index) => (
-                <TouchableOpacity
-                  key={team.team_id}
-                  style={[styles.tableRow, index > 0 && styles.tableRowDivider]}
-                  onPress={() => navigation.navigate('TeamPicks', {
-                    poolId,
-                    userId,
-                    teamId: team.team_id,
-                    teamName: team.team_name,
-                    teamLogo: team.logo,
-                  })}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.tableRankCell}>
-                    <View style={[
-                      styles.tableRankBadge,
-                      team.total_points > 0 && team.rank === 1 && styles.standingsRankGold,
-                      team.total_points > 0 && team.rank === 2 && styles.standingsRankSilver,
-                      team.total_points > 0 && team.rank === 3 && styles.standingsRankBronze,
-                    ]}>
-                      <Text style={styles.tableRankText}>{team.rank}</Text>
-                    </View>
-                  </View>
-                  <View style={[styles.tablePlayerCell, styles.teamRowInfo, { gap: 6 }]}>
-                    {team.logo ? (
-                      <Image source={{ uri: team.logo }} style={styles.tableTeamLogo} resizeMode="contain" />
-                    ) : null}
-                    <Text style={[styles.tableCellText, styles.tablePlayerName, { flexShrink: 1, textAlign: 'left' }]} numberOfLines={1}>
-                      {team.team_name}
-                    </Text>
-                  </View>
-                  <Text style={[styles.tableCellText, styles.tableStatCell]}>{team.wins + team.draws + team.losses}</Text>
-                  <Text style={[styles.tableCellText, styles.tableStatCell]}>{team.wins}</Text>
-                  <Text style={[styles.tableCellText, styles.tableStatCell]}>{team.draws}</Text>
-                  <Text style={[styles.tableCellText, styles.tableStatCell]}>{team.losses}</Text>
-                  <Text style={[styles.tableCellText, styles.tableWideCell, styles.tableMutedText]}>
-                    {formatGoalDifference(team.goal_difference)}
-                  </Text>
-                  <Text style={[styles.tableCellText, styles.tableWideCell, styles.tablePointsText]}>
-                    {team.total_points}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={14} color={colors.textMuted} style={styles.tableChevronCell} />
-                </TouchableOpacity>
-              ))}
-            </View>
-            )}
-            </>
-            )}
-          </>
-        )}
-
-        {/* HISTORY TAB */}
-        {activeTab === 'history' && (
-          <>
-            <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>Pick History</Text>
-            </View>
-
-            {/* Filter Toggle */}
-            <View style={styles.historyFilterRow}>
-              <TouchableOpacity
-                style={[styles.historyFilterButton, historyFilter === 'week' && styles.historyFilterButtonActive]}
-                onPress={() => { setHistoryFilter('week'); setSelectedHistoryUser(null); }}
-              >
-                <Ionicons name="calendar" size={16} color={historyFilter === 'week' ? colors.textOnAccent : colors.textMuted} />
-                <Text style={[styles.historyFilterText, historyFilter === 'week' && styles.historyFilterTextActive]}>
-                  By Week
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.historyFilterButton, historyFilter === 'user' && styles.historyFilterButtonActive]}
-                onPress={() => setHistoryFilter('user')}
-              >
-                <Ionicons name="person" size={16} color={historyFilter === 'user' ? colors.textOnAccent : colors.textMuted} />
-                <Text style={[styles.historyFilterText, historyFilter === 'user' && styles.historyFilterTextActive]}>
-                  By Player
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Week Selector (when filter is 'week') */}
-            {historyFilter === 'week' && (
-              <>
-                <View style={styles.weekSelectorContainer}>
-                  <View style={styles.weekSelector}>
-                    <TouchableOpacity 
-                      style={styles.weekButton}
-                      onPress={() => setHistoryWeek(Math.max(1, historyWeek - 1))}
-                    >
-                      <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-                    </TouchableOpacity>
-                    <Text style={styles.weekText}>Gameweek {historyWeek}</Text>
-                    <TouchableOpacity 
-                      style={styles.weekButton}
-                      onPress={() => setHistoryWeek(Math.min(currentGameweek, historyWeek + 1))}
-                    >
-                      <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Week's picks */}
-                {leaderboard.map((entry) => {
-                  const picks = allPoolPicks.filter(p => p.user_id === entry.user_id && p.gameweek === historyWeek);
-
-                  return (
-                    <View key={entry.user_id} style={styles.historyRow}>
-                      <View style={styles.historyUser}>
-                        <View style={styles.historyAvatar}>
-                          <Text style={styles.historyAvatarText}>
-                            {entry.username[0].toUpperCase()}
-                          </Text>
-                        </View>
-                        <Text style={styles.historyUsername}>{entry.username}</Text>
-                      </View>
-                      {renderHistoryPicks(picks, styles.historyTeam)}
-                    </View>
-                  );
-                })}
-              </>
-            )}
-
-            {/* User Selector (when filter is 'user') */}
-            {historyFilter === 'user' && !selectedHistoryUser && (
-              <>
-                <Text style={styles.historySubtitle}>Select a player to view their pick history</Text>
-                {leaderboard.map((entry) => (
-                  <TouchableOpacity
-                    key={entry.user_id}
-                    style={styles.historyUserSelect}
-                    onPress={() => setSelectedHistoryUser(entry)}
-                  >
-                    <View style={styles.historyAvatar}>
-                      <Text style={styles.historyAvatarText}>
-                        {entry.username[0].toUpperCase()}
-                      </Text>
-                    </View>
-                    <View style={styles.historyUserSelectInfo}>
-                      <Text style={styles.historyUsername}>{entry.username}</Text>
-                      <Text style={styles.historyUserSelectSub}>
-                        {entry.total_points || 0} pts{pool?.has_lives !== false ? ` • ${entry.lives_left || 0} lives` : ''}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-                  </TouchableOpacity>
-                ))}
-              </>
-            )}
-
-            {/* User's Full History (when a user is selected) */}
-            {historyFilter === 'user' && selectedHistoryUser && (
-              <>
-                <TouchableOpacity 
-                  style={styles.historyBackButton}
-                  onPress={() => setSelectedHistoryUser(null)}
-                >
-                  <Ionicons name="arrow-back" size={18} color={colors.accent} />
-                  <Text style={styles.historyBackText}>Back to players</Text>
-                </TouchableOpacity>
-
-                <View style={styles.historyUserHeader}>
-                  <View style={styles.historyAvatarLarge}>
-                    <Text style={styles.historyAvatarLargeText}>
-                      {selectedHistoryUser.username[0].toUpperCase()}
-                    </Text>
-                  </View>
-                  <Text style={styles.historyUserName}>{selectedHistoryUser.username}</Text>
-                  <Text style={styles.historyUserStats}>
-                    {selectedHistoryUser.total_points || 0} pts{pool?.has_lives !== false ? ` • ${selectedHistoryUser.lives_left || 0} lives` : ''}
-                  </Text>
-                </View>
-
-                {/* All picks for this user */}
-                {[...Array(currentGameweek)].map((_, i) => {
-                  const gw = currentGameweek - i;
-                  const picks = allPoolPicks.filter(p => p.user_id === selectedHistoryUser.user_id && p.gameweek === gw);
-
-                  return (
-                    <View key={gw} style={styles.historyWeekRow}>
-                      <View style={styles.historyWeekBadge}>
-                        <Text style={styles.historyWeekBadgeText}>GW{gw}</Text>
-                      </View>
-                      {renderHistoryPicks(picks, styles.historyWeekTeam, 'flex-start')}
-                    </View>
-                  );
-                })}
-              </>
-            )}
-          </>
-        )}
-
-        {/* INFO TAB */}
-        {activeTab === 'info' && (
-          <>
-            <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>Pool Rules</Text>
-              <View style={styles.infoRow}>
-                <Ionicons name="heart" size={18} color={colors.heart} />
-                <Text style={styles.infoText}>Starting Lives: {pool?.total_lives || 3}</Text>
-              </View>
-              <View style={styles.infoRow}>
-                <Ionicons name="repeat" size={18} color={colors.accent} />
-                <Text style={styles.infoText}>Max picks per team: {pool?.max_picks_per_team || 2}</Text>
-              </View>
-              {isPointsPool && (
-                <View style={styles.infoRow}>
-                  <Ionicons name="flash" size={18} color={colors.warning} />
-                  <Text style={styles.infoText}>
-                    {pool?.double_weeks
-                      ? `Double weeks: ${pool.double_weeks} per player (${doubleWeeks.remaining} left for you)`
-                      : 'Double weeks: off'}
-                  </Text>
-                </View>
-              )}
-              <View style={styles.infoRow}>
-                <Ionicons name="people" size={18} color={colors.info} />
-                <Text style={styles.infoText}>Players: {leaderboard.length}</Text>
-              </View>
-            </View>
-
-            {isPoolCreator && isPointsPool && adminDoubleWeeks !== null && (
-              <View style={styles.infoCard}>
-                <Text style={styles.infoTitle}>Double Weeks</Text>
-                <Text style={styles.infoSubtitle}>
-                  Let every player pick two teams in a gameweek and score both. Set to 0 to switch off - weeks already played stay scored. To give one player their own number, use the edit button next to them in Pool Members.
-                </Text>
-                <View style={styles.doubleWeekRow}>
-                  <TouchableOpacity
-                    style={styles.counterButton}
-                    onPress={() => setAdminDoubleWeeks(Math.max(0, adminDoubleWeeks - 1))}
-                  >
-                    <Ionicons name="remove" size={20} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                  <Text style={styles.counterValue}>{adminDoubleWeeks}</Text>
-                  <TouchableOpacity
-                    style={styles.counterButton}
-                    onPress={() => setAdminDoubleWeeks(Math.min(5, adminDoubleWeeks + 1))}
-                  >
-                    <Ionicons name="add" size={20} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                  <View style={{ flex: 1 }} />
-                  <TouchableOpacity
-                    style={[styles.doubleWeekButton, adminDoubleWeeks === (pool?.double_weeks ?? 0) && styles.doubleWeekButtonDisabled]}
-                    onPress={handleSaveDoubleWeekAllowance}
-                    disabled={adminDoubleWeeks === (pool?.double_weeks ?? 0)}
-                  >
-                    <Text style={styles.doubleWeekButtonText}>Save</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-
-            <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>Session Code</Text>
-              <Text style={styles.infoSubtitle}>Share this code to invite friends</Text>
-              <View style={styles.sessionCodeContainer}>
-                <Text style={styles.sessionCode}>{pool?.session_code || '------'}</Text>
-                <TouchableOpacity 
-                  style={styles.copyButton}
-                  onPress={async () => {
-                    if (pool?.session_code) {
-                      await Clipboard.setStringAsync(pool.session_code);
-                      Toast.show({
-                        type: 'success',
-                        text1: 'Copied!',
-                        text2: 'Session code copied to clipboard',
-                      });
-                    }
-                  }}
-                >
-                  <Ionicons name="copy" size={20} color={colors.accent} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>Pool Members</Text>
-              {leaderboard.map((entry) => (
-                <View key={entry.user_id} style={styles.memberRow}>
-                  <View style={styles.memberAvatar}>
-                    <Text style={styles.memberAvatarText}>
-                      {entry.username[0].toUpperCase()}
-                    </Text>
-                  </View>
-                  <Text style={styles.memberName}>{entry.username}</Text>
-                  {entry.user_id === pool?.created_by && (
-                    <View style={styles.creatorBadge}>
-                      <Text style={styles.creatorBadgeText}>Creator</Text>
-                    </View>
-                  )}
-                  {isPoolCreator && (
-                    <TouchableOpacity
-                      style={{ marginLeft: 10, padding: 4 }}
-                      onPress={() => navigation.navigate('AdminEditPicks', {
-                        poolId,
-                        targetUserId: entry.user_id,
-                        targetUsername: entry.username,
-                      })}
-                    >
-                      <Ionicons name="create-outline" size={20} color={colors.accent} />
-                    </TouchableOpacity>
-                  )}
-                </View>
-              ))}
-            </View>
-
-            {/* Pool Actions */}
-            <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>Pool Actions</Text>
-              <View style={styles.poolActionsContainer}>
-                {isPoolCreator ? (
-                  <TouchableOpacity style={styles.deleteButton} onPress={handleDeletePool}>
-                    <Ionicons name="trash" size={20} color={colors.error} />
-                    <Text style={styles.deleteButtonText}>Delete Pool</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity style={styles.leaveButton} onPress={handleLeavePool}>
-                    <Ionicons name="exit" size={20} color={colors.warning} />
-                    <Text style={styles.leaveButtonText}>Leave Pool</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-          </>
-        )}
-
-        {/* Bottom spacing */}
-        <View style={{ height: 40 }} />
+        <View style={styles.inner}>{content}</View>
       </ScrollView>
+
+      {showBar ? (
+        <Animated.View
+          onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+          style={[
+            styles.bar,
+            isDark && styles.barDark,
+            { paddingBottom: space.md + insets.bottom },
+            {
+              transform: [
+                { translateY: barAnim.interpolate({ inputRange: [0, 1], outputRange: [barHeight || layout.buttonHeight.large * 2, 0] }) },
+              ],
+            },
+          ]}
+        >
+          <Button
+            label={barLabel}
+            variant="primary"
+            size="large"
+            icon={barSecondPick ? 'doubleWeek' : undefined}
+            loading={saving}
+            disabled={!barReady}
+            onPress={handleMakePick}
+          />
+        </Animated.View>
+      ) : null}
     </View>
+  );
+}
+
+const useStyles = makeStyles(({ colors, space, layout, elevation }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    paddingTop: space.lg,
+    paddingHorizontal: layout.gutter,
+    paddingBottom: space.xxxl,
+  },
+  // Centre on wide screens (layout.maxContentWidth).
+  inner: { flexGrow: 1, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' },
+  countSkeleton: { paddingHorizontal: space.lg, marginTop: space.lg, marginBottom: space.sm },
+  bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: space.md,
+    paddingHorizontal: space.lg,
+    backgroundColor: colors.surfaceRaised,
+    ...elevation.raised,
+  },
+  barDark: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+}));
+
+// Inside a pool the brand colours follow its league (theme/leagues.js).
+// The competition comes from the route when the pools list knows it, and
+// from the loaded pool otherwise.
+export default function PoolDetailScreen(props) {
+  const [competitionId, setCompetitionId] = useState(props.route.params?.competitionId ?? null);
+  const league = usePoolLeague(competitionId);
+  return (
+    <LeagueThemeProvider league={league}>
+      <PoolDetail {...props} onCompetition={setCompetitionId} />
+    </LeagueThemeProvider>
   );
 }

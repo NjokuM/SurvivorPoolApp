@@ -1,262 +1,260 @@
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StatusBar, RefreshControl, Animated } from 'react-native';
-import { useEffect, useState, useCallback, useRef } from 'react';
+// Home (the My pools tab). The original screen, rebuilt and expanded
+// (Michael, 2026-12-17): a greeting with your photo, the Active pools / Picks
+// needed counts, then your pools as cards.
+//
+// One or two pools: large cards with a preview (how your place has moved,
+// the teams you've picked). Three: the regular cards. More than three: the
+// first three, pools needing a pick first, and a See all button to the full
+// list (AllPools).
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import apiService from '../api/apiService';
-import { createStyles } from './styles/MyPoolsScreen.styles';
-import { EmptyState } from '../components/EmptyState';
+import { describeError } from '../api/errors';
+import Avatar from '../components/Avatar';
+import Button from '../components/Button';
+import EmptyState from '../components/EmptyState';
+import PoolCard from '../components/PoolCard';
+import { Skeleton } from '../components/Skeleton';
+import { useTheme, makeStyles, fontScale, tabular } from '../theme';
+import { pickUrgent, poolStatus } from '../utils/myPools';
+import { greeting, homeLayout, orderPools } from '../utils/poolPreview';
 
 export default function MyPoolsScreen({ route, navigation }) {
   const { userId } = route.params;
+  const styles = useStyles();
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-  
+  const insets = useSafeAreaInsets();
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [user, setUser] = useState(null);
   const [pools, setPools] = useState([]);
-  const spinValue = useRef(new Animated.Value(0)).current;
+  const [loadError, setLoadError] = useState(null);
 
-  const loadData = useCallback(async (showRefreshIndicator = false) => {
-    if (showRefreshIndicator) {
-      setRefreshing(true);
-      // Start spin animation
-      Animated.loop(
-        Animated.timing(spinValue, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        })
-      ).start();
-    }
-    
-    try {
-      const [userData, userPools] = await Promise.all([
-        apiService.getUser(userId),
-        apiService.getUserPoolsWithDetails(userId),
-      ]);
-      setUser(userData);
-      // Pools whose season has ended (or, for a lives pool, is already
-      // decided) move to the archive in the Profile tab instead of
-      // cluttering the active list here.
-      setPools(userPools.filter(pool => pool.is_active !== false));
-    } catch (error) {
-      console.error('Error loading pools:', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-      spinValue.setValue(0);
-    }
-  }, [userId, spinValue]);
+  const loadData = useCallback(
+    async (pull = false) => {
+      if (pull) setRefreshing(true);
+      try {
+        const [userData, userPools] = await Promise.all([
+          apiService.getUser(userId).catch(() => null),
+          apiService.getUserPoolsWithDetails(userId),
+        ]);
+        if (userData) setUser(userData);
+        // Pools whose season has ended move to Profile > Finished pools.
+        setPools(userPools.filter((pool) => pool.is_active !== false));
+        setLoadError(null);
+        // Look up each pool's league now so its colours show on the first frame.
+        [...new Set(userPools.map((p) => p.competition_id).filter(Boolean))].forEach((id) =>
+          apiService.getLeagueId(id).catch(() => {})
+        );
+      } catch (error) {
+        setLoadError(describeError(error));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [userId]
+  );
 
-  // Initial load
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
-  // Auto-refresh when screen comes into focus (after making pick, creating/joining pool)
+  // Refresh on return (after making a pick, creating or joining a pool).
   useFocusEffect(
     useCallback(() => {
-      if (!loading) {
-        loadData();
-      }
+      if (!loading) loadData();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loading])
   );
 
-  const onRefresh = useCallback(() => {
-    loadData(true);
-  }, [loadData]);
+  const now = new Date();
+  const statusOf = (pool) => poolStatus(pool, now);
+  const ordered = orderPools(pools, statusOf);
+  const layout = homeLayout(ordered.length);
+  const picksNeeded = pools.filter((p) => statusOf(p) === 'pickNeeded').length;
+  const name = user?.firstName || user?.userName || '';
 
-  const getDeadlineInfo = (pool) => {
-    if (!pool.earliestKickoff) {
-      return { text: 'No deadline', urgent: false };
-    }
-    
-    const now = new Date();
-    const deadline = new Date(pool.earliestKickoff);
-    const diff = deadline - now;
-    
-    if (diff <= 0) {
-      return { text: 'Games Started', urgent: true };
-    }
-    
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const days = Math.floor(hours / 24);
-    
-    if (days > 0) {
-      return { text: `${days}d ${hours % 24}h left`, urgent: days < 1 };
-    } else if (hours > 0) {
-      return { text: `${hours}h left`, urgent: hours < 6 };
-    } else {
-      const minutes = Math.floor(diff / (1000 * 60));
-      return { text: `${minutes}m left`, urgent: true };
-    }
-  };
+  const openPool = (pool) =>
+    navigation.navigate('PoolDetail', {
+      poolId: pool.pool_id || pool.id,
+      competitionId: pool.competition_id ?? null,
+      userId,
+      poolName: pool.name,
+    });
 
-  const getPickStatus = (pool) => {
-    // Check if user has made pick for current gameweek using data from API
-    return pool.hasCurrentPick ? 'picked' : 'pending';
-  };
-  
-  // Calculate picks needed count
-  const picksNeededCount = pools.filter(p => !p.hasCurrentPick).length;
-
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-        <ActivityIndicator size="large" color={colors.accent} />
-        <Text style={styles.loadingText}>Loading your pools...</Text>
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.greetingCol}>
+        <Text maxFontSizeMultiplier={fontScale.body} style={styles.greeting}>
+          {greeting(now)}
+        </Text>
+        {loading && !user ? (
+          <Skeleton.Bar width={140} height={28} style={styles.nameSkeleton} />
+        ) : (
+          <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.display} style={styles.name} accessibilityRole="header">
+            {name}
+          </Text>
+        )}
       </View>
+      <Pressable
+        onPress={() => navigation.navigate('Profile')}
+        accessibilityRole="button"
+        accessibilityLabel="Profile"
+        hitSlop={8}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Avatar name={name || '?'} uri={apiService.avatarUri(user)} size={48} />
+      </Pressable>
+    </View>
+  );
+
+  let body;
+  if (loading) {
+    body = (
+      <Skeleton.Group>
+        <View style={styles.stats}>
+          <Skeleton.Bar height={84} style={styles.statSkeleton} />
+          <Skeleton.Bar height={84} style={styles.statSkeleton} />
+        </View>
+        <Skeleton.Bar height={160} style={styles.cardSkeleton} />
+        <Skeleton.Bar height={160} style={styles.cardSkeleton} />
+      </Skeleton.Group>
+    );
+  } else if (loadError && pools.length === 0) {
+    body = (
+      <EmptyState
+        variant={loadError.kind === 'offline' ? 'offline' : 'error'}
+        title="Couldn’t load your pools"
+        body={loadError.message}
+        onRetry={() => loadData(true)}
+        retrying={refreshing}
+      />
+    );
+  } else if (pools.length === 0) {
+    body = (
+      <EmptyState
+        variant="screen"
+        icon="tabPools"
+        title="No pools yet"
+        body="Join a friend’s pool with an invite code, or create your own."
+        action={{ label: 'Join a pool', onPress: () => navigation.navigate('JoinPool', { userId }) }}
+        secondaryAction={{ label: 'Create a pool', onPress: () => navigation.navigate('CreatePoolCompetition', { userId }) }}
+      />
+    );
+  } else {
+    body = (
+      <>
+        <View style={styles.stats}>
+          <View style={styles.statCard}>
+            <Text maxFontSizeMultiplier={fontScale.display} style={styles.statValue}>
+              {pools.length}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
+              Active pools
+            </Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text
+              maxFontSizeMultiplier={fontScale.display}
+              style={[styles.statValue, picksNeeded > 0 && { color: colors.warningText }]}
+            >
+              {picksNeeded}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
+              Picks needed
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text maxFontSizeMultiplier={fontScale.body} style={styles.sectionTitle} accessibilityRole="header">
+            My pools
+          </Text>
+          {layout.seeAll ? (
+            <Button variant="text" size="small" label="See all" onPress={() => navigation.navigate('AllPools', { userId })} />
+          ) : null}
+        </View>
+
+        <View style={styles.cards}>
+          {ordered.slice(0, layout.shown).map((pool, index) => {
+            const status = statusOf(pool);
+            return (
+              <PoolCard
+                key={pool.pool_id || pool.id}
+                pool={pool}
+                status={status}
+                urgent={status === 'pickNeeded' && pickUrgent(pool, now)}
+                large={layout.large}
+                index={index}
+                now={now}
+                onPress={() => openPool(pool)}
+              />
+            );
+          })}
+        </View>
+
+        {layout.seeAll ? (
+          <Button
+            variant="secondary"
+            label={`See all ${pools.length} pools`}
+            onPress={() => navigation.navigate('AllPools', { userId })}
+            style={styles.seeAll}
+          />
+        ) : null}
+      </>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Welcome back,</Text>
-          <Text style={styles.username}>{user?.firstName || user?.userName || 'Player'}</Text>
-        </View>
-      </View>
-
+    <View style={styles.screen}>
       <ScrollView
-        style={styles.content}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.accent}
-            colors={[colors.accent]}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={() => loadData(true)} tintColor={colors.textSecondary} />
         }
       >
-        {/* Quick Stats */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{pools.length}</Text>
-            <Text style={styles.statLabel}>Active Pools</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{picksNeededCount}</Text>
-            <Text style={styles.statLabel}>Picks Needed</Text>
-          </View>
-        </View>
-
-        {/* Section Title */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>My Pools</Text>
-          <Text style={styles.sectionSubtitle}>Tap a pool to manage picks</Text>
-        </View>
-
-        {/* Pools List */}
-        {pools.length === 0 ? (
-          <EmptyState
-            type="noPools"
-            actionLabel="Join or Create Pool"
-            onAction={() => navigation.navigate('JoinCreate')}
-          />
-        ) : (
-          pools.map((pool) => {
-            const deadline = getDeadlineInfo(pool);
-            const pickStatus = getPickStatus(pool);
-            const livesLeft = pool.user_stats?.lives_left || pool.total_lives || 3;
-            
-            return (
-              <TouchableOpacity
-                key={pool.pool_id || pool.id}
-                style={styles.poolCard}
-                onPress={() => navigation.navigate('PoolDetail', { 
-                  poolId: pool.pool_id || pool.id, 
-                  userId,
-                  poolName: pool.name 
-                })}
-                activeOpacity={0.7}
-              >
-                {/* Pool Header */}
-                <View style={styles.poolHeader}>
-                  <View style={styles.poolTitleRow}>
-                    <Text style={styles.poolName}>{pool.name}</Text>
-                    {pickStatus === 'pending' && (
-                      <View style={[styles.statusBadge, styles.statusPending]}>
-                        <Ionicons name="alert-circle" size={12} color={colors.warning} />
-                        <Text style={[styles.statusText, { color: colors.warning }]}>
-                          Pick Needed
-                        </Text>
-                      </View>
-                    )}
-                    {pickStatus === 'picked' && (
-                      <View style={[styles.statusBadge, styles.statusPicked]}>
-                        <Ionicons name="checkmark-circle" size={12} color={colors.success} />
-                        <Text style={[styles.statusText, { color: colors.success }]}>
-                          Picked
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.poolDescription}>{pool.description}</Text>
-                </View>
-
-                {/* Pool Stats */}
-                <View style={styles.poolStatsRow}>
-                  <View style={styles.poolStat}>
-                    {pool.has_lives === false ? (
-                      <>
-                        <Text style={styles.poolStatValue}>{pool.user_stats?.total_points ?? 0}</Text>
-                        <Text style={styles.poolStatLabel}>Points</Text>
-                      </>
-                    ) : (
-                      <>
-                        <View style={styles.livesContainer}>
-                          {[...Array(livesLeft)].map((_, i) => (
-                            <Ionicons key={i} name="heart" size={16} color={colors.heart} />
-                          ))}
-                          {[...Array(Math.max(0, (pool.total_lives || 3) - livesLeft))].map((_, i) => (
-                            <Ionicons key={`e-${i}`} name="heart-outline" size={16} color={colors.heartEmpty} />
-                          ))}
-                        </View>
-                        <Text style={styles.poolStatLabel}>{livesLeft} Lives</Text>
-                      </>
-                    )}
-                  </View>
-                  
-                  <View style={styles.poolStatDivider} />
-                  
-                  <View style={styles.poolStat}>
-                    <Text style={styles.poolStatValue}>#{pool.user_stats?.rank || '-'}</Text>
-                    <Text style={styles.poolStatLabel}>Rank</Text>
-                  </View>
-                  
-                  <View style={styles.poolStatDivider} />
-                  
-                  <View style={styles.poolStat}>
-                    <Text style={[
-                      styles.poolStatValue, 
-                      deadline.urgent && { color: colors.warning }
-                    ]}>
-                      {deadline.text}
-                    </Text>
-                    <Text style={styles.poolStatLabel}>Deadline</Text>
-                  </View>
-                </View>
-
-                {/* Arrow indicator */}
-                <View style={styles.poolArrow}>
-                  <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-                </View>
-              </TouchableOpacity>
-            );
-          })
-        )}
-
-        {/* Bottom spacing */}
-        <View style={{ height: 100 }} />
+        {header}
+        {body}
       </ScrollView>
     </View>
   );
 }
+
+const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }) => ({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { flexGrow: 1, paddingHorizontal: layout.gutter, paddingBottom: space.xxxl },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xxl },
+  greetingCol: { flex: 1, minWidth: 0 },
+  greeting: { ...type.subhead, color: colors.textSecondary },
+  name: { ...type.title1, color: colors.textPrimary, marginTop: space.xxs },
+  nameSkeleton: { marginTop: space.xs },
+  pressed: { opacity: 0.7 },
+  stats: { flexDirection: 'row', gap: space.md },
+  statCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingVertical: space.lg,
+    alignItems: 'center',
+    ...elevation.flat,
+  },
+  statSkeleton: { flex: 1, borderRadius: radius.lg },
+  statValue: { ...type.title1, ...tabular, color: colors.brandText },
+  statLabel: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    marginTop: space.xxl,
+    marginBottom: space.sm,
+  },
+  sectionTitle: { ...type.title3, color: colors.textPrimary },
+  cards: { gap: space.md },
+  cardSkeleton: { borderRadius: radius.lg, marginTop: space.md },
+  seeAll: { marginTop: space.lg },
+}));
