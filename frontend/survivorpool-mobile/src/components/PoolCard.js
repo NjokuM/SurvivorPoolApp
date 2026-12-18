@@ -22,7 +22,6 @@ import Pill from './Pill';
 import { LivesHearts } from './StatBlock';
 import { TeamCrest } from './TeamLabel';
 import TeamResultChip from './TeamResultChip';
-import TintIcon from './TintIcon';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatRank, plural } from '../utils/format';
 import { deadlineCountdown } from '../utils/myPools';
@@ -102,7 +101,9 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
         style={[styles.card, status === 'out' && styles.cardMuted]}
       >
         <View style={styles.top}>
-          <TintIcon name={survivor ? 'survivor' : 'points'} tone={survivor ? 'lives' : 'brand'} size={large ? 40 : 36} />
+          {/* No tile behind the format icon (Michael, 2026-12-18: the tinted tiles
+              felt AI-made) - just the glyph, drawn at the tile's size. */}
+          <Icon name={survivor ? 'survivor' : 'points'} size={large ? 40 : 36} color={survivor ? 'lives' : 'brandText'} />
           <View style={styles.titleCol}>
             <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={large ? styles.nameLarge : styles.name}>
               {pool.name}

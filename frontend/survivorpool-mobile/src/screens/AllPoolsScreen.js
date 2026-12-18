@@ -14,7 +14,7 @@ import ListRow from '../components/ListRow';
 import Pill from '../components/Pill';
 import ScreenHeader from '../components/ScreenHeader';
 import Skeleton from '../components/Skeleton';
-import TintIcon from '../components/TintIcon';
+import Icon from '../components/Icon';
 import { useTheme, makeStyles } from '../theme';
 import { pickDeadline, pickUrgent, poolStatus, poolSubtitle } from '../utils/myPools';
 import { orderPools } from '../utils/poolPreview';
@@ -119,7 +119,7 @@ export default function AllPoolsScreen({ route, navigation }) {
             <ListRow
               key={pool.pool_id || pool.id}
               leading={
-                pool.has_lives === false ? <TintIcon name="points" /> : <TintIcon name="survivor" tone="lives" />
+                pool.has_lives === false ? <Icon name="points" size={32} color="brandText" /> : <Icon name="survivor" size={32} color="lives" />
               }
               title={pool.name}
               titleLines={1}
