@@ -21,6 +21,7 @@ Survivor / points pool app for European football. iOS app in `frontend/survivorp
 
 ## Rules for this project
 
+- **Keep the record current as you work.** Whenever a task changes a fact, rule, decision, design or workflow, update the file that records it in the same task - this file, the agent definitions in `.claude/agents/`, `internal-docs/` (design, product, operations) or memory - and delete or shorten guidance that has gone stale or is duplicated elsewhere. Small, accurate context beats long, outdated context (Michael, 2026-12-18).
 - **Merging to `main` deploys int and prod together.** Migrations run on container start, so a broken migration takes the whole backend down. New non-null columns need a `server_default`.
 - **Never break the app already on people's phones.** Older app versions keep calling the backend for weeks after a release. Only add endpoints and fields - don't rename or remove anything `src/api/apiService.js` uses, or make an existing request field required. If a change has to break the old shape, keep the old one working until the app version that stops using it has shipped.
 - **Hide UI behind a feature flag rather than deleting it.** Flags live in `frontend/survivorpool-mobile/src/config/features.js` (e.g. `historyTab`). They ship inside the app, so changing one needs a new build.

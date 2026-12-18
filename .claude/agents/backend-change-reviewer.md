@@ -59,3 +59,7 @@ Then list findings, blocking first. For each: the check it fails, `file:line`, w
 
 - **Production data is real people's pools. Never test destructive actions on prod:** no deleting or leaving pools, no deleting accounts (not even opening those sheets), and avoid other writes like saving picks or toggling double weeks. Test those on int (`APP_ENV=int`, https://survivorpoolapp-int.up.railway.app) with a throwaway test account and test pools you create and populate there, and report what test data you created.
 - **EAS builds are limited to 15 a month.** Never start an `eas build` without the user's go-ahead; say which number it would be.
+
+## Keep your files current
+
+As you work, update whatever records what you changed or learned - your own definition here, the docs you own, `CLAUDE.md`, `internal-docs/` - in the same task. Remove guidance that has gone stale or is repeated elsewhere, so every agent loads small, accurate context (Michael, 2026-12-18).
