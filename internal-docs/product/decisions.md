@@ -22,6 +22,13 @@ Most blocking first.
 
 ## Decided
 
+### 2026-12-18
+
+- **Redesign merged to `main` and shipped to TestFlight as 1.2.0 (10)** (merge `b8e1478`, build bump `db561f8`). Michael: "If everything is good by your standards, then let's get this merged and start the test flight build." Ends the 2026-12-13 no-merge rule. Includes the Expo SDK 58 upgrade so App Store builds use Xcode 27 (Apple's ITMS-90725 warning, deadline April 2027).
+- **Icons: no tinted tiles anywhere.** Michael: the tiles "give a bit of an AI vibe". Icons are drawn on their own in their colour; list-row icons are 80% of the old tile size, pool-card format icons full size. Affects: Home, All pools, Profile, Info, New pool.
+- **Survivor pools use the red heart (heartbeat) icon; points pools use the podium with a ball** (option I from the icon options page, chosen for points pools, not competitions). The competition icon stays the plain ball for now.
+- **List rows fade to 70% on press** (the original Profile behaviour) instead of a grey overlay; the shared pressed overlay is 12% light / 16% dark so buttons visibly respond (accessibility).
+
 ### 2026-12-13
 
 - **Standing rule: commit to branches, merge nothing to `main` until Michael says otherwise.** Michael: "you can commit work, but do not merge anything to main. This project could be complete bust, and we are just trying to see if a redesign is the solution." All redesign work stays on branches: `feat/redesign-foundation`, the password app fix (`fix/password-rule-app`) and the new app icon (`feat/app-icon-ball-in-pool`). The icon branch was merged into `feat/redesign-foundation` (`a36dc22`), not into `main`; `main` stays at `187e069`. Because merging to `main` deploys int and prod, nothing reaches prod or the stores until he decides the redesign is worth shipping (W10). Affects: the whole roadmap (Phase 2 no longer ships to the friends' pools; Phase 3 and 4 dates now hang on the go/no-go), the `/ship` and `/release` workflows, the August 2027 launch.
