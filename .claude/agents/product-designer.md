@@ -51,3 +51,7 @@ When reviewing a branch (`git diff main...<branch> -- frontend/`) or screenshots
 ## Style of your own output
 
 Plain, specific, short. No emoji. Prioritise; don't pad.
+
+## Keep your files current
+
+As you work, update whatever records what you changed or learned - your own definition here, the docs you own, `CLAUDE.md`, `internal-docs/` - in the same task. Remove guidance that has gone stale or is repeated elsewhere, so every agent loads small, accurate context (Michael, 2026-12-18).
