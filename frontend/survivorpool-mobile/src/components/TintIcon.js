@@ -3,8 +3,8 @@
 //
 // Michael, 2026-12-17: "I'd prefer the green icons we had going on".
 // Michael, 2026-12-18: no tinted tile behind them any more - it felt
-// AI-made. The glyph is drawn at the size the tile used to take, so rows
-// keep their alignment.
+// AI-made. The box keeps the tile's size so rows keep their alignment; the
+// glyph is 80% of it (Michael, 2026-12-18: full size looked heavy in lists).
 //
 // Props:
 //   ionicon   an Ionicons outline name (the original Profile glyphs)
@@ -29,13 +29,14 @@ export default function TintIcon({ ionicon, name, tone = 'brand', size = 32, wei
   const { colors } = useTheme();
   const styles = useStyles();
   const token = TONES[tone] ?? TONES.brand;
+  const glyph = Math.round(size * 0.8);
   return (
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       style={[styles.box, { width: size, height: size }, style]}
     >
-      {ionicon ? <Ionicons name={ionicon} size={size} color={colors[token]} /> : <Icon name={name} size={size} weight={weight} color={token} />}
+      {ionicon ? <Ionicons name={ionicon} size={glyph} color={colors[token]} /> : <Icon name={name} size={glyph} weight={weight} color={token} />}
     </View>
   );
 }
