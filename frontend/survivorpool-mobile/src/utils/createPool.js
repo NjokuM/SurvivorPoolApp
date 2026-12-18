@@ -93,8 +93,12 @@ export const TIMES_PER_TEAM_INFO =
   'How many times each player can pick the same team over the season. ' +
   'A low number stops everyone backing the favourites every week.';
 
-export const shareMessage = (poolName, code) =>
-  `Join my pool “${poolName}” on Survivor Pool. Invite code: ${code}`;
+// With the invite link (Michael, 2026-12-18) friends tap straight in; the
+// code stays for anyone typing it.
+export const shareMessage = (poolName, code, link) =>
+  link
+    ? `Join my pool “${poolName}” on Survivor Pool: ${link}\nInvite code: ${code}`
+    : `Join my pool “${poolName}” on Survivor Pool. Invite code: ${code}`;
 
 // The fields POST /pools/create gets. Description is no longer sent
 // (create-pool.md, C16); the rest is unchanged from the old screen.

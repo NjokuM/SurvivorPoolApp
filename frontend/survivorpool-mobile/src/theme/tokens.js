@@ -23,6 +23,9 @@ export const light = {
   borderStrong: nl[200],
   // Visible press feedback (Michael, 2026-12-18: 6% couldn't be seen)
   pressed: 'rgba(17,26,21,0.12)',
+  // QR codes are dark on white in both themes - cameras need the contrast
+  qrInk: '#000000',
+  qrPaper: '#FFFFFF',
   overlay: 'rgba(7,12,9,0.48)',
   skeleton: extra.skeletonLight,
   textPrimary: nl[900],
@@ -108,6 +111,8 @@ export const dark = {
   border: nd[200],
   borderStrong: nd[300],
   pressed: 'rgba(242,245,243,0.16)',
+  qrInk: '#000000',
+  qrPaper: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.6)',
   skeleton: extra.skeletonDark,
   textPrimary: nd[900],

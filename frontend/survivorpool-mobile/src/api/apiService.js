@@ -4,6 +4,7 @@
 import API from './api';
 import { storeTokens, storeUser, getAccessToken, clearAuth } from '../utils/tokenStorage';
 import { currentPickTeams, pickTrail, rankMovement } from '../utils/poolPreview';
+import { inviteLink } from '../utils/invites';
 import {
   MOCK_USERS,
   MOCK_POOLS,
@@ -508,6 +509,20 @@ export const joinPoolByCode = async (sessionCode, userId) => {
     throw toApiError(error);
   }
 };
+
+// Public preview of a pool from its invite code, for the "Join <pool>?"
+// screen: { code, name, format, competition, players }.
+export const getInvite = async (code) => {
+  try {
+    const res = await API.get(`/invites/${encodeURIComponent(code)}`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// The link a pool's QR code holds (https://<API host>/join/<CODE>).
+export const poolInviteLink = (code) => inviteLink(code, API.defaults.baseURL);
 
 export const createPool = async (poolData) => {
   if (USE_MOCK_DATA) {
@@ -1035,6 +1050,8 @@ export default {
   avatarUri,
   joinPool,
   joinPoolByCode,
+  getInvite,
+  poolInviteLink,
   createPool,
   leavePool,
   deletePool,

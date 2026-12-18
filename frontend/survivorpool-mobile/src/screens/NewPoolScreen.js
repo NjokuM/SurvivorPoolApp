@@ -16,6 +16,7 @@ import Button from '../components/Button';
 import Icon from '../components/Icon';
 import TintIcon from '../components/TintIcon';
 import { toast } from '../components/feedback/toast';
+import apiService from '../api/apiService';
 import { createPoolDraft } from '../context/createPoolDraft';
 import { shareMessage } from '../utils/createPool';
 import { useTheme, makeStyles, fontScale } from '../theme';
@@ -65,7 +66,7 @@ function Success({ navigation, userId, created }) {
     setSharing(true);
     try {
       // Dismissing the sheet does nothing; no toast after sharing.
-      await Share.share({ message: shareMessage(created.name, created.code) });
+      await Share.share({ message: shareMessage(created.name, created.code, apiService.poolInviteLink(created.code)) });
     } catch (error) {
       if (__DEV__) console.warn('Share failed:', error);
     } finally {

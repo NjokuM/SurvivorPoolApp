@@ -1,12 +1,14 @@
 // Pool screen, Info tab. Today's content, lightly restyled with the shared
 // components (the full Info redesign is a separate piece of work). Copy
 // follows voice.md C9 and C10 where a label changed.
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import apiService from '../../api/apiService';
 import Avatar from '../../components/Avatar';
 import TintIcon from '../../components/TintIcon';
 import Button from '../../components/Button';
 import IconButton from '../../components/IconButton';
+import InviteQrSheet from '../../components/InviteQrSheet';
 import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import ListRow from '../../components/ListRow';
@@ -39,6 +41,7 @@ export default function InfoTab({
   onDelete,
 }) {
   const styles = useStyles();
+  const [qrOpen, setQrOpen] = useState(false);
   const isPointsPool = pool?.has_lives === false;
   const limit = pool?.max_picks_per_team || 2;
   const savedDoubleWeeks = pool?.double_weeks ?? 0;
@@ -93,7 +96,11 @@ export default function InfoTab({
         </ListGroup>
       ) : null}
 
-      <ListGroup header="Invite code" style={styles.gap} footer="Share this code to invite friends.">
+      <ListGroup
+        header="Invite code"
+        style={styles.gap}
+        footer="Share the code, or show the QR code to people nearby."
+      >
         <ListRow
           leading={<TintIcon name="inviteCode" />}
           title={pool?.session_code ?? ''}
@@ -101,7 +108,19 @@ export default function InfoTab({
           trailing={<IconButton icon="copy" size="sm" placement="inline" label="Copy invite code" onPress={onCopyCode} />}
           style={styles.codeRow}
         />
+        <ListRow
+          leading={<TintIcon name="qrCode" />}
+          title="Show QR code"
+          chevron
+          onPress={() => setQrOpen(true)}
+        />
       </ListGroup>
+      <InviteQrSheet
+        visible={qrOpen}
+        onClose={() => setQrOpen(false)}
+        poolName={pool?.name ?? ''}
+        code={pool?.session_code ?? ''}
+      />
 
       <ListGroup header="Players" style={styles.gap}>
         {leaderboard.map((entry) => {
