@@ -103,7 +103,7 @@ function Success({ navigation, userId, created }) {
             onLongPress={copyCode}
             accessibilityLabel={`Invite code, ${created.code.split('').join(' ')}`}
             accessibilityHint="Long press to copy"
-            style={styles.codeCard}
+            style={({ pressed }) => [styles.codeCard, pressed && styles.codeCardPressed]}
           >
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.codeLabel}>
               Invite code
@@ -170,6 +170,7 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     backgroundColor: colors.surface,
     ...elevation.flat,
   },
+  codeCardPressed: { opacity: 0.7 },
   codeLabel: { ...type.footnoteStrong, color: colors.textSecondary },
   code: { ...type.code, color: colors.textPrimary, marginTop: space.xs },
   // Pinned above the tab bar.
