@@ -34,6 +34,7 @@ class TestPreview:
         res = await client.get("/invites/9EC60A")
         assert res.status_code == 200
         assert res.json() == {
+            "pool_id": pub_pool.id,
             "code": "9EC60A",
             "name": "The Crown <Sunday> League",
             "format": "points",

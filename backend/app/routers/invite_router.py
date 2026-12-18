@@ -78,6 +78,9 @@ async def find_invite(db: AsyncSession, code: str) -> dict | None:
             await db.execute(select(Competition.name).where(Competition.id == pool.competition_id))
         ).scalar_one_or_none()
     return {
+        # Anyone holding the code can join, so the id reveals nothing new;
+        # the app uses it to open the pool for someone already in it.
+        "pool_id": pool.id,
         "code": code,
         "name": pool.name,
         "format": "survivor" if pool.has_lives else "points",
