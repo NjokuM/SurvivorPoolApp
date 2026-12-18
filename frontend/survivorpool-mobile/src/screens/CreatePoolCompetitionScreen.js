@@ -19,18 +19,27 @@ import {
   latestSeasonPerLeague,
   sortForCreatePool,
 } from '../utils/createPool';
-import { makeStyles } from '../theme';
+import { makeStyles, useTheme } from '../theme';
+import { leagueLogoTint } from '../theme/leagues';
 
-function Crest({ uri }) {
+function Crest({ uri, tint }) {
   const styles = useStyles();
   const [failed, setFailed] = useState(false);
   if (!uri || failed) return <Icon name="competition" size="lg" color="textTertiary" />;
-  return <Image source={{ uri }} style={styles.crest} resizeMode="contain" onError={() => setFailed(true)} />;
+  return (
+    <Image
+      source={{ uri }}
+      style={[styles.crest, tint && { tintColor: tint }]}
+      resizeMode="contain"
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export default function CreatePoolCompetitionScreen({ route, navigation }) {
   const { userId } = route.params ?? {};
   const styles = useStyles();
+  const { isDark } = useTheme();
   const draft = useCreatePoolDraft();
   const [competitions, setCompetitions] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | loaded | error
@@ -134,7 +143,7 @@ export default function CreatePoolCompetitionScreen({ route, navigation }) {
               return (
                 <ListRow
                   key={competition.id}
-                  leading={<Crest uri={competition.logo} />}
+                  leading={<Crest uri={competition.logo} tint={leagueLogoTint(competition.external_id, isDark)} />}
                   title={competition.name}
                   subtitle={between ? BETWEEN_SEASONS_NOTE : competition.country || undefined}
                   disabled={between}
