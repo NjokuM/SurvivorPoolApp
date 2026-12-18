@@ -27,6 +27,8 @@ export const light = {
   // Visible press feedback (Michael, 2026-12-18: 6% couldn't be seen)
   pressed: 'rgba(17,26,21,0.12)',
   overlay: 'rgba(7,12,9,0.48)',
+  // Full-screen photo viewer backdrop (2026-12-18)
+  overlayStrong: 'rgba(0,0,0,0.88)',
   skeleton: extra.skeletonLight,
   textPrimary: nl[900],
   textSecondary: nl[600],
@@ -113,6 +115,7 @@ export const dark = {
   borderStrong: nd[300],
   pressed: 'rgba(242,245,243,0.16)',
   overlay: 'rgba(0,0,0,0.6)',
+  overlayStrong: 'rgba(0,0,0,0.88)',
   skeleton: extra.skeletonDark,
   textPrimary: nd[900],
   textSecondary: nd[700],

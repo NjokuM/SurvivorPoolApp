@@ -5,7 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { useTheme, makeStyles, fontScale } from '../theme';
-import Avatar from '../components/Avatar';
+import { HoldToViewAvatar } from '../components/AvatarViewer';
 import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
 import ScreenHeader from '../components/ScreenHeader';
@@ -197,10 +197,10 @@ export default function ProfileScreen({ route, navigation }) {
         <ScreenHeader.LargeTitle title="Profile" />
         {/* Who's signed in */}
         <ListGroup>
+          {/* Not a link to Edit profile (that's the row below); hold the
+              photo to see it full size (Michael, 2026-12-18). */}
           <ListRow
-            leading={<Avatar name={name || '?'} uri={apiService.avatarUri(user)} size="lg" />}
-            onPress={() => navigation.navigate('EditProfile', { userId })}
-            accessibilityHint="Opens Edit profile"
+            leading={<HoldToViewAvatar name={name || '?'} uri={apiService.avatarUri(user)} size="lg" />}
             title={name}
             subtitle={user?.email}
             titleLines={1}
