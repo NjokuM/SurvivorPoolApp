@@ -79,6 +79,8 @@ export const crimson = {
   400: '#FF4D7D',
   // Dark-mode hearts: a true red, not pink, and apart from dangerText
   // (design review 2026-12-18).
+  // Lives text in dark mode (lighter than the hearts, for 4.5:1 on pills)
+  450: '#FF5C78',
   500: '#F0304F',
   600: '#D7144E',
   700: '#B30E40',
@@ -110,7 +112,7 @@ export const blue = {
 export const extra = {
   brandSubtleDark: '#12301F',
   skeletonLight: '#E8EDEA',
-  skeletonDark: '#1F2823',
+  skeletonDark: '#1F1F22', // plain grey, like the dark neutrals (2026-12-18)
   onAccent: '#04210F',
   toastBgLight: '#1C2620',
   shadow: '#08120C',

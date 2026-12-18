@@ -374,13 +374,25 @@ describe('live table view', () => {
   });
 });
 
-describe('tableStartsTitle', () => {
-  const { tableStartsTitle } = require('../src/utils/pool');
-  // Design review 2026-12-18: a pool that began at Gameweek 16 said
-  // "starts after Gameweek 1".
-  it('names the pool’s own first gameweek', () => {
-    expect(tableStartsTitle(16)).toBe('The table starts after Gameweek 16');
-    expect(tableStartsTitle(1)).toBe('The table starts after Gameweek 1');
-    expect(tableStartsTitle(null)).toBe('The table starts after the first gameweek');
+describe('starting tables', () => {
+  const { startingTable, startingTeamTable } = require('../src/utils/pool');
+  // Michael, 2026-12-18: before any results the tables list everyone at 0,
+  // alphabetically, instead of an empty message.
+  it('lists every player alphabetically with no rank yet', () => {
+    const rows = startingTable([
+      { user_id: 1, username: 'zoe', rank: 1 },
+      { user_id: 2, username: 'Alex', rank: 1 },
+      { user_id: 3, username: 'ben', rank: 1 },
+    ]);
+    expect(rows.map((r) => [r.username, r.rank])).toEqual([
+      ['Alex', null],
+      ['ben', null],
+      ['zoe', null],
+    ]);
+  });
+
+  it('lists every team alphabetically', () => {
+    const rows = startingTeamTable([{ team_name: 'Wolves' }, { team_name: 'Arsenal' }, { team_name: 'brentford' }]);
+    expect(rows.map((r) => r.team_name)).toEqual(['Arsenal', 'brentford', 'Wolves']);
   });
 });

@@ -229,7 +229,7 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     paddingVertical: space.sm,
     paddingLeft: space.lg + layout.leadingSlot + space.md,
     paddingRight: space.lg,
-    backgroundColor: colors.surfaceSunken,
+    backgroundColor: colors.fillMuted, // not a hole in dark mode
   },
   gwColumn: { minWidth: layout.pool.gwColumn },
   gwText: { ...type.footnoteStrong, ...tabular, color: colors.textSecondary },

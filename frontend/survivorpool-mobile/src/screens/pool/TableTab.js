@@ -17,7 +17,7 @@ import SegmentedControl from '../../components/SegmentedControl';
 import TableRow, { TableHeader } from '../../components/TableRow';
 import { makeStyles, fontScale, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
-import { isOut, isSharedRank, recordFor, tableStartsTitle, withLiveRecord } from '../../utils/pool';
+import { isOut, isSharedRank, recordFor, startingTable, startingTeamTable, withLiveRecord } from '../../utils/pool';
 
 const SEGMENTS = [
   { key: 'players', label: 'Players' },
@@ -64,7 +64,6 @@ export default function TableTab({
       {view === 'players' ? (
         <PlayersTable
           survivor={survivor}
-          startGameweek={pool?.start_gameweek}
           userId={userId}
           leaderboard={showLive ? liveLeaderboard : leaderboard}
           live={showLive}
@@ -89,7 +88,7 @@ export default function TableTab({
   );
 }
 
-function PlayersTable({ survivor, startGameweek, userId, leaderboard, live, hideCount, movementOf, allPoolPicks, onOpenPlayer, styles }) {
+function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movementOf, allPoolPicks, onOpenPlayer, styles }) {
   const variant = survivor ? 'survivor' : 'points';
   const anyResults = allPoolPicks.some((p) => p.result);
 
@@ -101,7 +100,7 @@ function PlayersTable({ survivor, startGameweek, userId, leaderboard, live, hide
       live ? entry.liveRecord : null
     );
     const out = isOut(entry, survivor);
-    const shared = isSharedRank(leaderboard, entry);
+    const shared = entry.rank != null && isSharedRank(leaderboard, entry);
     return (
       <TableRow
         key={entry.user_id}
@@ -133,19 +132,9 @@ function PlayersTable({ survivor, startGameweek, userId, leaderboard, live, hide
     <>
       {hideCount ? null : <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />}
       <ListGroup>
-        {/* Column headings only once there's something under them. */}
-        {anyResults ? <TableHeader variant={variant} movementSlot={movementSlot} divider={false} /> : null}
-        {anyResults ? (
-          stillIn.map(row)
-        ) : (
-          <EmptyState
-            variant="inline"
-            icon="table"
-            duotoneColor="brand"
-            title={tableStartsTitle(startGameweek)}
-            body="Everyone is level until the first results come in."
-          />
-        )}
+        <TableHeader variant={variant} movementSlot={movementSlot} divider={false} />
+        {/* Before any results everyone is listed at 0, alphabetically. */}
+        {anyResults ? stillIn.map(row) : startingTable(leaderboard).map(row)}
       </ListGroup>
       {anyResults && outPlayers.length ? (
         <ListGroup header="Out" style={styles.outGroup}>
@@ -158,23 +147,15 @@ function PlayersTable({ survivor, startGameweek, userId, leaderboard, live, hide
 }
 
 function TeamsTable({ teamLeaderboard, hideCount, movementOf, failed, onRetry, onOpenTeam, styles }) {
-  const anyPicked = teamLeaderboard.some((t) => t.times_picked > 0);
+  // Until a picked game has been played, every team is level at 0: list them
+  // alphabetically with no rank (Michael, 2026-12-18).
+  const anyPlayed = teamLeaderboard.some((t) => t.wins + t.draws + t.losses > 0);
   const moved = (team, index) => (movementOf && team.times_picked ? movementOf(team.team_id, index + 1) : 0);
   const movementSlot = teamLeaderboard.some((t, i) => moved(t, i) !== 0);
 
   let content;
   if (failed) {
     content = <EmptyState variant="error" inline title="Couldn’t load the teams" onRetry={onRetry} />;
-  } else if (!anyPicked) {
-    content = (
-      <EmptyState
-        variant="inline"
-        icon="table"
-        duotoneColor="brand"
-        title="No teams picked yet"
-        body="Teams appear here once players have picked them."
-      />
-    );
   }
 
   return (
@@ -183,13 +164,15 @@ function TeamsTable({ teamLeaderboard, hideCount, movementOf, failed, onRetry, o
       <ListGroup>
         <TableHeader variant="teams" movementSlot={movementSlot} divider={false} />
         {content ??
-          teamLeaderboard.map((team, index) => {
-            const notPicked = !team.times_picked;
+          // Before any picks every team is listed at 0, alphabetically.
+          (anyPlayed ? teamLeaderboard : startingTeamTable(teamLeaderboard)).map((team, index) => {
+            // Before anything is played every row reads 0, not "Not picked yet".
+            const notPicked = anyPlayed && !team.times_picked;
             return (
               <TableRow
                 key={team.team_id}
                 variant="teams"
-                rank={index + 1}
+                rank={anyPlayed ? index + 1 : null}
                 team={{ id: team.team_id, name: team.team_name, short_name: team.short_name, logo: team.logo }}
                 played={team.wins + team.draws + team.losses}
                 won={team.wins}
@@ -200,8 +183,8 @@ function TeamsTable({ teamLeaderboard, hideCount, movementOf, failed, onRetry, o
                 notPicked={notPicked}
                 movement={moved(team, index)}
                 movementSlot={movementSlot}
-                onPress={notPicked ? undefined : () => onOpenTeam(team)}
-                accessibilityHint={notPicked ? undefined : 'Opens who picked them.'}
+                onPress={team.times_picked ? () => onOpenTeam(team) : undefined}
+                accessibilityHint={team.times_picked ? 'Opens who picked them.' : undefined}
               />
             );
           })}

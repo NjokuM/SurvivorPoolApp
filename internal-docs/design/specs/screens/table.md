@@ -133,8 +133,8 @@ Background `bg`, gutter 16, `space.lg` top, `space.xxxl` bottom.
 |---|---|---|
 | Table | Loading | Segmented control drawn; count line a 64 x 12 bar; `TableSkeleton`: header row drawn for real, 8 rows each with a 16 x 14 rank bar, 96 x 16 name bar and a 120 x 14 bar on the right. |
 | Table | Tie (W5) | Shared ranks show "=1" on each tied row, next rank skips ("=1", "=1", "3"). Footnote explains the order. |
-| Table | Before any results | `EmptyState` `inline` inside the container: `RankingIcon` duotone 32 (second tone `brand`), "The table starts after Gameweek 1", "Everyone is level until the first results come in." Segmented control stays. |
-| Table | Teams, no picks yet | Same inline empty state, title "No teams picked yet", body "Teams appear here once players have picked them." |
+| Table | Before any results | No empty state (Michael, 2026-12-18): every player listed at 0, alphabetically, rank column "–", header row shown. Fills in as results come. |
+| Table | Teams, no picks yet | Every team listed at 0, alphabetically, rank "–", rows marked not picked. |
 | Table | Load error / offline | Whole pool screen, as `pool-summary.md` 3.2. |
 | Table | Refresh failed | Toast "Couldn't refresh" / "Check your connection and try again." |
 | Player picks | Loading | Header title from navigation params (no skeleton needed). Stats container with three 48 x 22 + 64 x 12 skeleton pairs; list of 6 `Skeleton.Row`s. |
@@ -155,7 +155,7 @@ Background `bg`, gutter 16, `space.lg` top, `space.xxxl` bottom.
 | Footnote, survivor | Ranked by lives left, then points, goal difference and goals scored. A missed week costs a life. |
 | Footnote, teams | Points players have earned picking each team. Level on points: goal difference, then times picked. |
 | Never picked | Not picked yet |
-| Empty | The table starts after Gameweek 1 / Everyone is level until the first results come in. / No teams picked yet / Teams appear here once players have picked them. |
+| Empty | None - both tables list everyone at 0, alphabetically, before any results. |
 | Player picks subtitle | PL POOL |
 | Stat labels | Points / Rank / Goal difference / 3 lives left / Out in Gameweek 12 |
 | Summary line | 11 won, 4 drew, 0 lost · 35 goals scored |
