@@ -37,6 +37,8 @@ import AdminEditPicksScreen from './src/screens/AdminEditPicksScreen';
 import ArchivedPoolsScreen from './src/screens/ArchivedPoolsScreen';
 import TeamPicksScreen from './src/screens/TeamPicksScreen';
 import PlayerPicksScreen from './src/screens/PlayerPicksScreen';
+import JoinInviteScreen from './src/screens/JoinInviteScreen';
+import { onPendingInvite, startInviteListeners, takePendingInvite } from './src/utils/pendingInvite';
 import { FEATURES } from './src/config/features';
 
 // Dev-only component gallery, loaded only when its flag is on.
@@ -59,9 +61,21 @@ authEvents.onSessionExpired = () => {
 };
 
 // Bottom Tab Navigator (Main App after login)
-function MainTabs({ route }) {
+function MainTabs({ route, navigation }) {
   const { userId } = route.params;
   const theme = useAppTheme();
+
+  // A pool invite (QR link, or one carried through installing the app) waits
+  // until someone is signed in; this is the first screen after sign-in, so
+  // show "Join <pool>?" from here (Michael, 2026-12-18).
+  useEffect(() => {
+    const show = async () => {
+      const code = await takePendingInvite();
+      if (code) navigation.navigate('JoinInvite', { code, userId });
+    };
+    show();
+    return onPendingInvite(() => show());
+  }, [navigation, userId]);
 
   // Every path into the authenticated app (login, signup, Google, Apple,
   // or a silently-restored session) lands here, so this is the one place
@@ -155,6 +169,7 @@ function AppNavigator({ initialRouteName, initialMainParams }) {
         <Stack.Screen name="AllPools" component={AllPoolsScreen} />
         <Stack.Screen name="TeamPicks" component={TeamPicksScreen} />
         <Stack.Screen name="PlayerPicks" component={PlayerPicksScreen} />
+        <Stack.Screen name="JoinInvite" component={JoinInviteScreen} />
         <Stack.Screen name="JoinPool" component={JoinPoolScreen} />
         <Stack.Screen name="CreatePoolCompetition" component={CreatePoolCompetitionScreen} />
         <Stack.Screen name="CreatePoolFormat" component={CreatePoolFormatScreen} />
@@ -192,6 +207,7 @@ export default function App() {
       // Silently resume a persisted session (season-long refresh token) so
       // users land straight in the app instead of re-entering credentials.
       const user = await apiService.restoreSession();
+      startInviteListeners({ signedIn: Boolean(user) });
       if (isMounted && user) {
         setInitialRouteName('Main');
         setInitialMainParams({ userId: user.id });

@@ -47,6 +47,7 @@ import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
 import { PlusCircleIcon } from 'phosphor-react-native/src/icons/PlusCircle';
 import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
 import { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
+import { QrCodeIcon } from 'phosphor-react-native/src/icons/QrCode';
 import { RankingIcon } from 'phosphor-react-native/src/icons/Ranking';
 import { RepeatIcon } from 'phosphor-react-native/src/icons/Repeat';
 import { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
@@ -94,6 +95,7 @@ const ICONS = {
   rankSame: { component: MinusIcon, color: 'textTertiary' },
   admin: { component: CrownIcon, color: 'brandText' },
   inviteCode: { component: TicketIcon, color: NEUTRAL },
+  qrCode: { component: QrCodeIcon, color: NEUTRAL }, // pool invite QR (2026-12-18)
   share: { component: Platform.OS === 'ios' ? ExportIcon : ShareNetworkIcon, color: NEUTRAL },
   copy: { component: CopyIcon, color: NEUTRAL },
   survivor: { component: HeartbeatIcon, color: 'lives', duotone: 'lives' }, // a heart that's still beating (Michael, 2026-12-16)
