@@ -24,7 +24,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import Icon from './Icon';
 import { Skeleton } from './Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
-import { dark } from '../theme/tokens';
 
 const isUnknown = (v) => v === null || v === undefined || v === '';
 
@@ -130,8 +129,9 @@ StatBlock.Row = Row;
 export function LivesHearts({ left = 0, total = 0, tone = 'default', size = 'sm', style }) {
   const styles = useStyles();
   const onBrand = tone === 'onBrand';
-  // The hero is dark in both themes, so it uses the dark `lives` value.
-  const have = onBrand ? dark.lives : 'lives';
+  // On the team-coloured hero the hearts are white: red on a red team's
+  // card (Roma, Arsenal) was unreadable (design review 2026-12-18).
+  const have = onBrand ? 'onBrand' : 'lives';
   const lost = onBrand ? 'onBrandSecondary' : 'textTertiary';
   return (
     <View style={[styles.hearts, style]} accessible={false} importantForAccessibility="no-hide-descendants">

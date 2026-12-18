@@ -16,10 +16,11 @@ const BLOCKS = [
   { x: 160, y: 188, width: 64, height: 32 },
 ];
 const STEP_LINES = 'M96 168 V220 M160 188 V220';
-// The ball on the top step: rim, centre pentagon, seams out to the rim.
-const BALL = { cx: 128, cy: 72, r: 40 };
-const PENTAGON = 'M128 56 L143.2 67.1 L137.4 84.9 L118.6 84.9 L112.8 67.1 Z';
-const SEAMS = 'M128 56 L128 32 M143.2 67.1 L166 59.6 M137.4 84.9 L151.5 104.4 M118.6 84.9 L104.5 104.4 M112.8 67.1 L90 59.6';
+// The ball rests on the top step (design review 2026-12-18: it floated and
+// read as a star). Seams stop short of the rim, like Phosphor's SoccerBall.
+const BALL = { cx: 128, cy: 82, r: 40 };
+const PENTAGON = 'M128 65.2 L144 76.8 L137.9 95.6 L118.1 95.6 L112 76.8 Z';
+const SEAMS = 'M128 65.2 L128 50.8 M144 76.8 L157.7 72.4 M137.9 95.6 L146.3 107.2 M118.1 95.6 L109.7 107.2 M112 76.8 L98.3 72.4';
 const MASK_BLACK = 'black';
 const MASK_WHITE = 'white';
 

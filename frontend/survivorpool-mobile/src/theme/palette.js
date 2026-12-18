@@ -77,6 +77,9 @@ export const red = {
 export const crimson = {
   300: '#FF6E93',
   400: '#FF4D7D',
+  // Dark-mode hearts: a true red, not pink, and apart from dangerText
+  // (design review 2026-12-18).
+  500: '#F0304F',
   600: '#D7144E',
   700: '#B30E40',
   100: '#FCE4EC',
