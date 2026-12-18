@@ -16,7 +16,6 @@ import Avatar from '../components/Avatar';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PoolCard from '../components/PoolCard';
-import StatBlock from '../components/StatBlock';
 import { Skeleton } from '../components/Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { pickUrgent, poolStatus } from '../utils/myPools';
@@ -149,25 +148,28 @@ export default function MyPoolsScreen({ route, navigation }) {
   } else {
     body = (
       <>
-        {/* One card, same as Profile's Lifetime stats (design review
-            2026-12-18). Picks needed turns amber only when there's one to make. */}
+        {/* Two cards with brand-green numbers (Michael, 2026-12-18: kept as
+            they were - he likes the green). */}
         <View style={styles.stats}>
-          <StatBlock.Row>
-            <StatBlock value={pools.length} label="Active pools" />
-            <StatBlock
-              value={
-                picksNeeded > 0 ? (
-                  <Text maxFontSizeMultiplier={fontScale.display} style={styles.picksNeeded}>
-                    {picksNeeded}
-                  </Text>
-                ) : (
-                  picksNeeded
-                )
-              }
-              valueLabel={String(picksNeeded)}
-              label="Picks needed"
-            />
-          </StatBlock.Row>
+          <View style={styles.statCard}>
+            <Text maxFontSizeMultiplier={fontScale.display} style={styles.statValue}>
+              {pools.length}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
+              Active pools
+            </Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text
+              maxFontSizeMultiplier={fontScale.display}
+              style={[styles.statValue, picksNeeded > 0 && { color: colors.warningText }]}
+            >
+              {picksNeeded}
+            </Text>
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
+              Picks needed
+            </Text>
+          </View>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -225,13 +227,18 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   name: { ...type.title1, color: colors.textPrimary, marginTop: space.xxs },
   nameSkeleton: { marginTop: space.xs },
   pressed: { opacity: 0.7 },
-  stats: {
+  stats: { flexDirection: 'row', gap: space.md },
+  statCard: {
+    flex: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    padding: space.lg,
+    paddingVertical: space.lg,
+    alignItems: 'center',
     ...elevation.flat,
   },
-  picksNeeded: { ...type.title2, ...tabular, color: colors.warningText },
+  statSkeleton: { flex: 1, borderRadius: radius.lg },
+  statValue: { ...type.title1, ...tabular, color: colors.brandText },
+  statLabel: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
