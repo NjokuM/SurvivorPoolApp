@@ -513,7 +513,7 @@ function DoubleWeekCard({ gameweek, doubleWeeks, doubleOn, draft, open, weekPick
   );
 }
 
-const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation, isDark }) => {
+const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }) => {
   const p = layout.pool;
   return {
     title: { ...type.title2, color: colors.textPrimary },
@@ -620,7 +620,7 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation, 
       paddingHorizontal: space.md,
       borderRadius: radius.full,
       // On the blue double-week card: raised, not near-black, in dark mode.
-      backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
+      backgroundColor: colors.fillMuted,
       maxWidth: '100%',
     },
     chipActive: { backgroundColor: colors.brandSubtle },

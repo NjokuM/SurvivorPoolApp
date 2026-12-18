@@ -29,7 +29,9 @@ import { movementLabel } from '../utils/poolPreview';
 
 const PILLS = {
   pickNeeded: (urgent) => ({ tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }),
-  picked: () => ({ tone: 'win', icon: 'picked', label: 'Picked' }),
+  // Quiet, same as All pools, so amber "Pick needed" stands out (design
+  // review 2026-12-18).
+  picked: () => ({ tone: 'neutral', icon: 'picked', label: 'Picked' }),
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
@@ -216,7 +218,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   );
 }
 
-const useStyles = makeStyles(({ colors, space, radius, type, elevation, isDark }) => ({
+const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -235,7 +237,7 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation, isDark }
     alignItems: 'center',
     // Darker inset in light mode; in dark a near-black inset reads as a
     // hole, so it's the raised shade (dark-mode review, 2026-12-17).
-    backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
+    backgroundColor: colors.fillMuted,
     borderRadius: radius.md,
     paddingVertical: space.md,
     marginTop: space.lg,

@@ -19,6 +19,9 @@ export const light = {
   surface: nl[0],
   surfaceRaised: nl[0],
   surfaceSunken: nl[50],
+  // Insets that sit on a card - pills, stat strips, chips. Raised (not
+  // sunken) in dark mode so they don't read as holes (design review 2026-12-18).
+  fillMuted: nl[50],
   border: nl[150],
   borderStrong: nl[200],
   // Visible press feedback (Michael, 2026-12-18: 6% couldn't be seen)
@@ -105,6 +108,7 @@ export const dark = {
   surface: nd[100],
   surfaceRaised: nd[150],
   surfaceSunken: nd[0],
+  fillMuted: nd[150],
   border: nd[200],
   borderStrong: nd[300],
   pressed: 'rgba(242,245,243,0.16)',

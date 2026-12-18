@@ -73,7 +73,7 @@ const TextField = forwardRef(function TextField(
 
 export default TextField;
 
-const useStyles = makeStyles(({ colors, space, radius, type, layout, isDark }) => ({
+const useStyles = makeStyles(({ colors, space, radius, type, layout }) => ({
   label: { ...type.footnoteStrong, color: colors.textSecondary, marginBottom: space.xs },
   labelRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm, marginBottom: space.xs },
   labelInRow: { flexShrink: 1, marginBottom: 0 },
@@ -82,7 +82,7 @@ const useStyles = makeStyles(({ colors, space, radius, type, layout, isDark }) =
     flexDirection: 'row',
     alignItems: 'center',
     // Dark mode: lifted off the background instead of sunk below it.
-    backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
+    backgroundColor: colors.fillMuted,
     borderRadius: radius.md,
     borderWidth: 2,
   },
