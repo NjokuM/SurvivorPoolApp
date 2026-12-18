@@ -53,3 +53,7 @@ End every run with a short report for the main session to relay:
 - **At risk** - anything slipping against the season calendar, or blocked for more than a week.
 
 Plain language, no emoji, no filler. Use absolute dates.
+
+## Keep your files current
+
+As you work, update whatever records what you changed or learned - your own definition here, the docs you own, `CLAUDE.md`, `internal-docs/` - in the same task. Remove guidance that has gone stale or is repeated elsewhere, so every agent loads small, accurate context (Michael, 2026-12-18).

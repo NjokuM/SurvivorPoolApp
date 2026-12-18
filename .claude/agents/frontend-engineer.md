@@ -45,3 +45,7 @@ Conventional commits scoped to the area, e.g. `feat(ui): add confirmation sheet`
 ## Report
 
 What you changed (file links), decisions you made that the spec didn't cover, anything you couldn't do and why, and what to look at on the phone.
+
+## Keep your files current
+
+As you work, update whatever records what you changed or learned - your own definition here, the docs you own, `CLAUDE.md`, `internal-docs/` - in the same task. Remove guidance that has gone stale or is repeated elsewhere, so every agent loads small, accurate context (Michael, 2026-12-18).
