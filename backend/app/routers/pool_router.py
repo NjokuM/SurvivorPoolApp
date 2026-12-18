@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from app.utils.rate_limit import client_ip, invite_misses
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from datetime import datetime, timezone
@@ -117,11 +118,22 @@ async def join_pool(pool_id: int, join_request: PoolJoinRequest, db: AsyncSessio
 
 
 @router.post("/pools/join_by_code")
-async def join_pool_by_code(join_request: PoolJoinByCodeRequest, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Join a pool by session code - always joins the authenticated caller."""
+async def join_pool_by_code(join_request: PoolJoinByCodeRequest, request: Request, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Join a pool by session code - always joins the authenticated caller.
+    Wrong codes count towards the per-IP limit shared with invite links."""
     session_code = join_request.session_code
-
-    user_stats = await pool_crud.join_pool_by_code(db, session_code, current_user.id)
+    ip = client_ip(request)
+    invite_misses.attempt(ip)
+    try:
+        user_stats = await pool_crud.join_pool_by_code(db, session_code, current_user.id)
+    except HTTPException as e:
+        if e.status_code != 404:  # only a wrong code counts
+            invite_misses.forgive_one(ip)
+        raise
+    except Exception:
+        invite_misses.forgive_one(ip)
+        raise
+    invite_misses.forgive_one(ip)
     return user_stats
 
 @router.get("/pools/{pool_id}/users", response_model=List[PoolUserStatsResponse])

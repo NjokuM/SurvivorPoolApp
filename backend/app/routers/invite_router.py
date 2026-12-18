@@ -18,7 +18,7 @@ import os
 import re
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.competiton_data import Competition
 from app.models.pool import Pool, PoolUserStats
+from app.utils.rate_limit import client_ip, invite_misses
 
 router = APIRouter(tags=["Invites"])
 
@@ -90,12 +91,20 @@ async def find_invite(db: AsyncSession, code: str) -> dict | None:
 
 
 @router.get("/invites/{code}")
-async def get_invite(code: str, db: AsyncSession = Depends(get_db)):
+async def get_invite(code: str, request: Request, db: AsyncSession = Depends(get_db)):
     """Pool preview for the app's "Join <pool>?" screen. No login needed:
-    the person may not have an account yet."""
-    invite = await find_invite(db, code)
+    the person may not have an account yet. Wrong codes count towards the
+    per-IP limit, so codes can't be guessed."""
+    ip = client_ip(request)
+    invite_misses.attempt(ip)
+    try:
+        invite = await find_invite(db, code)
+    except Exception:
+        invite_misses.forgive_one(ip)  # a server error isn't a wrong code
+        raise
     if not invite:
         raise HTTPException(status_code=404, detail="This invite isn't valid any more")
+    invite_misses.forgive_one(ip)
     return invite
 
 
@@ -140,9 +149,22 @@ async def asset_links():
 
 
 @router.get("/join/{code}", response_class=HTMLResponse, include_in_schema=False)
-async def join_page(code: str, db: AsyncSession = Depends(get_db)):
+async def join_page(code: str, request: Request, db: AsyncSession = Depends(get_db)):
     """What someone sees after scanning a pool's QR code without the app."""
-    invite = await find_invite(db, code)
+    ip = client_ip(request)
+    wait = invite_misses.retry_after(ip)
+    if wait:
+        return HTMLResponse(
+            render_join_page(None, limited=True), status_code=429, headers={"Retry-After": str(wait)}
+        )
+    invite_misses.record_failure(ip)
+    try:
+        invite = await find_invite(db, code)
+    except Exception:
+        invite_misses.forgive_one(ip)  # a server error isn't a wrong code
+        raise
+    if invite:
+        invite_misses.forgive_one(ip)
     return HTMLResponse(render_join_page(invite), status_code=200 if invite else 404)
 
 
@@ -150,7 +172,7 @@ def _players(n: int) -> str:
     return f"{n} player" if n == 1 else f"{n} players"
 
 
-def render_join_page(invite: dict | None) -> str:
+def render_join_page(invite: dict | None, limited: bool = False) -> str:
     if invite:
         code = invite["code"]
         fmt = "Survivor" if invite["format"] == "survivor" else "Points"
@@ -162,6 +184,10 @@ def render_join_page(invite: dict | None) -> str:
             f'<p class="code-label">Invite code</p><p class="code">{html.escape(code)}</p>'
             "<p class=\"small\">If it doesn't, choose New pool, then Join a pool, and enter this code.</p>"
         )
+    elif limited:
+        code = None
+        heading = "Too many tries"
+        body = "<p>Wait a few minutes and try again. You can still get the app.</p>"
     else:
         code = None
         heading = "This invite isn't valid any more"
