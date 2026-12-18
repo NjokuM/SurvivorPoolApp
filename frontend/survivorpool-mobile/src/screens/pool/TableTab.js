@@ -17,7 +17,7 @@ import SegmentedControl from '../../components/SegmentedControl';
 import TableRow, { TableHeader } from '../../components/TableRow';
 import { makeStyles, fontScale, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
-import { isOut, isSharedRank, recordFor, withLiveRecord } from '../../utils/pool';
+import { isOut, isSharedRank, recordFor, tableStartsTitle, withLiveRecord } from '../../utils/pool';
 
 const SEGMENTS = [
   { key: 'players', label: 'Players' },
@@ -64,6 +64,7 @@ export default function TableTab({
       {view === 'players' ? (
         <PlayersTable
           survivor={survivor}
+          startGameweek={pool?.start_gameweek}
           userId={userId}
           leaderboard={showLive ? liveLeaderboard : leaderboard}
           live={showLive}
@@ -88,7 +89,7 @@ export default function TableTab({
   );
 }
 
-function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movementOf, allPoolPicks, onOpenPlayer, styles }) {
+function PlayersTable({ survivor, startGameweek, userId, leaderboard, live, hideCount, movementOf, allPoolPicks, onOpenPlayer, styles }) {
   const variant = survivor ? 'survivor' : 'points';
   const anyResults = allPoolPicks.some((p) => p.result);
 
@@ -132,7 +133,8 @@ function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movement
     <>
       {hideCount ? null : <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />}
       <ListGroup>
-        <TableHeader variant={variant} movementSlot={movementSlot} divider={false} />
+        {/* Column headings only once there's something under them. */}
+        {anyResults ? <TableHeader variant={variant} movementSlot={movementSlot} divider={false} /> : null}
         {anyResults ? (
           stillIn.map(row)
         ) : (
@@ -140,7 +142,7 @@ function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movement
             variant="inline"
             icon="table"
             duotoneColor="brand"
-            title="The table starts after Gameweek 1"
+            title={tableStartsTitle(startGameweek)}
             body="Everyone is level until the first results come in."
           />
         )}

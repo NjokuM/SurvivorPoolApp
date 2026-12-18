@@ -373,3 +373,14 @@ describe('live table view', () => {
     expect(live).toBe(false);
   });
 });
+
+describe('tableStartsTitle', () => {
+  const { tableStartsTitle } = require('../src/utils/pool');
+  // Design review 2026-12-18: a pool that began at Gameweek 16 said
+  // "starts after Gameweek 1".
+  it('names the pool’s own first gameweek', () => {
+    expect(tableStartsTitle(16)).toBe('The table starts after Gameweek 16');
+    expect(tableStartsTitle(1)).toBe('The table starts after Gameweek 1');
+    expect(tableStartsTitle(null)).toBe('The table starts after the first gameweek');
+  });
+});

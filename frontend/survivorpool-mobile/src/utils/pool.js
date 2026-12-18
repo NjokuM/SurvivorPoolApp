@@ -129,6 +129,11 @@ export const isSharedRank = (entries, entry) =>
   !!entry && entries.filter((e) => e.rank === entry.rank).length > 1;
 
 // Survivor pools only: a player with no lives left is out.
+// The empty Table's title: the pool's own first gameweek, since pools can
+// start mid-season (design review 2026-12-18).
+export const tableStartsTitle = (startGameweek) =>
+  startGameweek ? `The table starts after Gameweek ${startGameweek}` : 'The table starts after the first gameweek';
+
 export const isOut = (entry, hasLives) => !!hasLives && !!entry && (entry.lives_left ?? 1) <= 0;
 
 // ---- Double weeks (Michael, 2026-12-16) ----
