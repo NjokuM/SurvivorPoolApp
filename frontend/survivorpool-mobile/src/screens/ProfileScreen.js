@@ -21,7 +21,7 @@ const SUPPORT_EMAIL = 'bremorebros60@gmail.com';
 const PRIVACY_POLICY_URL = 'https://njokum.github.io/SurvivorPoolApp/privacy-policy.html';
 // Hosted help until the in-app Help screen ships (voice.md C4).
 const HELP_URL = 'https://njokum.github.io/SurvivorPoolApp/support.html';
-// Not hosted yet; the row is behind FEATURES.termsOfUse (voice.md C5).
+// Terms of use (docs/terms.html), shown behind FEATURES.termsOfUse.
 const TERMS_URL = 'https://njokum.github.io/SurvivorPoolApp/terms.html';
 
 const appVersion = () => {
