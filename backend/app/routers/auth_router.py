@@ -1,6 +1,6 @@
 import secrets
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func
@@ -18,6 +18,7 @@ from app.schemas.user_schema import (
     ForgotPasswordRequest, ResetPasswordRequest,
 )
 from app.crud.user_crud import create_user, generate_unique_username
+from app.utils.rate_limit import client_ip, login_failures_by_email, login_failures_by_ip
 
 router = APIRouter(tags=["Auth"])
 
@@ -79,6 +80,7 @@ async def signup(
 
 @router.post("/login")
 async def login(
+    request: Request,
     email: str = Form(...),
     password: str = Form(...),
     db: AsyncSession = Depends(get_db)
@@ -86,13 +88,24 @@ async def login(
     # Get user by email - case-insensitive, so it also matches accounts
     # stored with mixed case before emails were normalized on signup.
     email = normalize_email(email)
+
+    # Too many wrong passwords for this account, or from this IP: refuse
+    # before checking, so guessing stops (429; the app says "Too many tries").
+    ip = client_ip(request)
+    login_failures_by_email.check(email)
+    login_failures_by_ip.check(ip)
+
     result = await db.execute(select(User).where(func.lower(User.email) == email))
     user = result.scalars().first()
 
     # Check if user exists and password matches (Google-only accounts have
     # no local password, so they can't log in this way).
     if not user or not user.password or not verify_password(password, user.password):
+        login_failures_by_email.record_failure(email)
+        login_failures_by_ip.record_failure(ip)
         return {"success": False, "message": "Invalid credentials"}
+
+    login_failures_by_email.clear(email)
 
     # Issue a short-lived access token plus a season-long refresh token so
     # the app can keep users signed in without re-prompting for credentials.

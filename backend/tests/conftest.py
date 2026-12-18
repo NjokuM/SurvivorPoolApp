@@ -18,6 +18,7 @@ from app.models import User, Competition, Team, Fixture, Pool, PoolUserStats, Pi
 from app.database import get_db
 from app.main import app
 from app.utils.auth import hash_password, create_access_token, create_refresh_token
+from app.utils import rate_limit
 
 
 # --------------- Database fixtures ---------------
@@ -63,6 +64,14 @@ async def client(db_engine):
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Failure counts are in memory; start every test from zero."""
+    rate_limit.clear_all()
+    yield
+    rate_limit.clear_all()
 
 
 # --------------- Helper fixtures ---------------
