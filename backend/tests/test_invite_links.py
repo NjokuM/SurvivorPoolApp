@@ -71,6 +71,8 @@ class TestJoinPage:
         assert "https://apps.apple.com/app/id6757318859" in page
         # Android carries the code through the install.
         assert "id=com.njokum.survivorpoolmobile&amp;referrer=invite%3D9EC60A" in page
+        # Pool names stay out of search results.
+        assert '<meta name="robots" content="noindex">' in page
 
     @pytest.mark.asyncio
     async def test_bad_code_still_offers_the_app(self, client, pub_pool):
