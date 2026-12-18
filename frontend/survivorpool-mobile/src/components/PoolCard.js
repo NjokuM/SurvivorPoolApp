@@ -64,8 +64,10 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const rank = formatRank(stats.rank);
   const countdown = deadlineCountdown(pool, now);
   const pill = PILLS[status]?.(urgent);
-  const kind = survivor ? 'Lives pool' : 'Points pool';
-  const subtitle = pool.playerCount ? `${kind}, ${plural(pool.playerCount, 'player', 'players')}` : kind;
+  // Format names per the voice guide ("lives pool" is out); middle dot for
+  // compact metadata (design review 2026-12-18).
+  const kind = survivor ? 'Survivor' : 'Points';
+  const subtitle = pool.playerCount ? `${kind} · ${plural(pool.playerCount, 'player', 'players')}` : kind;
   const movement = large ? pool.preview?.movement : null;
   const trail = large ? pool.preview?.trail ?? [] : [];
   const pickTeams = status === 'picked' ? pool.preview?.currentPicks ?? [] : [];

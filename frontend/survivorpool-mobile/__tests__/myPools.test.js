@@ -25,16 +25,16 @@ describe('poolStatus', () => {
 
 describe('poolSubtitle', () => {
   it('shows lives and rank in a survivor pool', () => {
-    expect(poolSubtitle({ user_stats: { lives_left: 2, rank: 3 } })).toBe('2 lives left, 3rd');
-    expect(poolSubtitle({ user_stats: { lives_left: 1, rank: 1 } })).toBe('1 life left, 1st');
+    expect(poolSubtitle({ user_stats: { lives_left: 2, rank: 3 } })).toBe('2 lives left · 3rd');
+    expect(poolSubtitle({ user_stats: { lives_left: 1, rank: 1 } })).toBe('1 life left · 1st');
   });
 
   it('shows Out at 0 lives (the old screen showed 3 hearts)', () => {
-    expect(poolSubtitle({ total_lives: 3, user_stats: { lives_left: 0, rank: 5 } })).toBe('Out, 5th');
+    expect(poolSubtitle({ total_lives: 3, user_stats: { lives_left: 0, rank: 5 } })).toBe('Out · 5th');
   });
 
   it('shows points in a points pool', () => {
-    expect(poolSubtitle({ has_lives: false, user_stats: { total_points: 12, rank: 1 } })).toBe('12 points, 1st');
+    expect(poolSubtitle({ has_lives: false, user_stats: { total_points: 12, rank: 1 } })).toBe('12 points · 1st');
     expect(poolSubtitle({ has_lives: false, user_stats: { total_points: 1 } })).toBe('1 point');
   });
 });
