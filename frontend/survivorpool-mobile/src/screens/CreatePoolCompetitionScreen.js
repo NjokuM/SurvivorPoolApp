@@ -21,14 +21,15 @@ import {
 } from '../utils/createPool';
 import { makeStyles, useTheme } from '../theme';
 import { leagueLogoTint } from '../theme/leagues';
+import { leagueLogoSource } from '../theme/leagueLogos';
 
-function Crest({ uri, tint }) {
+function Crest({ source, tint }) {
   const styles = useStyles();
   const [failed, setFailed] = useState(false);
-  if (!uri || failed) return <Icon name="competition" size="lg" color="textTertiary" />;
+  if (!source || failed) return <Icon name="competition" size="lg" color="textTertiary" />;
   return (
     <Image
-      source={{ uri }}
+      source={source}
       style={[styles.crest, tint && { tintColor: tint }]}
       resizeMode="contain"
       onError={() => setFailed(true)}
@@ -143,7 +144,12 @@ export default function CreatePoolCompetitionScreen({ route, navigation }) {
               return (
                 <ListRow
                   key={competition.id}
-                  leading={<Crest uri={competition.logo} tint={leagueLogoTint(competition.external_id, isDark)} />}
+                  leading={
+                    <Crest
+                      source={leagueLogoSource(competition.external_id, competition.logo)}
+                      tint={leagueLogoTint(competition.external_id, isDark)}
+                    />
+                  }
                   title={competition.name}
                   subtitle={between ? BETWEEN_SEASONS_NOTE : competition.country || undefined}
                   disabled={between}
