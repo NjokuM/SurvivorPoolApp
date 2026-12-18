@@ -88,7 +88,7 @@ Goal: the five prototyped screens rebuilt from shared components on `feat/redesi
 | Play closed test: 12+ testers for 14 days, start by 2027-06-01 | Not started | Michael, main session | M | Testers, release | - |
 | Play production application, store listing, Data safety form, content rating | Not started | Michael, main session | M | Closed test complete | - |
 | Domain + email provider (e.g. Resend) for forgot-password; branded reset email | Not started | backend, Michael (buy domain) | M | Domain | C18, backlog "Forgot password" |
-| Hosted Terms of Service page (and app links to it; Terms is behind `FEATURES.termsOfUse` on the branch until then) | Blocked on the domain | Michael + main session | S | Domain | C5 |
+| Hosted Terms of Service page (and app links to it) | Done 2026-12-18 on GitHub Pages (`docs/terms.html`); move with the other pages when the domain exists | main session | S | - | C5 |
 | Store screenshots and listing copy for the new design (both stores) | Not started | product-designer, main session | M | Phase 3b done | - |
 | Final design audit pass on the release build | Not started | product-designer | M | Phase 3b done | new `audit-*.md` |
 | Launch build submitted to the App Store by 2027-07-16 | Not started | main session | S | All above | `/release` |
