@@ -1,13 +1,25 @@
-// Points format icon (Michael, 2026-12-16): a scoreboard showing "+3", the
-// points for a win. Drawn to Phosphor's grid and stroke so it sits with the
-// rest of the set (it pairs with Phosphor's Heartbeat for Survivor).
+// Points format icon: a podium with a ball on top (Michael, 2026-12-18,
+// option I from the icon options page - "the podium icon... for the points
+// pool"). Replaces the "+3" scoreboard. Drawn to Phosphor's 256 grid and
+// stroke so it sits with the rest of the set (it pairs with Phosphor's
+// Heartbeat for Survivor).
 import { memo } from 'react';
-import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Mask, Path, Rect } from 'react-native-svg';
 import { useMaskId } from './useMaskId';
 
-const BOARD = { x: 32, y: 56, width: 192, height: 144, rx: 24 };
-const PLUS = 'M76 128 H116 M96 108 V148';
-const THREE = 'M142 96 H182 L158 124 C176 122 188 134 186 150 C184 166 166 174 150 168 C145 166 141 163 138 159';
+// Podium: 2nd on the left, 1st in the middle, 3rd on the right, on a base line.
+const PODIUM = 'M96 220 V132 H160 V220 M32 220 V168 H96 M160 220 V188 H224 V220 M24 220 H232';
+// The blocks as filled shapes, for the duotone tint and the fill weight.
+const BLOCKS = [
+  { x: 32, y: 168, width: 64, height: 52 },
+  { x: 96, y: 132, width: 64, height: 88 },
+  { x: 160, y: 188, width: 64, height: 32 },
+];
+const STEP_LINES = 'M96 168 V220 M160 188 V220';
+// The ball on the top step: rim, centre pentagon, seams out to the rim.
+const BALL = { cx: 128, cy: 72, r: 40 };
+const PENTAGON = 'M128 56 L143.2 67.1 L137.4 84.9 L118.6 84.9 L112.8 67.1 Z';
+const SEAMS = 'M128 56 L128 32 M143.2 67.1 L166 59.6 M137.4 84.9 L151.5 104.4 M118.6 84.9 L104.5 104.4 M112.8 67.1 L90 59.6';
 const MASK_BLACK = 'black';
 const MASK_WHITE = 'white';
 
@@ -23,6 +35,9 @@ function PointsIcon({
   const maskId = useMaskId('points');
   const round = { strokeLinecap: 'round', strokeLinejoin: 'round' };
   const stroke = weight === 'bold' ? 24 : weight === 'light' ? 12 : weight === 'thin' ? 8 : 16;
+  // The ball is drawn a touch lighter than the podium so its detail stays
+  // open at small sizes.
+  const ballStroke = stroke * 0.875;
 
   if (weight === 'fill') {
     return (
@@ -30,12 +45,16 @@ function PointsIcon({
         <Defs>
           <Mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
             <Rect x="0" y="0" width="256" height="256" fill={MASK_WHITE} />
-            <Path d={PLUS} fill="none" stroke={MASK_BLACK} strokeWidth={16} {...round} />
-            <Path d={THREE} fill="none" stroke={MASK_BLACK} strokeWidth={16} {...round} />
+            <Path d={SEAMS} fill="none" stroke={MASK_BLACK} strokeWidth={10} {...round} />
+            <Path d={PENTAGON} fill={MASK_BLACK} />
+            <Path d={STEP_LINES} fill="none" stroke={MASK_BLACK} strokeWidth={10} />
           </Mask>
         </Defs>
-        <G mask={`url(#${maskId})`}>
-          <Rect {...BOARD} fill={color} stroke={color} strokeWidth={16} />
+        <G mask={`url(#${maskId})`} fill={color}>
+          <Circle {...BALL} r={BALL.r + 7} />
+          {BLOCKS.map((b) => (
+            <Rect key={b.x} {...b} />
+          ))}
         </G>
       </Svg>
     );
@@ -43,12 +62,19 @@ function PointsIcon({
 
   return (
     <Svg width={size} height={size} viewBox="0 0 256 256" style={style} {...rest}>
-      {weight === 'duotone' && <Rect {...BOARD} fill={duotoneColor ?? color} opacity={duotoneOpacity} />}
-      <G fill="none" stroke={color} strokeWidth={stroke} {...round}>
-        <Rect {...BOARD} />
-        <Path d={PLUS} />
-        <Path d={THREE} />
+      {weight === 'duotone' && (
+        <G fill={duotoneColor ?? color} opacity={duotoneOpacity}>
+          {BLOCKS.map((b) => (
+            <Rect key={b.x} {...b} />
+          ))}
+        </G>
+      )}
+      <G fill="none" stroke={color} {...round}>
+        <Path d={PODIUM} strokeWidth={stroke} />
+        <Circle {...BALL} strokeWidth={ballStroke} />
+        <Path d={SEAMS} strokeWidth={stroke * 0.65} />
       </G>
+      <Path d={PENTAGON} fill={color} stroke={color} strokeWidth={stroke * 0.5} {...round} />
     </Svg>
   );
 }

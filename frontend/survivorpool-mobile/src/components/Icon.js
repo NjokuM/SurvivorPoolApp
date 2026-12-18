@@ -85,7 +85,7 @@ const ICONS = {
   missed: { component: ProhibitIcon, color: 'lossText', duotone: 'loss' },
   deadline: { component: ClockCountdownIcon, color: NEUTRAL },
   locked: { component: LockSimpleIcon, color: NEUTRAL },
-  points: { component: PointsIcon, color: NEUTRAL }, // +3 scoreboard (Michael, 2026-12-16)
+  points: { component: PointsIcon, color: NEUTRAL }, // podium with a ball (Michael, 2026-12-18)
   table: { component: RankingIcon, color: NEUTRAL },
   rankUp: { component: CaretUpIcon, color: 'winText' },
   rankDown: { component: CaretDownIcon, color: 'lossText' },
