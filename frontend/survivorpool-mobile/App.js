@@ -125,6 +125,7 @@ function MainTabs({ route }) {
 
 function AppNavigator({ initialRouteName, initialMainParams }) {
   const { colors } = useTheme();
+  const { isDark } = useAppTheme();
   const showGallery = Boolean(ComponentGalleryScreen);
 
   return (
@@ -135,6 +136,11 @@ function AppNavigator({ initialRouteName, initialMainParams }) {
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
           animation: 'slide_from_right',
+          // iOS takes the status bar (time, Wi-Fi, battery) colour from the
+          // navigator, so set it here from the app's Dark mode switch - the
+          // per-screen <StatusBar> calls were ignored, leaving dark text on
+          // a dark background (Michael, 2026-12-18).
+          statusBarStyle: isDark ? 'light' : 'dark',
         }}
       >
         <Stack.Screen name="Login" component={LoginScreen} />
