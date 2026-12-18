@@ -24,6 +24,8 @@ Most blocking first.
 
 ### 2026-12-18
 
+- **Pool members can see each other's picks before kickoff - intended.** Michael: "the app is exactly how it intends to be." Don't hide picks until kickoff. Affects: Summary, privacy policy wording ("other players can see your picks").
+- **Legal pages live on GitHub Pages** (`docs/`): privacy policy and support updated, terms of use added and shown in Profile (2026-12-18). Move them with the domain later.
 - **Redesign merged to `main` and shipped to TestFlight as 1.2.0 (10)** (merge `b8e1478`, build bump `db561f8`). Michael: "If everything is good by your standards, then let's get this merged and start the test flight build." Ends the 2026-12-13 no-merge rule. Includes the Expo SDK 58 upgrade so App Store builds use Xcode 27 (Apple's ITMS-90725 warning, deadline April 2027).
 - **Icons: no tinted tiles anywhere.** Michael: the tiles "give a bit of an AI vibe". Icons are drawn on their own in their colour; list-row icons are 80% of the old tile size, pool-card format icons full size. Affects: Home, All pools, Profile, Info, New pool.
 - **Survivor pools use the red heart (heartbeat) icon; points pools use the podium with a ball** (option I from the icon options page, chosen for points pools, not competitions). The competition icon stays the plain ball for now.
