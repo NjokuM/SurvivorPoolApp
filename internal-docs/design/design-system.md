@@ -1,8 +1,10 @@
 # Survivor Pool design system
 
-Version 1, 2026-12-12. Approved basis: brand direction B (deep purple and green), Phosphor icons, product name "Survivor Pool" (two words). Result colours per Michael, 2026-12-12: win green, draw amber, loss red, waiting grey.
+Version 1, 2026-12-12. Approved basis: brand direction B (deep purple and green, since replaced by pitch green, see below), Phosphor icons, product name "Survivor Pool" (two words). Result colours per Michael, 2026-12-12: win green, draw amber (grey since 2026-12-16), loss red, waiting grey.
 
 Updated 2026-12-13: new app icon and login mark (4.6), per Michael. The crest-tick app icon is retired; `CrestTickIcon` stays as an in-app icon.
+
+Updated 2026-12-18 to match the app on `feat/design-review-fixes` (Michael's decisions 2026-12-16 to 2026-12-18): pitch-green app brand with league themes inside pools, grey draws, plain-grey dark neutrals, new tokens (`fillMuted`, `overlayStrong`, `qrInk`/`qrPaper`, stronger `pressed`), Phosphor-only icons with no tiles behind them, new format icons, ListRow press fade, neutral "Picked" pill, collapsing large titles on Profile and New pool, Home stat cards. Anything left below that still says purple, amber draws, settings squircles or `ShieldHeartIcon`/`CrestTickIcon` in the app is out of date and should be reported.
 
 This file is the source of truth for colour, type, spacing, icons and components. Copy rules live in `voice.md`. Finding IDs (C1, K4, P11...) refer to `audit-2026-12-12.md`.
 
@@ -19,10 +21,12 @@ Rules that apply everywhere:
 
 ### 1.1 Principles
 
-- **Purple is the brand.** Hero blocks, the active tab, selected states, the wordmark. The app icon is separate artwork (4.6); its navy `#010c22` is an asset colour for the splash and Android icon background, not a UI token. Same hue in both themes, so light mode no longer looks like a different app (K1).
-- **Green means "do this" and "you won".** The primary button, the live dot and win results. Nothing decorative is green.
-- **Neutrals lean slightly purple**, so greys sit with the brand instead of looking like stock iOS grey.
-- **Meaning colours are fixed per concept** and used for nothing else: win green, draw amber, loss red, waiting grey, lives crimson, double week blue, warning orange, danger red.
+- **Pitch green is the app brand** (Michael, 2026-12-16; replaces purple). Hero blocks, the active tab, selected states, the wordmark, row icons (`TintIcon`). The app icon is separate artwork (4.6); its navy `#010c22` is an asset colour for the splash and Android icon background, not a UI token. Same hue in both themes (K1).
+- **League themes inside pools** (Michael, 2026-12-16). Inside a pool of one of the top five leagues, the brand and accent tokens (`brand`, `onBrandSecondary`, `brandText`, `brandSubtle`, `accent`, `accentPressed`, `onAccent`, `accentText`, `accentSubtle`) come from that league's theme in `src/theme/leagues.js` (Premier League purple and neon green, LaLiga near-black and coral, and so on). Surfaces, text, results, lives, double weeks, live and danger never change with the league. Everywhere outside a pool, and in any other league, the app uses pitch green. League names and logos are never used as app branding.
+- **League logos:** the provider's image by default. Where it doesn't work in the logo slot, a cropped copy is bundled in `src/theme/leagueLogos.js` (today only Ligue 1, `assets/leagues/ligue1.png`: the provider's is a wide 267 x 150 picture with a small mark). Single-colour dark marks (Premier League lion, Ligue 1) are tinted white in dark mode.
+- **Green means "do this" and "you won".** The primary button, the live state and win results.
+- **Neutrals:** light greys carry a faint green cast to sit with the brand. Dark-mode neutrals are plain greys close to iOS's own dark mode (Michael, 2026-12-18: the green-tinted scale read as a green background on the phone).
+- **Meaning colours are fixed per concept** and used for nothing else: win green, draw grey, loss red, waiting grey (dashed outline), live green tint, lives crimson, double week blue, warning orange (amber in pills), danger red. Draws are grey, amber is gone from results (Michael, 2026-12-16).
 - **Every semantic colour has a `Subtle` variant** for pill and row backgrounds, and a `Text` variant where the base fails 4.5:1 as text. Tints are tokens, never string alpha hacks (K4).
 - **"You" is not a colour.** Your row gets `brandSubtle` plus a "You" pill. Blue is no longer the "you" colour (K2).
 
@@ -32,17 +36,16 @@ Defined in `src/theme/palette.js`. Screens never import this file; it only feeds
 
 | Scale | Values |
 |---|---|
-| Purple | 950 `#110C15` (dark bg), 900 `#2C0734`, 850 `#3A0F45`, 800 `#3D0A49` (brand), 700 `#4E1A5B`, 600 `#66297A`, 300 `#D3B3E2`, 200 `#D9C8E0`, 100 `#F1EAF5` |
+| Pitch (brand) | 950 `#071F14`, 900 `#0A2C1C` (dark brand), 800 `#0B3D27` (brand), 700 `#0F5236`, 300 `#7FD9A8`, 200 `#BFE6CF`, 100 `#E2F3E9` |
 | Green | 400 `#3DF59A`, 450 `#4ADE8B`, 500 `#00F07D`, 550 `#00D66F`, 600 `#00BD61`, 650 `#00D16C`, 700 `#0E8345`, 750 `#0A713A`, 800 `#007A3D`, 850 `#006E37`, 100 `#DDF7E9`, 120 `#E0F4E8`, 950 `#0E3322`, 960 `#10301F` |
-| Neutral (light) | 0 `#FFFFFF`, 25 `#F6F4F8`, 50 `#EFECF3`, 75 `#ECEAF0`, 100 `#E9E6EE`, 150 `#E4E0EA`, 200 `#C9C2D3`, 400 `#ADA6B8`, 500 `#6B6378`, 600 `#5C5468`, 900 `#1B1422` |
-| Neutral (dark) | 0 `#0B080E`, 50 `#110C15`, 100 `#1B1520`, 150 `#241D2A`, 175 `#2A2431`, 200 `#2E2735`, 250 `#342C3B`, 300 `#423A4B`, 500 `#5B5465`, 600 `#928A9E`, 700 `#B8AFC3`, 750 `#C9C1D3`, 900 `#F5F2F8` |
+| Neutral (light, faint green) | 0 `#FFFFFF`, 25 `#F6F8F7`, 50 `#EEF2F0`, 75 `#EBEFED`, 100 `#E6EBE8`, 150 `#E1E6E3`, 200 `#C6CEC9`, 400 `#A5AEA8`, 500 `#64706A`, 600 `#53605A`, 900 `#111A15` |
+| Neutral (dark, plain grey) | 0 `#08080A`, 50 `#0E0E10`, 100 `#161618`, 150 `#1D1D20`, 175 `#232326`, 200 `#29292C`, 250 `#2F2F33`, 300 `#3E3E43`, 500 `#5A5A60`, 600 `#8E8E93`, 700 `#B5B5BA`, 750 `#C8C8CD`, 900 `#F2F2F4` |
 | Red | 300 `#FF7A8B`, 600 `#C8243A`, 700 `#B01F33`, 100 `#FBE5E8`, 950 `#3A1620` |
-| Crimson (lives) | 300 `#FF6E93`, 400 `#FF4D7D`, 600 `#D7144E`, 700 `#B30E40`, 100 `#FCE4EC`, 950 `#3D1424` |
-| Amber (draw) | 400 `#FFC233`, 500 `#F2B01E`, 700 `#8A5A00`, 100 `#FDF1D6`, 950 `#3A2C0C`, ink `#2B1A00` |
+| Crimson (lives) | 300 `#FF6E93`, 400 `#FF4D7D`, 500 `#F0304F` (dark-mode hearts: red, not pink), 600 `#D7144E`, 700 `#B30E40`, 100 `#FCE4EC`, 950 `#3D1424` |
 | Orange (warning) | 400 `#F7A54A`, 600 `#C25E0A`, 700 `#9A4405`, 100 `#FEF3E2`, 950 `#3A2510` |
 | Blue (double week) | 300 `#9DBEFF`, 400 `#7AA7FF`, 600 `#2563EB`, 700 `#1D4FC4`, 100 `#E3ECFD`, 950 `#14213D` |
 
-The brand purple is `#3D0A49`, one step lighter and slightly bluer than the old `#37003C`, so it doesn't go muddy on dark wallpapers or in the dark theme. The primary green is `#00D66F` in light mode and `#00F07D` in dark (the old `#00FF85`, slightly calmer).
+The app brand is pitch green `#0B3D27` (`#0A2C1C` in dark). The primary green is `#00D66F` in light mode and `#00F07D` in dark. League theme colours are literals in `src/theme/leagues.js`, not palette scales. One-off values (`extra` in `palette.js`): `brandSubtleDark` `#12301F`, `skeletonLight` `#E8EDEA`, `skeletonDark` `#1F2823`, `onAccent` `#04210F`, `toastBgLight` `#1C2620`, `shadow` `#08120C`.
 
 ### 1.3 Semantic tokens
 
@@ -52,33 +55,38 @@ The brand purple is `#3D0A49`, one step lighter and slightly bluer than the old 
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F6F4F8` | `#110C15` | Screen background |
-| `surface` | `#FFFFFF` | `#1B1520` | Grouped lists, cards, tab bars |
-| `surfaceRaised` | `#FFFFFF` | `#241D2A` | Sheets, menus (with `elevation.raised`) |
-| `surfaceSunken` | `#EFECF3` | `#0B080E` | Text fields, segmented track |
-| `border` | `#E4E0EA` | `#2E2735` | Hairline dividers, card outlines |
-| `borderStrong` | `#C9C2D3` | `#423A4B` | Unselected option cards, stepper outlines |
-| `pressed` | `rgba(27,20,34,0.06)` | `rgba(245,242,248,0.08)` | Pressed overlay for rows, icon buttons, secondary buttons |
-| `overlay` | `rgba(17,12,21,0.48)` | `rgba(0,0,0,0.6)` | Sheet scrim |
-| `skeleton` | `#ECE8F0` | `#251E2B` | Skeleton shapes |
-| `textPrimary` | `#1B1422` | `#F5F2F8` | Body text, titles |
-| `textSecondary` | `#5C5468` | `#B8AFC3` | Subtitles, labels, inactive tabs, neutral icons |
-| `textTertiary` | `#6B6378` | `#928A9E` | Placeholders, footnotes, chevrons, lost-life hearts |
-| `textDisabled` | `#ADA6B8` | `#5B5465` | Disabled labels (exempt from contrast rules) |
-| `disabledFill` | `#E9E6EE` | `#2A2431` | Disabled button fill |
+| `bg` | `#F6F8F7` | `#0E0E10` | Screen background |
+| `surface` | `#FFFFFF` | `#161618` | Grouped lists, cards, tab bars |
+| `surfaceRaised` | `#FFFFFF` | `#1D1D20` | Sheets, menus (with `elevation.raised`) |
+| `surfaceSunken` | `#EEF2F0` | `#08080A` | Segmented track, things set into the screen background |
+| `fillMuted` | `#EEF2F0` (nl 50) | `#1D1D20` (nd 150) | Insets that sit on a card: pills, stat strips, pick chips, text fields. Raised, not sunken, in dark mode so they don't read as holes (2026-12-18) |
+| `border` | `#E1E6E3` | `#29292C` | Hairline dividers, card outlines |
+| `borderStrong` | `#C6CEC9` | `#3E3E43` | Unselected option cards, stepper outlines |
+| `pressed` | `rgba(17,26,21,0.12)` | `rgba(242,245,243,0.16)` | Pressed overlay for buttons, icon buttons, tabs, cells. 12% / 16% so it can be seen (Michael, 2026-12-18). Not used by ListRow (7.5) |
+| `overlay` | `rgba(7,12,9,0.48)` | `rgba(0,0,0,0.6)` | Sheet scrim |
+| `overlayStrong` | `rgba(0,0,0,0.88)` | `rgba(0,0,0,0.88)` | Full-screen photo viewer backdrop only |
+| `qrInk` / `qrPaper` | `#000000` / `#FFFFFF` | `#000000` / `#FFFFFF` | QR codes: always dark on white, in both themes, so cameras can read them |
+| `skeleton` | `#E8EDEA` | `#1F2823` | Skeleton shapes |
+| `textPrimary` | `#111A15` | `#F2F2F4` | Body text, titles |
+| `textSecondary` | `#53605A` | `#B5B5BA` | Subtitles, labels, inactive tabs, neutral icons |
+| `textTertiary` | `#64706A` | `#8E8E93` | Placeholders, footnotes, chevrons, lost-life hearts |
+| `textDisabled` | `#A5AEA8` | `#5A5A60` | Disabled labels (exempt from contrast rules) |
+| `disabledFill` | `#E6EBE8` | `#232326` | Disabled button fill |
 
 **Brand and action**
 
+League-themed inside pools (1.1); values below are the app's pitch green.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `brand` | `#3D0A49` | `#3A0F45` | Brand fills: hero block, settings squircles |
+| `brand` | `#0B3D27` | `#0A2C1C` | Brand fills: hero block, selected-state fill |
 | `onBrand` | `#FFFFFF` | `#FFFFFF` | Text and icons on `brand` |
-| `onBrandSecondary` | `#D9C8E0` | `#D9C8E0` | Secondary text on `brand` |
-| `brandText` | `#3D0A49` | `#D3B3E2` | Brand as text or icon on surfaces: active tab, selected radio, text buttons, wordmark |
-| `brandSubtle` | `#F1EAF5` | `#2A2033` | "You" row, selected option card fill, Admin pill, avatar fill |
-| `accent` | `#00D66F` | `#00F07D` | Primary button fill, live dot (dark) |
+| `onBrandSecondary` | `#BFE6CF` | `#BFE6CF` | Secondary text on `brand` |
+| `brandText` | `#0F5236` | `#7FD9A8` | Brand as text or icon on surfaces: active tab, row icons (`TintIcon`), selected radio, text buttons, wordmark, Home stat values |
+| `brandSubtle` | `#E2F3E9` | `#12301F` | "You" row, selected option card and team cell fill, Admin pill, avatar fill |
+| `accent` | `#00D66F` | `#00F07D` | Primary button fill, switch track (on) |
 | `accentPressed` | `#00BD61` | `#00D16C` | Primary button pressed |
-| `onAccent` | `#22062A` | `#22062A` | Label on `accent` (deep purple, not white) |
+| `onAccent` | `#04210F` | `#04210F` | Label on `accent` (deep green, not white) |
 | `accentText` | `#007A3D` | `#3DF59A` | Green as text or icon on surfaces, live dot (light) |
 | `accentSubtle` | `#DDF7E9` | `#0E3322` | Rarely; success banner fill |
 
@@ -89,18 +97,20 @@ The brand purple is `#3D0A49`, one step lighter and slightly bluer than the old 
 | `win` | `#0E8345` | `#0E8345` | W badge fill (white letter) |
 | `winText` | `#0A713A` | `#4ADE8B` | Win text and icons, rank up |
 | `winSubtle` | `#E0F4E8` | `#10301F` | Win pill and row tint, "Picked" pill |
-| `draw` | `#F2B01E` | `#F2B01E` | D badge fill (dark letter) |
-| `onDraw` | `#2B1A00` | `#2B1A00` | Letter on `draw` |
-| `drawText` | `#8A5A00` | `#FFC233` | Draw text and icons |
-| `drawSubtle` | `#FDF1D6` | `#3A2C0C` | Draw pill and row tint |
+| `draw` | `#64706A` | `#5A5A60` | D badge fill (white letter). Grey, not amber (Michael, 2026-12-16) |
+| `onDraw` | `#FFFFFF` | `#FFFFFF` | Letter on `draw` |
+| `drawText` | `#53605A` | `#C8C8CD` | Draw text and icons |
+| `drawSubtle` | `#E6EBE8` | `#2F2F33` | Draw pill and row tint |
 | `loss` | `#C8243A` | `#C8243A` | L badge fill (white letter), missed pick |
 | `lossText` | `#B01F33` | `#FF7A8B` | Loss text and icons, rank down |
 | `lossSubtle` | `#FBE5E8` | `#3A1620` | Loss pill, "Out" pill |
-| `waiting` | `#6B6378` | `#928A9E` | Waiting icon: no pick yet, result pending, match not played |
-| `waitingText` | `#5C5468` | `#B8AFC3` | Waiting text |
-| `waitingSubtle` | `#ECEAF0` | `#2A2431` | Waiting badge fill, "Pick needed" pill |
-| `lives` | `#D7144E` | `#FF4D7D` | Hearts you still have, shield heart |
-| `livesText` | `#B30E40` | `#FF6E93` | Lives as text |
+| `waiting` | `#64706A` | `#8E8E93` | Waiting icon: no pick yet, result pending, match not played |
+| `waitingText` | `#53605A` | `#B5B5BA` | Waiting text |
+| `waitingSubtle` | transparent | transparent | No fill: pending picks show only the dashed `waitingBorder` outline |
+| `waitingBorder` | `#C6CEC9` | `#3E3E43` | Dashed outline of the waiting badge and waiting pill |
+| `live` / `liveText` / `liveSubtle` | `#00BD61` / `#007A3D` / `#E0F4E8` | `#00F07D` / `#3DF59A` / `#0E3322` | A pick whose match is being played: green tint like the Premier League app (Michael, 2026-12-16). Fixed green, never a league colour |
+| `lives` | `#D7144E` | `#F0304F` (crimson 500) | Hearts you still have, Survivor format icon. White on team-coloured cards |
+| `livesText` | `#B30E40` | `#F0304F` (crimson 500) | Lives as text |
 | `livesSubtle` | `#FCE4EC` | `#3D1424` | Lives pill |
 | `double` | `#2563EB` | `#7AA7FF` | Double-week bolt |
 | `doubleText` | `#1D4FC4` | `#9DBEFF` | Double-week text |
@@ -108,7 +118,7 @@ The brand purple is `#3D0A49`, one step lighter and slightly bluer than the old 
 | `warning` | `#C25E0A` | `#F7A54A` | Deadline under 24 hours (clock icon) |
 | `warningText` | `#9A4405` | `#F7A54A` | Warning text |
 | `warningSubtle` | `#FEF3E2` | `#3A2510` | Warning banner fill |
-| `danger` | `#C8243A` | `#C8243A` | Destructive button fill (white label), delete squircle |
+| `danger` | `#C8243A` | `#C8243A` | Destructive button fill (`onDanger` white label) |
 | `dangerText` | `#B01F33` | `#FF7A8B` | Destructive text buttons and rows, inline errors |
 | `dangerSubtle` | `#FBE5E8` | `#3A1620` | Error banner fill |
 
@@ -116,56 +126,52 @@ The brand purple is `#3D0A49`, one step lighter and slightly bluer than the old 
 
 | Token | Light | Dark |
 |---|---|---|
-| `toastBg` | `#2A2230` | `#342C3B` |
-| `toastBorder` | none | `#423A4B` |
-| `toastText` | `#F5F2F8` | `#F5F2F8` |
-| `toastTextSecondary` | `#C9C1D3` | `#C9C1D3` |
+| `toastBg` | `#1C2620` | `#2F2F33` |
+| `toastBorder` | none | `#3E3E43` |
+| `toastText` | `#F2F2F4` | `#F2F2F4` |
+| `toastTextSecondary` | `#C8C8CD` | `#C8C8CD` |
 | `toastSuccess` | `#4ADE8B` | `#4ADE8B` |
 | `toastError` | `#FF7A8B` | `#FF7A8B` |
-| `toastInfo` | `#C9C1D3` | `#C9C1D3` |
+| `toastInfo` | `#C8C8CD` | `#C8C8CD` |
 | `toastAction` | `#3DF59A` | `#3DF59A` |
 
-**Status bar:** `statusBar: 'dark-content'` light, `'light-content'` dark. On the brand hero and login, always `'light-content'`.
+**Status bar:** set once on the root stack navigator (`statusBarStyle` in `App.js`) from the app's Dark mode switch: `'dark'` in light mode, `'light'` in dark. iOS ignores per-screen `<StatusBar>` calls under the native stack, so screens don't set it (Michael, 2026-12-18).
 
 ### 1.4 Hue separation (draw, double week, warning)
 
-Michael's decision makes draw amber, which was also the planned double-week colour. They now never share a hue:
-- **Draw = amber** (`#F2B01E` fill with a dark letter). It only ever appears as a D badge or a "Drew" text.
-- **Double week = blue** (`#2563EB` light, `#7AA7FF` dark). Blue is otherwise unused now that it no longer marks "you". A blue bolt reads as "power-up", and it sits on the purple brand without clashing.
-- **Warning = orange** (`#C25E0A`), used only for the deadline clock under 24 hours and warning banners. It never appears inside a result badge.
-
-In Player picks a double-week row shows a blue bolt beside two badges that may be amber. The bolt and the badge differ in hue, in shape (glyph vs letter tile) and in role (the bolt is leading, the badge trailing), so they can't be read as one thing.
+- **Draw = grey** (Michael, 2026-12-16; was amber). It only ever appears as a D badge or a "Drew" text.
+- **Double week = blue** (`#2563EB` light, `#7AA7FF` dark). Blue is otherwise unused. A blue bolt reads as "power-up".
+- **Warning = orange/amber** (`warning*` tokens), used only for urgency: the deadline under 24 hours, "Pick needed" when urgent, Home's Picks needed value when above 0, and warning banners. It never appears inside a result badge.
 
 ### 1.5 Contrast (WCAG 2.2, computed)
 
-Body text needs 4.5:1, large text (24pt, or 18.7pt bold) and icons 3:1.
+Body text needs 4.5:1, large text (24pt, or 18.7pt bold) and icons 3:1. Recomputed 2026-12-18 for the pitch-green brand and grey dark neutrals (app brand only; league themes are not yet checked).
 
 | Pair | Light | Dark |
 |---|---|---|
-| `textPrimary` on `bg` / `surface` | 16.4 / 17.9 | 17.4 / 16.1 |
-| `textSecondary` on `surface` / `bg` | 7.2 / 6.6 | 8.5 / 9.2 |
-| `textTertiary` on `surface` / `bg` / `surfaceSunken` (placeholders) | 5.7 / 5.2 / 4.9 | 5.4 / 5.8 / 6.0 |
-| `onBrand` on `brand` | 15.7 | 15.7 |
-| `brandText` on `surface` (active tab, text buttons) | 15.7 | 9.6 |
-| `onAccent` on `accent` (primary button) / on `accentPressed` | 9.6 / 7.5 | 12.2 / 9.2 |
-| `accentText` on `surface` | 5.5 | 12.5 |
-| White on `win` / `loss` / `danger` (badges, destructive button) | 4.8 / 5.6 / 5.6 | same fills, same ratios |
-| `onDraw` on `draw` (D badge) | 8.8 | 8.8 |
-| `winText` on `winSubtle` | 5.3 | 8.3 |
-| `drawText` on `drawSubtle` | 5.3 | 8.4 |
-| `lossText` / `dangerText` on `surface` | 6.4 | 7.2 |
+| `textPrimary` on `bg` / `surface` | 16.7 / 17.8 | 17.2 / 16.2 |
+| `textSecondary` on `surface` / `bg` / `fillMuted` | 6.6 / 6.2 / 5.8 | 8.8 / 9.4 / 8.2 |
+| `textTertiary` on `surface` / `bg` / `surfaceSunken` | 5.2 / 4.8 / 4.6 | 5.5 / 5.9 / 6.1 |
+| `onBrand` on `brand` | 12.3 | 15.1 |
+| `brandText` on `surface` (active tab, row icons, text buttons) | 9.2 | 10.7 |
+| `onAccent` on `accent` (primary button) / on `accentPressed` | 8.8 / 6.9 | 11.2 / 8.4 |
+| `accentText` on `surface` | 5.5 | 12.7 |
+| White on `win` / `loss` / `danger` / `draw` | 4.8 / 5.6 / 5.6 / 5.2 | 4.8 / 5.6 / 5.6 / 6.8 |
+| `winText` on `winSubtle` / `surface` (Picked outline) | 5.3 / 6.1 | 8.3 / 10.4 |
+| `drawText` on `drawSubtle` | 5.5 | 8.0 |
+| `lossText` / `dangerText` on `surface` | 6.8 | 7.2 |
 | `dangerText` on `dangerSubtle` | 5.7 | 6.4 |
-| `waitingText` on `waitingSubtle` | 6.0 | 7.1 |
-| `livesText` on `livesSubtle` | 5.7 | 6.0 |
+| `livesText` on `livesSubtle` / `surface` | 5.7 / 6.9 | **4.0** / 4.5 |
 | `doubleText` on `doubleSubtle` | 6.0 | 8.6 |
-| `warningText` on `warningSubtle` / `surface` | 6.0 / 6.6 | 6.8 / 8.9 |
-| Icons on `surface`: `lives`, `double`, `warning`, `waiting`, `danger` | 5.1, 5.2, 4.3, 5.7, 5.6 | 5.6, 7.5, 8.9, 5.4, 4.4 |
-| `toastText` / `toastTextSecondary` / `toastAction` on `toastBg` | 13.8 / 8.8 / 10.8 | 12.1 / 7.7 / 9.4 |
+| `warningText` on `warningSubtle` / `surface` | 6.0 / 6.6 | 7.2 / 9.0 |
+| Icons on `surface`: `lives`, `double`, `warning`, `waiting` | 5.1, 5.2, 4.3, 5.2 | 4.5, 7.6, 9.0, 5.5 |
+| `toastText` / `toastTextSecondary` / `toastAction` on `toastBg` | 13.9 / 9.4 / 10.9 | 11.9 / 8.0 / 9.3 |
+
+Open: dark `livesText` (`#F0304F`) on `livesSubtle` is 4.0:1, under 4.5 for `captionStrong` pill text. Either keep lives pills to the heart plus a count in `textPrimary`, or lighten dark `livesSubtle` / use a lighter `livesText` for text only.
 
 Known low pairs, accepted:
-- The primary button fill against a white screen is 1.9:1. The button is identified by its label (9.6:1) and position, which is the same trade-off the Premier League app makes.
-- The amber D badge against a white surface is 1.9:1. The letter carries the meaning at 8.8:1.
-- Text fields are identified by their label and fill, not a border, so `borderStrong` (1.7:1) is not relied on.
+- The primary button fill against a white screen is 1.9:1. The button is identified by its label and position, which is the same trade-off the Premier League app makes.
+- Text fields are identified by their label and fill, not a border, so `borderStrong` is not relied on.
 - Disabled text is exempt.
 
 ---
@@ -224,7 +230,7 @@ No negative margins. No values outside the scale. `StyleSheet.hairlineWidth` for
 
 | Token | Value | Use |
 |---|---|---|
-| `radius.sm` | 6 | Result badges, settings squircles (28pt), crest placeholders |
+| `radius.sm` | 6 | Result badges, crest placeholders |
 | `radius.md` | 10 | Buttons, text fields, segmented control, steppers |
 | `radius.lg` | 14 | Grouped lists, cards, toasts, sheet top corners, option cards |
 | `radius.full` | 999 | Pills, avatars, round icon buttons |
@@ -282,7 +288,8 @@ Every name in the inventory below was checked against the 3.0.6 package contents
 
 ### 4.2 Rules
 
-- **One family.** Phosphor plus three custom icons drawn to the same grid. No Ionicons once migration is done (the Google "G" uses the official asset, not an icon font).
+- **One family.** Phosphor plus custom icons drawn to the same grid (`DoubleBoltIcon`, `PointsIcon`, `BallPuddleIcon`). Ionicons is gone, including from `TintIcon` (design review 2026-12-18). The Google "G" is drawn from the official mark, not an icon font.
+- **No tiles behind icons** (Michael, 2026-12-18: tinted tiles felt AI-made). In list rows `TintIcon` draws the glyph alone, 80% of its 32pt box (so 26pt), in `brandText` or the concept's colour; the box keeps rows aligned. Pool cards draw the format icon at full size (36, 40 on the large card) with no container. No settings squircles, no pastel circles.
 - **Weight encodes state:**
   - `regular`: default. Rows, inactive tabs, buttons, inline.
   - `fill`: active, selected or a state. Active tab, lives you have, double week on, "Picked", pill icons, toast icons.
@@ -290,8 +297,8 @@ Every name in the inventory below was checked against the 3.0.6 package contents
   - `duotone`: only at 32 and above. Empty states, format option cards, success screen. Second tone is the concept colour at the default 0.2 opacity.
 - **Sizes:** `xs` 16 (pills, beside caption text), `sm` 20 (rows, body text, button icons), `md` 24 (tabs, header actions, back), `lg` 32 (option cards, chooser rows), `xl` 48 (empty states, success).
 - **Touch targets** stay at least 44pt whatever the glyph size.
-- **Colour rule:** an icon is coloured only when the colour means something, always the same colour for that concept. Everything else is `textSecondary` in rows and `textPrimary` in headers. The active tab is `brandText`.
-- **Containers:** bare by default. A shape only when the shape carries information: avatar, result badge, status pill, team crest, settings squircle. Feature icons are never put in a pastel circle (S8).
+- **Colour rule:** concept icons always use their concept's colour (4.3). Leading icons in list rows (`TintIcon`) are `brandText` green (Michael, 2026-12-17: "the green icons"), `dangerText` for destructive rows. Inline neutral icons are `textSecondary`, header icons `textPrimary`. The active tab is `brandText`.
+- **Containers:** bare by default. A shape only when the shape carries information: avatar, result badge, status pill, team crest. Feature icons are never put in a tile or circle (S8).
 - **Accessibility:** icons are decorative (`accessible={false}`) unless they are the only label, in which case the parent gets `accessibilityLabel`. An icon-only button without a label is a review failure.
 
 ### 4.3 Colour by concept
@@ -302,16 +309,19 @@ Every name in the inventory below was checked against the 3.0.6 package contents
 | Lives lost | `textTertiary` | `Heart` regular |
 | Double week | `double` (blue) | Custom double bolt; fill when on, regular when available |
 | Win | `win` / `winText` | Badge fill / text and icon |
-| Draw | `draw` / `drawText` (amber) | Badge fill / text and icon |
+| Draw | `draw` / `drawText` (grey) | Badge fill / text and icon |
 | Loss, missed pick | `loss` / `lossText` | A missed pick after the deadline is a loss |
-| Waiting: no pick yet, result pending, match not played | `waiting` / `waitingText` (grey) | Includes the "Pick needed" pill before the deadline |
+| Waiting: result pending, match not played | `waiting` / `waitingText` (grey) | Dashed outline, no fill. "Pick needed" is a neutral pill, `warning` inside 24 hours |
 | Live | `accentText` (light), `accent` (dark) | 8pt pulsing dot, a component not a glyph |
 | Deadline under 24 hours | `warning` | Only the deadline clock and its text. The pick pill stays grey |
 | Rank up / down / same | `winText` / `lossText` / `textTertiary` | |
 | Admin | `brandText` | `Crown` in the Admin pill |
-| Destructive | `danger` / `dangerText` | Delete pool, delete account only |
-| Survivor format | `lives` | Custom shield heart |
-| Everything else | `textSecondary` (rows), `textPrimary` (headers), `brandText` (active, selected) | |
+| Destructive | `dangerText` | Delete pool, Leave pool, delete account rows |
+| Survivor format | `lives` | Phosphor `HeartbeatIcon` (a heart still beating, Michael 2026-12-16). White on team-coloured cards |
+| Points format | `brandText` | Custom `PointsIcon`, podium with a ball on the top step |
+| Competition (no crest) | `textSecondary` | Plain `SoccerBallIcon` |
+| List row leading icons | `brandText` (default) | Via `TintIcon`; concept tones `lives`, `double`, `danger` |
+| Everything else | `textSecondary` (inline), `textPrimary` (headers), `brandText` (active, selected) | |
 
 ### 4.4 Inventory
 
@@ -324,42 +334,44 @@ Semantic name is what screens pass to `<Icon name=... />`. Component is the `pho
 | `eliminated` | `HeartBreakIcon` + "Out" pill | fill `lossText` |
 | `doubleWeek` | custom `DoubleBoltIcon` (fallback `LightningIcon`) | fill when on / regular when available, `double` |
 | `win` / `draw` / `loss` (tight spaces only) | `CheckCircleIcon` / `MinusCircleIcon` / `XCircleIcon` | fill, result colour. Prefer `ResultBadge` |
-| `picked` | `CheckCircleIcon` | fill `winText`, in "Picked" pill |
+| `picked` | `CheckCircleIcon` | fill; `textSecondary` in the neutral "Picked" pill, `winText` on the Pick tab's pick line |
 | `pickNeeded` | `CircleDashedIcon` | regular `waiting`, in "Pick needed" pill |
 | `pending` | `ClockIcon` | bold 16 `waiting`, inside the waiting badge |
 | `missed` | `ProhibitIcon` | regular `lossText` |
 | `deadline` | `ClockCountdownIcon` | regular, neutral; `warning` under 24h |
 | `locked` | `LockSimpleIcon` | regular, neutral |
-| `points` | `TrophyIcon` | regular neutral / fill in pills; duotone second tone `brand` |
+| `points` | custom `PointsIcon` | Points format; `brandText` on pool cards |
 | `table` | `RankingIcon` | regular / fill active |
 | `rankUp` / `rankDown` / `rankSame` | `CaretUpIcon` / `CaretDownIcon` / `MinusIcon` | fill |
 | `admin` | `CrownIcon` | fill `brandText` |
 | `inviteCode` | `TicketIcon` | regular |
+| `qrCode` | `QrCodeIcon` | regular; Info "Show QR code" row |
 | `share` | `ExportIcon` (iOS) / `ShareNetworkIcon` (Android) | regular |
 | `copy` | `CopyIcon` | regular |
-| `survivor` | custom `ShieldHeartIcon` | duotone 32-48 / regular 20; `lives` |
+| `survivor` | `HeartbeatIcon` | Survivor format; `lives` |
 | `competition` (fallback when no crest) | `SoccerBallIcon` | regular |
 | `players` | `UsersThreeIcon` | regular |
 | `timesPerTeam` | `RepeatIcon` | regular |
 | `tabSummary` | `HouseIcon` | regular / fill active |
-| `tabPick` | custom `CrestTickIcon` | regular / fill active |
+| `tabPick` | custom `BallPuddleIcon` (line tracing of the app icon) | regular / fill active |
 | `tabTable` | `RankingIcon` | regular / fill active |
 | `tabInfo` | `InfoIcon` | regular / fill active |
 | `tabPools` | `SoccerBallIcon` | regular / fill active |
 | `tabNewPool` | `PlusCircleIcon` | regular / fill active |
 | `tabProfile` | `UserCircleIcon` | regular / fill active |
-| `editProfile` | `UserCircleIcon` | fill, white on brand squircle |
+| `editProfile` | `UserCircleIcon` | `TintIcon`, `brandText`, no tile |
 | `changePassword` | `PasswordIcon` | same |
 | `archive` | `ArchiveIcon` | same; duotone 48 for empty state |
 | `notifications` | `BellIcon` | same |
 | `reminders` | `AlarmIcon` | same |
 | `results` | `SoccerBallIcon` | same |
-| `appearance` | `CircleHalfIcon` | same |
+| `darkModeOn` / `darkModeOff` | `MoonIcon` / `SunIcon` | Profile Dark mode row, follows the switch |
+| `appearance` | `CircleHalfIcon` | not used while the row is a Dark mode switch |
 | `support` | `EnvelopeIcon` | same |
 | `help` | `QuestionIcon` | same |
 | `terms` / `privacy` | `FileTextIcon` / `LockKeyIcon` | same |
-| `signOut` | `SignOutIcon` | regular, plain row, neutral |
-| `deleteAccount` | `TrashIcon` | fill, white on `danger` squircle |
+| `signOut` | `SignOutIcon` | `TintIcon` brand on Profile; `danger` tone for Leave pool on Info |
+| `deleteAccount` | `TrashIcon` | `TintIcon` `danger` tone: Delete account, Delete pool |
 | `success` (toast) | `CheckCircleIcon` | fill `toastSuccess` |
 | `error` (toast, inline error) | `WarningCircleIcon` | fill `toastError` / `dangerText` |
 | `info` (toast) | `InfoIcon` | fill `toastInfo` |
@@ -374,6 +386,8 @@ Semantic name is what screens pass to `<Icon name=... />`. Component is the `pho
 | `signInApple` / `signInGoogle` | `AppleLogoIcon` / official Google "G" asset | Apple uses the native button where possible |
 
 ### 4.5 Custom icons
+
+Current set (2026-12-18): `DoubleBoltIcon` (below), `PointsIcon` (Points format: podium with 2nd, 1st, 3rd blocks on a base line and a ball resting on the top step, centre 128/82 radius 40; the ball floated and read as a star before), `BallPuddleIcon` (Pick tab: Phosphor's SoccerBall scaled into a puddle with one drop, a line tracing of the app icon). `ShieldHeartIcon` and `CrestTickIcon` below are retired from the app (Survivor uses Phosphor's `HeartbeatIcon`, the Pick tab uses `BallPuddleIcon`); their specs stay for reference only.
 
 Draw on Phosphor's grid so they sit in the family:
 - `viewBox="0 0 256 256"`, live area 16 to 240.
@@ -401,7 +415,7 @@ Two bolts built from Phosphor's own `Lightning` centreline (`m96 240 16-80-64-24
 - **Colour:** `double` blue whenever it means "double week". Never amber.
 - Why: one stock bolt says "fast" or "power"; two bolts, one behind the other, say "two" at a glance.
 
-#### ShieldHeartIcon (survivor format)
+#### ShieldHeartIcon (retired, was survivor format)
 
 - **Shield:** Phosphor's own `Shield` centreline, so it matches the family exactly:
   `M216 56v56c0 96-88 120-88 120s-88-24-88-120V56a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8Z`
@@ -415,7 +429,7 @@ Two bolts built from Phosphor's own `Lightning` centreline (`m96 240 16-80-64-24
   - `duotone`: shield stroked, shield interior at 0.2, heart filled solid in `color`.
 - **Colour:** `lives` when it stands for the format or a lives count. Lives counts in rows still use a row of stock `HeartIcon`.
 
-#### CrestTickIcon (pick, Pick tab, empty states)
+#### CrestTickIcon (retired, was pick, Pick tab, empty states)
 
 The silhouette must not look like Phosphor's `ShieldCheck` (which means "secure"). It is a football crest: flat top, straight sides, straight lines down to a point, no curves.
 
@@ -452,11 +466,11 @@ Decided by Michael on 2026-12-13. Replaces the flat crest-tick icon and the 72pt
 - Nothing around it: no extra tile, background, shadow, glow or ring (S5). This is the only place the artwork appears inside the app.
 - Asset: a 264 x 264 copy of `assets/icon.png` (@3x of 88pt), not the 1024 original, to keep the login screen light. Regenerate from `assets/brand/app-icon-source.png` if the icon changes.
 - Decorative: `accessible={false}`. The wordmark carries the name.
-- Below it, with `space.md`: the wordmark "Survivor Pool" in `title1` (28/34) but semibold, `brandText` (purple in light, `#D3B3E2` in dark).
+- Below it, with `space.md`: the wordmark "Survivor Pool" in `title1` (28/34) but semibold, `brandText` (pitch green `#0F5236` in light, `#7FD9A8` in dark).
 - Then the tagline in `subhead`, `textSecondary`: "Pick a team each week. Outlast your mates." (see voice.md).
 - Mark to form: `space.huge`, as before.
-- **Light mode** (`bg` `#F6F4F8`): the dark navy art stands out clearly on the pale background; its edges are defined. No border.
-- **Dark mode** (`bg` `#110C15`): the bottom half (green pitch, crimson pool) stands out, but the top edge is near-black navy at about 1.1:1 against `bg`, so the top corners dissolve and the tile looks cut off. Add a 1pt hairline in `border` (`#2E2735`) around the image, with the same 20pt radius, drawn on top of the image so it sits inside the 88pt. Dark mode only.
+- **Light mode** (`bg` `#F6F8F7`): the dark navy art stands out clearly on the pale background; its edges are defined. No border.
+- **Dark mode** (`bg` `#0E0E10`): the bottom half (green pitch, crimson pool) stands out, but the top edge is near-black navy at about 1.1:1 against `bg`, so the top corners dissolve and the tile looks cut off. Add a 1pt hairline in `border` (`#29292C`) around the image, with the same 20pt radius, drawn on top of the image so it sits inside the 88pt. Dark mode only.
 - **Small screens:** 88pt at all widths, including iPhone SE (375pt). If the form doesn't fit above the keyboard on SE, the screen scrolls; the mark doesn't shrink.
 
 **Matchday artwork, not assigned yet:** `assets/brand/matchday-artwork.png` is a second render in the same style, kept for later use (store listing, onboarding or a splash hero). It isn't used anywhere yet. Assign it in a spec before anyone builds with it; inside the app the same no-text, no-glow rules apply.
@@ -470,13 +484,16 @@ Replaces `src/theme/colors.js` with a small token module. Build this first; ever
 ```
 src/theme/
   palette.js       raw scales (section 1.2); imported only by tokens.js
+  leagues.js       league brand/accent overrides inside pools (1.1)
+  leagueLogos.js   bundled league logos where the provider's image doesn't fit (Ligue 1)
   tokens.js        light, dark (section 1.3), space, radius, elevation(isDark), layout, motion, iconSize
   typography.js    type styles (section 2), tabular, Android weight mapping
   ThemeProvider.js context: preference ('system' | 'light' | 'dark'), resolved scheme, setPreference
   index.js         export { ThemeProvider, useTheme, makeStyles, space, radius, layout, motion, iconSize, type }
   colors.js        compatibility shim during migration (below); delete when nothing imports it
 src/components/
-  Icon.js, icons/DoubleBoltIcon.js, icons/ShieldHeartIcon.js, icons/CrestTickIcon.js
+  Icon.js, TintIcon.js, icons/DoubleBoltIcon.js, icons/PointsIcon.js, icons/BallPuddleIcon.js
+  AvatarViewer.js, InviteQrSheet.js
   Button.js, IconButton.js, TextField.js, ListRow.js, ListGroup.js, ScreenHeader.js,
   SegmentedControl.js, PoolTabBar.js, Pill.js, ResultBadge.js, TeamLabel.js, StatBlock.js,
   Avatar.js, EmptyState.js, Skeleton.js, LiveDot.js
@@ -504,7 +521,7 @@ export const useStyles = makeStyles(({ colors, space, radius, type }) => ({
 Theme preference:
 - The default is `'system'` (follow `useColorScheme()`).
 - The AsyncStorage key stays `theme`. The existing values `'light'` and `'dark'` are still honoured, so nobody's choice is lost.
-- Profile gets an Appearance row with three options: System, Light, Dark (replaces the Dark mode switch).
+- Current: Profile has a "Dark mode" switch row under Appearance (Moon icon when on, Sun when off). The three-way System / Light / Dark row is not built.
 - Remove the theme toggle from the auth screens (P8).
 - `app.json` `userInterfaceStyle` is currently `"light"`, which forces light mode at the OS level, so `useColorScheme()` never reports dark. Change it to `"automatic"` (needs a build).
 
@@ -552,7 +569,7 @@ Guard rails (add with the first component PR):
 
 ## 7. Components
 
-Each component lists anatomy, tokens, sizes, states, behaviour and accessibility. States not listed don't apply. "Pressed" uses `Pressable`; nothing uses `TouchableOpacity` fading (E6).
+Each component lists anatomy, tokens, sizes, states, behaviour and accessibility. States not listed don't apply. "Pressed" uses `Pressable` with the `pressed` overlay, with one exception: `ListRow` fades to 70% (`TouchableOpacity`, 7.5). Pool cards settle to 98% scale on press.
 
 ### 7.1 Icon
 
@@ -580,7 +597,7 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
 | `secondary` | `brandSubtle` / `brandText` | `pressed` overlay on top | Copy code, Cancel in sheets, secondary actions |
 | `destructive` | `danger` / `#FFFFFF` | `danger` darkened by the `pressed` overlay (`rgba(0,0,0,0.12)`) | Only inside `ConfirmSheet` |
 | `text` | none / `brandText` | `pressed` overlay, `radius.md` | Tertiary actions: "Go to pool", "Adjust rules", toast action |
-| `text` + `tone="danger"` | none / `dangerText` | same | "Delete pool" entry point on Info |
+| `text` + `tone="danger"` | none / `dangerText` | same | Destructive text actions outside lists (Delete pool and Leave pool on Info are destructive `ListRow`s, 7.5) |
 
 - **States:**
   - Default: as above.
@@ -604,7 +621,7 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
 - **Anatomy:** label above, field, optional trailing `IconButton` (show/hide password, clear), helper or error line below.
 - **Tokens:**
   - Label: `footnote` semibold, `textSecondary`, `space.xs` above the field.
-  - Field: height 48, `surfaceSunken`, `radius.md`, padding 12 horizontal, text `body` `textPrimary`, placeholder `textTertiary`, `letterSpacing: 0`.
+  - Field: height 48, `fillMuted`, `radius.md`, padding 12 horizontal, text `body` `textPrimary`, placeholder `textTertiary`, `letterSpacing: 0`.
   - Border: 2pt, always present so nothing shifts: `transparent` at rest, `brandText` focused, `dangerText` in error.
   - Helper: `footnote` `textSecondary`, `space.xs` below.
 - **States:**
@@ -634,15 +651,15 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
 
 **ListRow**
 - **Anatomy:** leading slot, title, optional subtitle, trailing slot.
-  - Leading: icon `sm` neutral, settings squircle, avatar 32, crest 24, or `ResultBadge`.
+  - Leading: `TintIcon` (32 box, glyph 26, `brandText` or a concept tone, no tile), avatar 32, crest 24, or `ResultBadge`.
   - Trailing: value text, `Pill`, `Switch`, `CaretRightIcon` 16 `textTertiary`, or a checkmark.
 - **Tokens:**
   - Height: min 52 (one line), 64 (with subtitle). Padding `space.lg` horizontal, `space.md` vertical. Gaps `space.md`.
   - Title `body` `textPrimary`. Subtitle `subhead` `textSecondary`. Value `subhead` `textSecondary`, tabular for numbers.
   - Divider: hairline `border`, inset from the title's left edge; none after the last row.
-  - Settings squircle: 28 x 28, `radius.sm`, fill `brand` with a white `fill` glyph `sm`; `danger` for Delete account.
+  - No settings squircles (retired 2026-12-18). Destructive rows (Delete account, Delete pool, Leave pool) use `TintIcon tone="danger"` and a `dangerText` title.
 - **States:**
-  - Pressed: `pressed` overlay on the whole row.
+  - Pressed: the row fades to 70% opacity (`TouchableOpacity activeOpacity={0.7}`, Michael 2026-12-18). Switch rows don't dim.
   - Disabled: title and icon `textDisabled`, not pressable.
   - Selected (picker rows): trailing `CheckIcon` bold `brandText`, title `bodyStrong`.
   - Destructive: title `dangerText`.
@@ -650,7 +667,7 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
   - Loading: `Skeleton.Row`.
 - **Behaviour:**
   - A chevron means it navigates. Rows that open a sheet or toggle have no chevron.
-  - Switch rows: the platform `Switch` with `trackColor={{ true: colors.accent }}` at full strength (K6) and `thumbColor` default.
+  - Switch rows: the platform `Switch` with `trackColor={{ true: colors.accent }}` at full strength (K6) and `thumbColor` default. Decision (Michael, 2026-12-18): the bright accent track stays; it is not a defect.
   - The title wraps to 2 lines max; the subtitle to 2; never truncate to a single ambiguous word.
 - **Accessibility:**
   - One element per row: role `button` (navigates or acts), `switch` (with `accessibilityState.checked`), or none (static).
@@ -660,16 +677,16 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
 
 Two variants (P3). The header sits on `bg`, not on a card.
 
-- **Large** (tab roots: Pools, New pool, Profile):
-  - Safe-area top, then a 44pt action row (trailing `IconButton`s), then the title in `title1` `textPrimary`, left-aligned at the gutter, `space.sm` below.
-  - On scroll past the title, a compact 44pt bar fades in with the title in `headline` centred and a hairline bottom border.
+- **Large** (tab roots: Profile, New pool; Home has its own greeting header):
+  - `<ScreenHeader variant="large" title scrollY>` above the scroll view, and `<ScreenHeader.LargeTitle title>` as the first item inside it. The scroll view drives `scrollY` with `Animated.event` (native driver).
+  - The large title is `title1` `textPrimary`, left-aligned at the gutter, and scrolls away with the content. Past it, the compact 44pt bar fades in with the title in `headline` centred and a hairline bottom border.
 - **Standard** (pushed screens):
   - Safe-area top, 44pt bar: back `IconButton` (`CaretLeftIcon` 24) at left with the gutter, title `headline` centred (max 1 line, tail truncation), optional subtitle `caption` `textSecondary` under it, up to 2 trailing `IconButton`s.
   - Hairline bottom border appears only once content scrolls under it.
 - **Pool screen:**
   - Standard header, title = pool name as the user typed it, subtitle "Premier League · Points".
   - Below it, the `PoolTabBar`.
-  - The brand-purple hero block lives in Summary content, not in the header.
+  - The `brand` hero block (league-themed) lives in Summary content, not in the header.
 - **States:** a title that is still loading shows a 120 x 16 skeleton bar.
 - **Accessibility:** title has `accessibilityRole="header"`. Back is labelled "Back". The status bar style follows the theme.
 
@@ -697,7 +714,7 @@ Fixes L2: no horizontal scroll, all four tabs visible on SE.
 | Tab | Icon | Label |
 |---|---|---|
 | Summary | `HouseIcon` | Summary |
-| Pick | `CrestTickIcon` | Pick |
+| Pick | `BallPuddleIcon` | Pick |
 | Table | `RankingIcon` | Table |
 | Info | `InfoIcon` | Info |
 
@@ -750,11 +767,11 @@ Replaces ✓/✗ glyphs and mixed letter systems (S2, X2).
 | Result | Fill | Content | Accessibility label |
 |---|---|---|---|
 | Win | `win` | "W", white | "Won" |
-| Draw | `draw` (amber) | "D", `onDraw` | "Drew" |
+| Draw | `draw` (grey) | "D", `onDraw` (white) | "Drew" |
 | Loss | `loss` | "L", white | "Lost" |
 | Missed pick (after the deadline) | `loss` | "L", white | "Missed pick, counts as a loss" |
-| Waiting: no pick yet, or picked and not played | `waitingSubtle` | `ClockIcon` bold 16 (`xs`), `waiting` | "Waiting" or "Not played yet" |
-| Live | `waitingSubtle` | `LiveDot` 8pt centred, pulsing | "Live" |
+| Waiting: no pick yet, or picked and not played | none, dashed 1pt `waitingBorder` | `ClockIcon` bold 16 (`xs`), `waiting` | "Waiting" or "Not played yet" |
+| Live | `liveSubtle` | `LiveDot` 8pt centred, pulsing | "Live" |
 
 - **Behaviour:**
   - Badges are not tappable.
@@ -780,6 +797,7 @@ Decision (Michael, 2026-12-12): team names display exactly as they do today. T6 
   - Crest loading: a `skeleton` circle of the crest size.
   - Crest missing: `SoccerBallIcon` regular in `textTertiary` at the crest size, no container.
   - Disabled (e.g. started match on Pick): text `textDisabled`, crest at opacity 0.4. This is the one allowed opacity use, because crests are images.
+- **Pick tab team cells:** the team cell is drawn with a 2pt outline that is transparent at rest (`layout.pool.cellBorder`). Selected (choosing now): `brandSubtle` fill and `brandText` outline. Your saved pick: a `winText` outline and no fill, in every gameweek past and present, so it reads lighter than Selected (2026-12-18).
 - **Accessibility:** crest `accessible={false}`. The accessibility label is always the full name from `team.name`, even where the code or a truncated name is shown, so VoiceOver never reads "not" or "new". This is a label only; nothing visible changes.
 
 ### 7.13 StatBlock
@@ -791,7 +809,9 @@ Fixes the everywhere-identical big-number-over-tiny-caps tile (T4).
   - `default`: value `title2` tabular `textPrimary`, label `footnote` `textSecondary` below, `space.xxs` gap.
   - `hero`: value `display`.
   - `onBrand`: value `onBrand`, label `onBrandSecondary`.
-- **Layout:** 2 or 3 blocks in one row inside one container, separated by hairline vertical dividers (`border`, or `rgba(255,255,255,0.16)` on brand). Not one card per stat (P2).
+- **Layout:** `StatBlock.Row`: 2 or 3 blocks in one row inside one container, separated by hairline vertical dividers (`border`, or `onBrandDivider` on brand). Used for Profile's Lifetime stats.
+- **Exception, Home** (Michael, 2026-12-18, preferred over the row): Active pools and Picks needed are two separate stat cards side by side. Value `title1` tabular in `brandText`; Picks needed uses `warningText` when above 0, `brandText` at 0. Label `footnote` `textSecondary` below. The section header below them has one "See all" text link (`Button variant="text" size="small"`), no second link at the bottom.
+- **Pool card stats:** each value (hearts, points, rank, team badge) sits in a fixed 24pt-high slot so the labels under them line up across the card.
 - **Delta:** `CaretUpIcon` / `CaretDownIcon` fill 16 + `caption` tabular, `winText` / `lossText` ("2 places").
 - **States:** loading is a skeleton value bar (48 x 22) and label bar. An unknown value hides the block rather than showing a dash. Zero shows "0".
 - **Label copy:** sentence case, specific ("Points", "Rank", "Lives left"), never upper case.
@@ -806,6 +826,7 @@ Fixes the everywhere-identical big-number-over-tiny-caps tile (T4).
   - Initial: the first letter of the username (C13), upper case, `brandSubtle` fill, `brandText` semibold, font size 0.45 x the diameter.
   - One fill colour for everyone. No rainbow of per-user colours.
 - **States:** loading is a `skeleton` circle.
+- **Hold to view** (`HoldToViewAvatar` in `AvatarViewer.js`, Michael 2026-12-18): on Profile, holding your photo opens a full-screen viewer: the photo grows into a large circle (screen width − 64, max 320) over `overlayStrong`; a tap anywhere closes it (not release, which iOS can cancel). Without a photo it's a plain Avatar. Reduce motion: fade only. Profile's top row (photo, name) is not a link; Edit profile is its own row.
 - **Accessibility:** decorative next to a visible name; otherwise `accessibilityRole="image"` with the username.
 
 ### 7.15 Pill
@@ -815,15 +836,15 @@ Fixes the everywhere-identical big-number-over-tiny-caps tile (T4).
 
 | Tone | Fill / label + icon | Examples |
 |---|---|---|
-| `neutral` | `surfaceSunken` / `textSecondary` | "Ended", "Locked" |
-| `waiting` | `waitingSubtle` / `waitingText` | "Pick needed" (`CircleDashedIcon`), "Not played" |
+| `neutral` | `fillMuted` / `textSecondary` | "Picked" (`CheckCircleIcon`) on Home and All pools, "Pick needed" when not urgent, "Ended", "Locked" |
+| `waiting` | no fill, dashed 1pt `waitingBorder` / `waitingText` | "Not played" |
 | `brand` | `brandSubtle` / `brandText` | "Admin" (`CrownIcon`), "You" |
-| `win` | `winSubtle` / `winText` | "Picked" (`CheckCircleIcon`) |
+| `win` | `winSubtle` / `winText` | Win facts only. Not "Picked": that is neutral everywhere so amber "Pick needed" stands out (2026-12-18) |
 | `draw` | `drawSubtle` / `drawText` | "Drew" (text-only result) |
 | `loss` | `lossSubtle` / `lossText` | "Out" (`HeartBreakIcon`), "Missed" |
 | `lives` | `livesSubtle` / `livesText`, icon `lives` | "2 lives" (`HeartIcon` fill) |
 | `double` | `doubleSubtle` / `doubleText`, icon `double` | "Double week" (`DoubleBoltIcon` fill) |
-| `warning` | `warningSubtle` / `warningText` | "Starts in 3h" (`ClockCountdownIcon`) |
+| `warning` | `warningSubtle` / `warningText` | "Pick needed" inside 24 hours (`CircleDashedIcon`), "Starts in 3h" (`ClockCountdownIcon`) |
 
 - **Count variant:** a number only, min width 20, height 20, `captionStrong` tabular, same tones.
 - **Rule:** max one pill per row and two per card. Pills state facts; they are not buttons and have no pressed state.
@@ -877,13 +898,25 @@ Replace full-screen spinners (E3).
 - Always followed by the word "Live" except inside `ResultBadge`.
 - Decorative; the text carries the meaning.
 
+### 7.19 InviteQrSheet
+
+Ships in the same build as the 2026-12-18 fixes.
+- **Entry:** "Show QR code" `ListRow` on Info (`TintIcon` `qrCode`), next to the invite code. No chevron (opens a sheet).
+- **Anatomy:** bottom sheet on `surfaceRaised`: pool name as title, the QR (220pt) drawn in `qrInk` on a `qrPaper` panel with a light quiet zone in both themes, the invite code, then a `primary` "Share invite" button (share icon) and a `text` "Done" button.
+- **Behaviour:** scanning opens the app's Join screen for the pool, or the landing page with store buttons if the app isn't installed. Share uses the standard invite message (voice.md).
+
+### 7.20 Info tab (pool)
+
+- Player count appears once, in the players section heading ("8 players"), not again in the rules or a subtitle.
+- Delete pool (admin) and Leave pool (others) are destructive `ListRow`s with `TintIcon tone="danger"` (`deleteAccount` / `signOut` glyphs) and `dangerText` titles, each opening a `ConfirmSheet`.
+
 ---
 
 ## 8. Patterns borrowed (not copied)
 
 - **FotMob / Premier League:** W/D/L form badges as letter tiles; fixtures listed by match with kick-off times.
 - **Sleeper:** one hero block that says where you stand this week (Summary hero on `brand`).
-- **iOS Settings:** solid brand squircles in settings rows; grouped lists with hairline dividers.
+- **iOS Settings:** grouped lists with hairline dividers (the brand squircles were dropped 2026-12-18; icons sit bare).
 - **ESPN:** compact tables with tabular numbers and a footnote for tie rules.
 
 ## 9. Open items
