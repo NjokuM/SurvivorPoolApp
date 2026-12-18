@@ -1,46 +1,45 @@
-// TintIcon: a green glyph on a pale green rounded tile, the look of the
-// original Profile menu (Michael, 2026-12-17: "I'd prefer the green icons we
-// had going on"). Used as a ListRow `leading` node, and anywhere a plain grey
-// icon looked flat (Join/Create, pool rules, empty states).
+// TintIcon: a coloured glyph for list rows and cards - green by default, or
+// a concept's own colour (red hearts, blue bolts).
+//
+// Michael, 2026-12-17: "I'd prefer the green icons we had going on".
+// Michael, 2026-12-18: no tinted tile behind them any more - it felt
+// AI-made. The glyph is drawn at the size the tile used to take, so rows
+// keep their alignment.
 //
 // Props:
 //   ionicon   an Ionicons outline name (the original Profile glyphs)
 //   name      or a semantic Icon name (Phosphor), drawn in the same colours
-//   tone      'brand' (default) | 'danger' | 'lives' | 'double': the
-//             concept colours stay theirs (red hearts, blue bolts)
+//   tone      'brand' (default) | 'danger' | 'lives' | 'double'
 //   weight    Icon weight for `name` (default 'regular')
-//   size      tile size in pt (default 32); the glyph is 0.6 of it
+//   size      box size in pt (default 32)
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 import Icon from './Icon';
 import { useTheme, makeStyles } from '../theme';
 
-// tone -> [glyph token, tile token]
+// tone -> glyph colour token
 const TONES = {
-  brand: ['brandText', 'brandSubtle'],
-  danger: ['dangerText', 'dangerSubtle'],
-  lives: ['lives', 'livesSubtle'],
-  double: ['double', 'doubleSubtle'],
+  brand: 'brandText',
+  danger: 'dangerText',
+  lives: 'lives',
+  double: 'double',
 };
 
 export default function TintIcon({ ionicon, name, tone = 'brand', size = 32, weight = 'regular', style }) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const glyph = Math.round(size * 0.6);
-  const [fgToken, bgToken] = TONES[tone] ?? TONES.brand;
-  const fg = colors[fgToken];
-  const bg = colors[bgToken];
+  const token = TONES[tone] ?? TONES.brand;
   return (
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={[styles.tile, { width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: bg }, style]}
+      style={[styles.box, { width: size, height: size }, style]}
     >
-      {ionicon ? <Ionicons name={ionicon} size={glyph} color={fg} /> : <Icon name={name} size={glyph} weight={weight} color={fgToken} />}
+      {ionicon ? <Ionicons name={ionicon} size={size} color={colors[token]} /> : <Icon name={name} size={size} weight={weight} color={token} />}
     </View>
   );
 }
 
 const useStyles = makeStyles(() => ({
-  tile: { alignItems: 'center', justifyContent: 'center' },
+  box: { alignItems: 'center', justifyContent: 'center' },
 }));
