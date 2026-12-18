@@ -16,6 +16,7 @@ import Avatar from '../components/Avatar';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PoolCard from '../components/PoolCard';
+import StatBlock from '../components/StatBlock';
 import { Skeleton } from '../components/Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { pickUrgent, poolStatus } from '../utils/myPools';
@@ -148,26 +149,25 @@ export default function MyPoolsScreen({ route, navigation }) {
   } else {
     body = (
       <>
+        {/* One card, same as Profile's Lifetime stats (design review
+            2026-12-18). Picks needed turns amber only when there's one to make. */}
         <View style={styles.stats}>
-          <View style={styles.statCard}>
-            <Text maxFontSizeMultiplier={fontScale.display} style={styles.statValue}>
-              {pools.length}
-            </Text>
-            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
-              Active pools
-            </Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text
-              maxFontSizeMultiplier={fontScale.display}
-              style={[styles.statValue, picksNeeded > 0 && { color: colors.warningText }]}
-            >
-              {picksNeeded}
-            </Text>
-            <Text maxFontSizeMultiplier={fontScale.body} style={styles.statLabel}>
-              Picks needed
-            </Text>
-          </View>
+          <StatBlock.Row>
+            <StatBlock value={pools.length} label="Active pools" />
+            <StatBlock
+              value={
+                picksNeeded > 0 ? (
+                  <Text maxFontSizeMultiplier={fontScale.display} style={styles.picksNeeded}>
+                    {picksNeeded}
+                  </Text>
+                ) : (
+                  picksNeeded
+                )
+              }
+              valueLabel={String(picksNeeded)}
+              label="Picks needed"
+            />
+          </StatBlock.Row>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -197,14 +197,6 @@ export default function MyPoolsScreen({ route, navigation }) {
           })}
         </View>
 
-        {layout.seeAll ? (
-          <Button
-            variant="secondary"
-            label={`See all ${pools.length} pools`}
-            onPress={() => navigation.navigate('AllPools', { userId })}
-            style={styles.seeAll}
-          />
-        ) : null}
       </>
     );
   }
@@ -233,18 +225,13 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   name: { ...type.title1, color: colors.textPrimary, marginTop: space.xxs },
   nameSkeleton: { marginTop: space.xs },
   pressed: { opacity: 0.7 },
-  stats: { flexDirection: 'row', gap: space.md },
-  statCard: {
-    flex: 1,
+  stats: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    paddingVertical: space.lg,
-    alignItems: 'center',
+    padding: space.lg,
     ...elevation.flat,
   },
-  statSkeleton: { flex: 1, borderRadius: radius.lg },
-  statValue: { ...type.title1, ...tabular, color: colors.brandText },
-  statLabel: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  picksNeeded: { ...type.title2, ...tabular, color: colors.warningText },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -256,5 +243,4 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   sectionTitle: { ...type.title3, color: colors.textPrimary },
   cards: { gap: space.md },
   cardSkeleton: { borderRadius: radius.lg, marginTop: space.md },
-  seeAll: { marginTop: space.lg },
 }));

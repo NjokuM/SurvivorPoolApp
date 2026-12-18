@@ -13,6 +13,7 @@ import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
 import StepperRow from '../../components/StepperRow';
 import { makeStyles, fontScale, tabular } from '../../theme';
+import { plural } from '../../utils/format';
 import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
 
 // Behind the "i" next to Double weeks (Michael, 2026-12-17: rows stay short).
@@ -62,7 +63,6 @@ export default function InfoTab({
             value={pool?.double_weeks ? `${doubleWeeks.remaining} left` : undefined}
           />
         ) : null}
-        <ListRow leading={<TintIcon name="players" />} title="Players" value={String(leaderboard.length)} />
       </ListGroup>
 
       {isPoolCreator && isPointsPool && adminDoubleWeeks !== null ? (
@@ -103,7 +103,7 @@ export default function InfoTab({
         />
       </ListGroup>
 
-      <ListGroup header="Players" style={styles.gap}>
+      <ListGroup header={plural(leaderboard.length, 'player', 'players')} style={styles.gap}>
         {leaderboard.map((entry) => {
           const admin = entry.user_id === pool?.created_by;
           return (
@@ -134,9 +134,9 @@ export default function InfoTab({
 
       <ListGroup style={styles.gap}>
         {isPoolCreator ? (
-          <ListRow title="Delete pool" destructive onPress={onDelete} />
+          <ListRow leading={<TintIcon name="deleteAccount" tone="danger" />} title="Delete pool" destructive onPress={onDelete} />
         ) : (
-          <ListRow title="Leave pool" destructive onPress={onLeave} />
+          <ListRow leading={<TintIcon name="signOut" tone="danger" />} title="Leave pool" destructive onPress={onLeave} />
         )}
       </ListGroup>
     </>
