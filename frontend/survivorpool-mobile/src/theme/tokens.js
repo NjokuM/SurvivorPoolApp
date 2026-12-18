@@ -157,7 +157,7 @@ export const dark = {
   liveText: green[400],
   live: green[500],
   lives: crimson[500],
-  livesText: crimson[500],
+  livesText: crimson[450], // 5.3:1 on livesSubtle; hearts stay crimson 500
   livesSubtle: crimson[950],
   double: blue[400],
   doubleText: blue[300],

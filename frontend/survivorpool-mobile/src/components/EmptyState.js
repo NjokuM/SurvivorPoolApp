@@ -35,7 +35,7 @@ const PRESETS = {
   },
   noLeaderboard: {
     icon: 'table',
-    title: 'The table starts after Gameweek 1',
+    title: 'The table starts after the first gameweek', // TableTab passes the pool's own gameweek
     body: 'Everyone is level until the first results come in.',
   },
   noPicks: {

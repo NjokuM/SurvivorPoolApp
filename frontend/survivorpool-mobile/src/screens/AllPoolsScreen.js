@@ -1,7 +1,7 @@
 // All pools: every active pool as one list, opened from "See all" on the
 // home screen when there are more pools than fit (Michael, 2026-12-17). Each
-// row: the pool's format icon, its name, "2 lives left, 3rd" / "12 points,
-// 1st", the pick deadline while a pick is needed, and a Pick needed / Picked
+// row: the pool's format icon, its name, "2 lives left · 3rd" / "12 points
+// · 1st", the pick deadline while a pick is needed, and a Pick needed / Picked
 // pill. Pools whose season has ended live in Profile > Finished pools.
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
