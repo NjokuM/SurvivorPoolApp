@@ -1,6 +1,6 @@
 # Survivor Pool voice guide
 
-Version 1, 2026-12-12. Covers every word the product shows: screens, toasts, sheets, errors, push notifications and email. Visual rules are in `design-system.md`. Finding IDs (C1, CP6...) refer to `audit-2026-12-12.md`.
+Version 1, 2026-12-12. Updated 2026-12-18 (format names, middle-dot metadata, empty Table title, Home and QR copy). Covers every word the product shows: screens, toasts, sheets, errors, push notifications and email. Visual rules are in `design-system.md`. Finding IDs (C1, CP6...) refer to `audit-2026-12-12.md`.
 
 ## 1. Tone
 
@@ -16,8 +16,8 @@ Version 1, 2026-12-12. Covers every word the product shows: screens, toasts, she
 |---|---|---|
 | Survivor Pool | SurvivorPool, Survivor pool, survivorpool | The product. Two words, both capitalised. |
 | pool | league, group, session | The thing people join. |
-| points pool | league mode, league pool | The format where you score points. Format label: "Points". |
-| survivor pool | lives pool, elimination pool | The format with lives. Format label: "Survivor". In a sentence next to the product name, prefer "survivor format" to avoid "Survivor Pool survivor pool". |
+| Points (format) | league mode, league pool, points-only | The format where you score points. Format label everywhere: "Points". In a sentence: "a points pool". |
+| Survivor (format) | lives pool, lives mode, elimination pool | The format with lives. Format label everywhere: "Survivor". In a sentence: "a survivor pool"; next to the product name prefer "survivor format" to avoid "Survivor Pool survivor pool". "Lives pool" is banned in UI, push and email (Michael, 2026-12-18). |
 | invite code | session code, pool code, 6-character code | "Invite code" in labels, "code" on second mention. |
 | admin | creator, owner, organiser | The person who created the pool. Pill: "Admin". |
 | player | member, user, participant | People in a pool. "8 players". |
@@ -55,7 +55,7 @@ Team names: shown exactly as they are today (Michael, 2026-12-12). Full names st
 - **Full stops:** on full sentences (toast detail lines, body text, helper text, errors, push bodies, email). Not on titles, headings, buttons, labels, pills, or a toast title that is a fragment ("Code copied").
 - **Dashes:** no dash as a separator or aside in sentences. Write two sentences instead. The en dash (–) appears only in scores, with no spaces: "2–1". Ranges are written out: "1 to 5".
 - **Minus sign** (−, U+2212) for negative numbers in tables: "−3". Positive deltas keep "+".
-- **Middle dot** (·, spaces either side) only in compact metadata lines of two or three short facts, never in sentences, toasts, push or email: "Premier League · Points · 8 players".
+- **Middle dot** (·, spaces either side) is the one separator for compact metadata lines of two or three short facts: "Survivor · 8 players", "3 lives left · 1st", "12 points · 3rd", "Premier League · Points". Never in sentences, toasts, push or email, and never a comma or dash in its place in these lines.
 - **No typed bullets** (•) and no markdown asterisks. Lists are list rows.
 - **Ellipsis:** the single character (…), only for text the system truncates. No "Loading…" text: skeletons and button spinners replace it (C20).
 - **Apostrophes and quotes:** typographic in UI strings: ’ and “ ”. Straight quotes only in code.
@@ -204,12 +204,14 @@ Title says what's missing, body says what happens next or what to do, action doe
 | My pools, none | No pools yet | Join a friend's pool with an invite code, or create your own. | Join a pool (primary), Create a pool (text) |
 | Archived pools, none | No finished pools | Pools appear here when their season ends. | - |
 | Summary, no picks yet this gameweek | Nobody has picked yet | Picks for Gameweek 15 appear here once players make them. | Make your pick (if you haven't) |
-| Table, before gameweek 1 | The table starts after Gameweek 1 | Everyone is level until the first results come in. | - |
+| Table, before the first results | The table starts after Gameweek {start} | Everyone is level until the first results come in. | - |
 | Table, teams view, team never picked | Not picked yet | - | - (inline, in the row) |
 | Pick, gameweek not open | Gameweek 16 opens after Gameweek 15 | You can pick from Sat 14 Dec. | - |
 | Player picks, none | No picks yet | nosa's picks appear here after each gameweek starts. | - |
 | Competition list, failed | Couldn't load competitions | Check your connection and try again. | Try again |
 | Search, no results | No competitions match “{query}” | Check the spelling, or clear the search. | Clear search |
+
+`{start}` is the pool's own start gameweek (pools can start mid-season), e.g. "The table starts after Gameweek 17". If it's unknown: "The table starts after the first gameweek". The column headings (P, W, D, L, Pts) are hidden until there are results.
 
 ## 8. Confirmation sheets
 
@@ -303,7 +305,7 @@ If you didn't ask for this, you can ignore this email. Your password won't chang
 Survivor Pool
 ```
 
-HTML version: the same text; the code on its own line in 32px semibold, tabular figures, letter spacing 2px; the wordmark in brand purple `#3D0A49` at the top; no images required. Signed "Survivor Pool" with no dash (C18). The greeting uses the first name if set, else the username.
+HTML version: the same text; the code on its own line in 32px semibold, tabular figures, letter spacing 2px; the wordmark in brand pitch green `#0B3D27` at the top; no images required. Signed "Survivor Pool" with no dash (C18). The greeting uses the first name if set, else the username.
 
 The expiry stays relative ("works for 15 minutes") because the server doesn't know the reader's time zone.
 
@@ -353,7 +355,7 @@ A Help screen with expandable questions. Answers depend on the formats the user 
 | (missing) | **Can I pick the same team twice?** Each pool sets how many times you can pick a team. You'll see it on the Info tab. |
 | (missing) | **What's a double week?** In points pools, you can pick two teams in one gameweek and score both. Your pool sets how many you get. |
 | • Can I change my pick? Yes, until the deadline for that gameweek. | **Can I change my pick?** Yes, until your team's match kicks off. |
-| • How do I invite friends? Share your pool's session code with them. | **How do I invite friends?** Open the pool, go to Info and tap Share invite. They enter the invite code under New pool. |
+| • How do I invite friends? Share your pool's session code with them. | **How do I invite friends?** Open the pool, go to Info and tap Share invite. They enter the invite code under New pool, or scan the QR code (Info, Show QR code). |
 | For more help, contact support! | Still stuck? Email us and we'll get back to you. (row: Email support) |
 
 ### C5 Terms
@@ -455,7 +457,7 @@ A Help screen with expandable questions. Answers depend on the formats the user 
 | Password Requirements | Remove heading; helper under the field: "At least 8 characters." |
 | Reset Password | Reset password |
 | Create Account | Create account |
-| Active Pools / Picks Needed | Pools / Picks needed |
+| Active Pools / Picks Needed | Active pools / Picks needed (two stat cards on Home) |
 | Points / Rank / Deadline (pool card labels) | See C16 |
 | Final Rank / Result (archived) | See P10: "Finished 2nd of 8" |
 
@@ -515,6 +517,8 @@ A Help screen with expandable questions. Answers depend on the formats the user 
 | Starting Lives: 3 (shown in points pools) | Not shown in points pools. Rules card leads with the format: "Points pool. 3 for a win, 1 for a draw." |
 | Survivor pool rules lead | "Survivor pool. 3 lives each. A loss or a missed week costs a life." |
 
+Format names in labels and metadata (2026-12-18): "Survivor" and "Points" only, e.g. pool card "Survivor · 8 players". Never "Lives pool".
+
 ### C16 My Pools card
 
 | Before | After |
@@ -548,7 +552,7 @@ A Help screen with expandable questions. Answers depend on the formats the user 
 | Before | After |
 |---|---|
 | No Pools Yet / Join a pool with a session code or create your own to start competing! | No pools yet / Join a friend's pool with an invite code, or create your own. |
-| No Rankings Yet / Rankings will appear once players start making picks. | The table starts after Gameweek 1 / Everyone is level until the first results come in. |
+| No Rankings Yet / Rankings will appear once players start making picks. | The table starts after Gameweek {start} / Everyone is level until the first results come in. (see section 7) |
 | No Picks Made / Make your first pick to get started in this pool! | No picks yet / Your picks appear here after each gameweek starts. |
 | No History / Your pick history will appear here after each gameweek. | No picks yet / Your picks appear here after each gameweek starts. |
 | No Results Found / Try adjusting your search or filters. | No matches for “{query}” / Check the spelling, or clear the search. |
