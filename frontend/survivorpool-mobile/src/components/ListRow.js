@@ -23,13 +23,15 @@
 //   chevron      CaretRight 16 textTertiary (only when the row navigates)
 //   switchValue + onSwitchChange: a platform Switch; the row is role switch
 // Behaviour:
-//   onPress      makes the row pressable (role button, pressed overlay)
+//   onPress      makes the row pressable (role button). Pressing fades the
+//                row to 70%, as the original Profile rows did (Michael,
+//                2026-12-18: the instant grey block looked poor)
 //   disabled     title and icon textDisabled, not pressable
 //   divider      hairline at the bottom, inset to the title (ListGroup
 //                turns it off on the last row)
 //   accessibilityLabel  defaults to title, subtitle, value, state
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import Icon from './Icon';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 
@@ -109,9 +111,11 @@ export default function ListRow({
   const role = isSwitch ? 'switch' : onPress ? 'button' : undefined;
 
   return (
-    <Pressable
+    <TouchableOpacity
       onPress={pressable ? handlePress : undefined}
       disabled={!pressable}
+      // Switch rows don't dim, like the original toggles
+      activeOpacity={isSwitch ? 1 : 0.7}
       accessible
       accessibilityRole={role}
       accessibilityLabel={label}
@@ -129,51 +133,48 @@ export default function ListRow({
         style,
       ]}
     >
-      {({ pressed }) => (
-        <>
-          {pressed && pressable && <View pointerEvents="none" style={styles.pressed} />}
-          {hasLeading && <View style={styles.slot}>{leadingNode}</View>}
+      <>
+      {hasLeading && <View style={styles.slot}>{leadingNode}</View>}
 
-          <View style={styles.text} onLayout={(e) => setTextX(e.nativeEvent.layout.x)}>
-            <View style={styles.titleLine}>
-              <Text
-                numberOfLines={you ? 1 : titleLines}
-                maxFontSizeMultiplier={fontScale.body}
-                style={[titleStrong ? styles.titleStrong : styles.title, { color: titleColor }, you && styles.shrink]}
-              >
-                {title}
-              </Text>
-            </View>
-            {subtitle ? (
-              <Text numberOfLines={subtitleLines} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
+      <View style={styles.text} onLayout={(e) => setTextX(e.nativeEvent.layout.x)}>
+        <View style={styles.titleLine}>
+          <Text
+            numberOfLines={you ? 1 : titleLines}
+            maxFontSizeMultiplier={fontScale.body}
+            style={[titleStrong ? styles.titleStrong : styles.title, { color: titleColor }, you && styles.shrink]}
+          >
+            {title}
+          </Text>
+        </View>
+        {subtitle ? (
+          <Text numberOfLines={subtitleLines} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
 
-          {value !== undefined && value !== null && value !== '' && (
-            <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.value}>
-              {value}
-            </Text>
-          )}
-          {trailing}
-          {selected && <Icon name="selected" size="sm" weight="bold" color="brandText" />}
-          {isSwitch && (
-            <Switch
-              value={Boolean(switchValue)}
-              onValueChange={onSwitchChange}
-              disabled={disabled}
-              trackColor={{ true: colors.accent }}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            />
-          )}
-          {chevron && <Icon name="forward" size="xs" color="textTertiary" />}
-
-          {divider && <View pointerEvents="none" style={[styles.divider, { left: textX }]} />}
-        </>
+      {value !== undefined && value !== null && value !== '' && (
+        <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.value}>
+          {value}
+        </Text>
       )}
-    </Pressable>
+      {trailing}
+      {selected && <Icon name="selected" size="sm" weight="bold" color="brandText" />}
+      {isSwitch && (
+        <Switch
+          value={Boolean(switchValue)}
+          onValueChange={onSwitchChange}
+          disabled={disabled}
+          trackColor={{ true: colors.accent }}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      )}
+      {chevron && <Icon name="forward" size="xs" color="textTertiary" />}
+
+      {divider && <View pointerEvents="none" style={[styles.divider, { left: textX }]} />}
+      </>
+    </TouchableOpacity>
   );
 }
 
@@ -201,7 +202,6 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type }) => ({
   centerSelf: { alignSelf: 'center' },
   subtitle: { ...type.subhead, color: colors.textSecondary },
   value: { ...type.subhead, ...tabular, color: colors.textSecondary },
-  pressed: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.pressed },
   divider: {
     position: 'absolute',
     right: 0,
