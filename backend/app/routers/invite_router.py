@@ -97,7 +97,11 @@ async def get_invite(code: str, request: Request, db: AsyncSession = Depends(get
     per-IP limit, so codes can't be guessed."""
     ip = client_ip(request)
     invite_misses.attempt(ip)
-    invite = await find_invite(db, code)
+    try:
+        invite = await find_invite(db, code)
+    except Exception:
+        invite_misses.forgive_one(ip)  # a server error isn't a wrong code
+        raise
     if not invite:
         raise HTTPException(status_code=404, detail="This invite isn't valid any more")
     invite_misses.forgive_one(ip)
@@ -154,7 +158,11 @@ async def join_page(code: str, request: Request, db: AsyncSession = Depends(get_
             render_join_page(None, limited=True), status_code=429, headers={"Retry-After": str(wait)}
         )
     invite_misses.record_failure(ip)
-    invite = await find_invite(db, code)
+    try:
+        invite = await find_invite(db, code)
+    except Exception:
+        invite_misses.forgive_one(ip)  # a server error isn't a wrong code
+        raise
     if invite:
         invite_misses.forgive_one(ip)
     return HTMLResponse(render_join_page(invite), status_code=200 if invite else 404)

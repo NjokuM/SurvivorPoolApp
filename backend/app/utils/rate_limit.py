@@ -75,6 +75,10 @@ class FailureLimiter:
             self._since_sweep = 0
             self._sweep(now)
 
+    def count(self, key) -> int:
+        key = self._key(key)
+        return 0 if key is None else len(self._prune(key, time.monotonic()))
+
     def forgive_one(self, key) -> None:
         """Take back the attempt counted before checking - it was right."""
         key = self._key(key)
@@ -128,6 +132,8 @@ def client_ip(request: Request):
             ip = ipaddress.ip_address(raw)
         except ValueError:
             return None
+        if ip.version == 6 and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
         if not ip.is_global:
             return None
         if ip.version == 6:

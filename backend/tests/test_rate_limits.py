@@ -62,6 +62,9 @@ class TestClientIp:
         assert rate_limit.client_ip(self._req({"X-Forwarded-For": "not-an-ip"})) is None
         assert rate_limit.client_ip(self._req()) is None  # loopback socket
 
+    def test_ipv4_in_ipv6_form_still_counts(self):
+        assert rate_limit.client_ip(self._req({"X-Real-IP": "::ffff:81.2.69.160"})) == "81.2.69.160"
+
     def test_ipv6_is_grouped_by_64(self):
         a = rate_limit.client_ip(self._req({"X-Real-IP": "2a00:1450:4009:81a::200e"}))
         b = rate_limit.client_ip(self._req({"X-Real-IP": "2a00:1450:4009:81a:ffff::1"}))
@@ -154,7 +157,11 @@ class TestPasswordGuessing:
                     break
                 await _login(client, "nope", {"X-Forwarded-For": ip})
                 tries += 1
-        assert (await _login(client, "password123", {"X-Forwarded-For": "62.40.32.99"})).status_code == 429
+        # Every source that took part is refused now...
+        assert (await _login(client, "password123", {"X-Forwarded-For": ips[0]})).status_code == 429
+        # ...but the owner on a clean connection still gets in.
+        res = await _login(client, "password123", {"X-Forwarded-For": "62.40.32.99"})
+        assert res.status_code == 200 and res.json()["success"] is True
 
     @pytest.mark.asyncio
     async def test_signing_in_clears_the_count(self, client, test_user):

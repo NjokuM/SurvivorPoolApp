@@ -102,8 +102,14 @@ async def login(
         (login_failures_by_email, email),
         (login_failures_by_ip, ip),
     )
-    for limiter, key in limits:
-        limiter.check(key)
+    email_ip = email_ip_key(email, ip)
+    login_failures_by_email_ip.check(email_ip)
+    login_failures_by_ip.check(ip)
+    # The account-wide cap only refuses sources that have failed on this
+    # account themselves, so the real owner on a clean connection still
+    # gets in while someone else is hammering their email.
+    if login_failures_by_email.retry_after(email) and (ip is None or login_failures_by_email_ip.count(email_ip)):
+        login_failures_by_email.check(email)
     for limiter, key in limits:
         limiter.record_failure(key)
 
