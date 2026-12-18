@@ -96,11 +96,11 @@ async def get_invite(code: str, request: Request, db: AsyncSession = Depends(get
     the person may not have an account yet. Wrong codes count towards the
     per-IP limit, so codes can't be guessed."""
     ip = client_ip(request)
-    invite_misses.check(ip)
+    invite_misses.attempt(ip)
     invite = await find_invite(db, code)
     if not invite:
-        invite_misses.record_failure(ip)
         raise HTTPException(status_code=404, detail="This invite isn't valid any more")
+    invite_misses.forgive_one(ip)
     return invite
 
 
@@ -148,11 +148,15 @@ async def asset_links():
 async def join_page(code: str, request: Request, db: AsyncSession = Depends(get_db)):
     """What someone sees after scanning a pool's QR code without the app."""
     ip = client_ip(request)
-    if invite_misses.retry_after(ip):
-        return HTMLResponse(render_join_page(None, limited=True), status_code=429)
+    wait = invite_misses.retry_after(ip)
+    if wait:
+        return HTMLResponse(
+            render_join_page(None, limited=True), status_code=429, headers={"Retry-After": str(wait)}
+        )
+    invite_misses.record_failure(ip)
     invite = await find_invite(db, code)
-    if not invite:
-        invite_misses.record_failure(ip)
+    if invite:
+        invite_misses.forgive_one(ip)
     return HTMLResponse(render_join_page(invite), status_code=200 if invite else 404)
 
 

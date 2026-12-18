@@ -18,7 +18,10 @@ from app.schemas.user_schema import (
     ForgotPasswordRequest, ResetPasswordRequest,
 )
 from app.crud.user_crud import create_user, generate_unique_username
-from app.utils.rate_limit import client_ip, login_failures_by_email, login_failures_by_ip
+from app.utils.rate_limit import (
+    client_ip, clear_login_failures, email_ip_key,
+    login_failures_by_email, login_failures_by_email_ip, login_failures_by_ip,
+)
 
 router = APIRouter(tags=["Auth"])
 
@@ -89,11 +92,20 @@ async def login(
     # stored with mixed case before emails were normalized on signup.
     email = normalize_email(email)
 
-    # Too many wrong passwords for this account, or from this IP: refuse
-    # before checking, so guessing stops (429; the app says "Too many tries").
+    # Too many wrong passwords: refuse before checking, so guessing stops
+    # (429; the app says "Too many tries"). Each attempt is counted up front
+    # and taken back if the password is right, so a burst of simultaneous
+    # guesses can't all get through.
     ip = client_ip(request)
-    login_failures_by_email.check(email)
-    login_failures_by_ip.check(ip)
+    limits = (
+        (login_failures_by_email_ip, email_ip_key(email, ip)),
+        (login_failures_by_email, email),
+        (login_failures_by_ip, ip),
+    )
+    for limiter, key in limits:
+        limiter.check(key)
+    for limiter, key in limits:
+        limiter.record_failure(key)
 
     result = await db.execute(select(User).where(func.lower(User.email) == email))
     user = result.scalars().first()
@@ -101,11 +113,11 @@ async def login(
     # Check if user exists and password matches (Google-only accounts have
     # no local password, so they can't log in this way).
     if not user or not user.password or not verify_password(password, user.password):
-        login_failures_by_email.record_failure(email)
-        login_failures_by_ip.record_failure(ip)
         return {"success": False, "message": "Invalid credentials"}
 
-    login_failures_by_email.clear(email)
+    login_failures_by_email_ip.clear(email_ip_key(email, ip))
+    login_failures_by_email.forgive_one(email)
+    login_failures_by_ip.forgive_one(ip)
 
     # Issue a short-lived access token plus a season-long refresh token so
     # the app can keep users signed in without re-prompting for credentials.
@@ -301,6 +313,8 @@ async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(
     user.password_reset_expires_at = None
     user.password_reset_attempts = 0
     await db.commit()
+    # Owning the email proves it's them: lift any sign-in lockout.
+    clear_login_failures(email)
 
     return {
         "success": True,

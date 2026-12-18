@@ -123,13 +123,17 @@ async def join_pool_by_code(join_request: PoolJoinByCodeRequest, request: Reques
     Wrong codes count towards the per-IP limit shared with invite links."""
     session_code = join_request.session_code
     ip = client_ip(request)
-    invite_misses.check(ip)
+    invite_misses.attempt(ip)
     try:
         user_stats = await pool_crud.join_pool_by_code(db, session_code, current_user.id)
     except HTTPException as e:
-        if e.status_code == 404:
-            invite_misses.record_failure(ip)
+        if e.status_code != 404:  # only a wrong code counts
+            invite_misses.forgive_one(ip)
         raise
+    except Exception:
+        invite_misses.forgive_one(ip)
+        raise
+    invite_misses.forgive_one(ip)
     return user_stats
 
 @router.get("/pools/{pool_id}/users", response_model=List[PoolUserStatsResponse])
