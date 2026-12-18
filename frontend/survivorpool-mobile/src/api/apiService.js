@@ -391,7 +391,7 @@ const buildPoolPreview = ({ poolPicks, poolFixtures, poolTeams, leaderboard, use
     const fixturesById = Object.fromEntries(poolFixtures.map((f) => [f.id, f]));
     const teamsById = Object.fromEntries((poolTeams || []).map((t) => [t.id, t]));
     return {
-      trail: pickTrail({ poolPicks, fixturesById, teamsById, userId }),
+      trail: pickTrail({ poolPicks, fixturesById, teamsById, userId, gameweek }),
       movement: rankMovement({ poolPicks, fixturesById, leaderboard, userId, hasLives }),
       currentPicks: currentPickTeams({ poolPicks, fixturesById, teamsById, userId, gameweek }),
     };

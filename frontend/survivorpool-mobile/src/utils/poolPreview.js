@@ -5,22 +5,27 @@ import { pickResult } from './pool';
 
 const gameweekOf = (pick, fixturesById) => pick.gameweek ?? fixturesById[pick.fixture_id]?.gameweek ?? null;
 
-// The member's most recent picks, oldest first, for a row of team chips:
+// The member's recent picks for the home card's "Your picks" row, oldest
+// first: their last `gradedWeeks` graded gameweeks, then this gameweek's
+// pick(s) (Michael, 2026-12-18 - never picks made ahead for future weeks).
 // [{ key, gameweek, team, result }]. A double week gives two entries for the
 // same gameweek. Missed weeks (no team) are left out.
-export const pickTrail = ({ poolPicks = [], fixturesById = {}, teamsById = {}, userId, limit = 5, now = new Date() }) =>
-  poolPicks
+export const pickTrail = ({ poolPicks = [], fixturesById = {}, teamsById = {}, userId, gameweek, gradedWeeks = 4, now = new Date() }) => {
+  const mine = poolPicks
     .filter((p) => p.user_id === userId && p.team_id)
     .map((p) => ({ pick: p, gameweek: gameweekOf(p, fixturesById) }))
     .filter((x) => x.gameweek != null)
-    .sort((a, b) => a.gameweek - b.gameweek || a.pick.id - b.pick.id)
-    .slice(-limit)
-    .map(({ pick, gameweek }) => ({
+    .sort((a, b) => a.gameweek - b.gameweek || a.pick.id - b.pick.id);
+  const gradedGws = [...new Set(mine.filter((x) => x.pick.result && x.gameweek !== gameweek).map((x) => x.gameweek))].slice(-gradedWeeks);
+  return mine
+    .filter((x) => (gradedGws.includes(x.gameweek) && x.pick.result) || (gameweek != null && x.gameweek === gameweek))
+    .map(({ pick, gameweek: gw }) => ({
       key: pick.id,
-      gameweek,
+      gameweek: gw,
       team: teamsById[pick.team_id] ?? { id: pick.team_id, name: '' },
       result: pickResult(pick, fixturesById[pick.fixture_id], now),
     }));
+};
 
 // The teams the member has picked for this gameweek (two in a double
 // week), for the home card's Pick cell (Michael, 2026-12-17).
