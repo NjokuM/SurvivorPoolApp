@@ -72,7 +72,7 @@ Dropped 2026-12-12 by Michael: T6 (truncated team names stay) and T7 (three-lett
 | A3 | Validation errors in alerts | M | Done on branch, not shipped | 2 | Field errors under inputs: Change password, Edit profile, Join/Create (`f07c098`, `bbe0f5d`, `0b7c563`) |
 | A4 | Server errors in alerts titled "Error" | M | Done on branch, not shipped | 2 | Mapped error toasts and load error states via `describeError` (`d8a6fcf`, `bbe0f5d`, `dcff001`) |
 | A5 | Destructive confirmations use system alert; delete account asks twice | M | Done on branch, not shipped | 2 | ConfirmSheet for leave/delete pool; delete account is one sheet with type-to-confirm (`ff1085b`, `cf24f66`) |
-| A8 | Help & FAQ and Terms are alerts | M | Done on branch, not shipped | 2 | Help opens the hosted support page until the Help screen ships; Terms hidden behind `FEATURES.termsOfUse` until the hosted page exists (`cf24f66`) |
+| A8 | Help & FAQ and Terms are alerts | M | Done | 2 | Help opens the hosted support page; Terms opens the hosted terms page (`docs/terms.html`, flag on 2026-12-18) |
 | A6 | Double-week on/off asks for confirmation | S | Done on branch, not shipped | 1 (design), 3 (build) | Turns on and off straight away with an Undo toast, per toast spec 5.6 (`ff1085b`). The wider double-week flow is still to be designed with Michael (backlog, W4) |
 | A7 | Contact Support is a three-option alert | S | Done on branch, not shipped | 2 | Email support opens the mail composer with one template; copy-address toast if no mail app (`cf24f66`) |
 
