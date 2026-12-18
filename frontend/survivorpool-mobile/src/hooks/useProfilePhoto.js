@@ -10,7 +10,7 @@ import { ActionSheetIOS, Platform } from 'react-native';
 import apiService from '../api/apiService';
 import OptionsSheet from '../components/OptionsSheet';
 import { toast } from '../components/feedback/toast';
-import { pickProfilePhoto } from '../utils/profilePhoto';
+import { PhotoError, pickProfilePhoto } from '../utils/profilePhoto';
 
 export default function useProfilePhoto(user, onUser) {
   const [busy, setBusy] = useState(false);
@@ -21,7 +21,10 @@ export default function useProfilePhoto(user, onUser) {
     try {
       base64 = await pickProfilePhoto(source);
     } catch (error) {
-      toast.error('Couldn’t open your photos', { detail: error.message });
+      // Our own messages (no permission, no camera) are written for people;
+      // anything else is a raw library error, so it isn't shown (design
+      // review 2026-12-18).
+      toast.error('Couldn’t open your photos', error instanceof PhotoError ? { detail: error.message } : {});
       return;
     }
     if (!base64) return; // cancelled

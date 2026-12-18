@@ -126,6 +126,11 @@ describe('copy', () => {
       'Join my pool “Five-a-side lads” on Survivor Pool. Invite code: K7Q2MX'
     );
   });
+  it('adds the invite link so friends can tap straight in', () => {
+    expect(shareMessage('Five-a-side lads', 'K7Q2MX', 'https://host/join/K7Q2MX')).toBe(
+      'Join my pool “Five-a-side lads” on Survivor Pool: https://host/join/K7Q2MX\nInvite code: K7Q2MX'
+    );
+  });
 });
 
 describe('buildCreatePoolRequest', () => {

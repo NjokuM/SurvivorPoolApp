@@ -148,6 +148,8 @@ export default function MyPoolsScreen({ route, navigation }) {
   } else {
     body = (
       <>
+        {/* Two cards with brand-green numbers (Michael, 2026-12-18: kept as
+            they were - he likes the green). */}
         <View style={styles.stats}>
           <View style={styles.statCard}>
             <Text maxFontSizeMultiplier={fontScale.display} style={styles.statValue}>
@@ -197,14 +199,6 @@ export default function MyPoolsScreen({ route, navigation }) {
           })}
         </View>
 
-        {layout.seeAll ? (
-          <Button
-            variant="secondary"
-            label={`See all ${pools.length} pools`}
-            onPress={() => navigation.navigate('AllPools', { userId })}
-            style={styles.seeAll}
-          />
-        ) : null}
       </>
     );
   }
@@ -256,5 +250,4 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   sectionTitle: { ...type.title3, color: colors.textPrimary },
   cards: { gap: space.md },
   cardSkeleton: { borderRadius: radius.lg, marginTop: space.md },
-  seeAll: { marginTop: space.lg },
 }));

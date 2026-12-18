@@ -8,19 +8,51 @@ const fixturesById = {
 const teamsById = { 10: { id: 10, name: 'Arsenal', short_name: 'ARS' }, 11: { id: 11, name: 'Chelsea', short_name: 'CHE' } };
 
 describe('pickTrail', () => {
-  it('lists the member’s picks oldest first, skipping missed weeks, up to the limit', () => {
+  // Michael, 2026-12-18: the last 4 graded gameweeks, then this week's pick;
+  // never picks made ahead for future weeks.
+  const gw = (n, future = false) => ({ id: 100 + n, gameweek: n, kickoff_time: future ? '2099-01-01T15:00:00Z' : '2026-08-15T14:00:00Z' });
+  const fixtures = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [100 + n, gw(n, n >= 7)]));
+  const teams = { 10: { id: 10, short_name: 'ARS' }, 11: { id: 11, short_name: 'CHE' }, 12: { id: 12, short_name: 'LIV' } };
+  const pick = (id, n, team, result, user = 7) => ({ id, user_id: user, team_id: team, fixture_id: 100 + n, result });
+
+  it('shows the last 4 graded gameweeks and this week, not future weeks', () => {
     const poolPicks = [
-      { id: 3, user_id: 7, team_id: 11, fixture_id: 3, result: null },
-      { id: 1, user_id: 7, team_id: 10, fixture_id: 1, result: 'WIN' },
-      { id: 2, user_id: 7, team_id: null, fixture_id: 2, result: 'NP' },
-      { id: 4, user_id: 8, team_id: 10, fixture_id: 1, result: 'LOSS' },
+      pick(1, 1, 10, 'WIN'),
+      pick(2, 2, 11, 'LOSS'),
+      pick(3, 3, 12, 'DRAW'),
+      pick(4, 4, 10, 'WIN'),
+      pick(5, 5, 11, 'WIN'),
+      { id: 6, user_id: 7, team_id: null, fixture_id: 106, result: 'NP' }, // missed week
+      pick(7, 7, 12, null), // this week
+      pick(8, 8, 10, null), // picked ahead
+      pick(9, 5, 12, 'WIN', 8), // someone else
     ];
-    const trail = pickTrail({ poolPicks, fixturesById, teamsById, userId: 7, now: new Date('2026-09-01') });
-    expect(trail.map((t) => [t.gameweek, t.team.short_name, t.result])).toEqual([
-      [1, 'ARS', 'win'],
-      [3, 'CHE', 'waiting'],
+    const trail = pickTrail({ poolPicks, fixturesById: fixtures, teamsById: teams, userId: 7, gameweek: 7, now: new Date('2026-09-01') });
+    expect(trail.map((t) => [t.gameweek, t.team.short_name])).toEqual([
+      [2, 'CHE'],
+      [3, 'LIV'],
+      [4, 'ARS'],
+      [5, 'CHE'],
+      [7, 'LIV'],
     ]);
-    expect(pickTrail({ poolPicks, fixturesById, teamsById, userId: 7, limit: 1 })).toHaveLength(1);
+  });
+
+  it('keeps both picks of a double week together', () => {
+    const poolPicks = [pick(1, 4, 10, 'WIN'), pick(2, 5, 11, 'WIN'), pick(3, 5, 12, 'LOSS'), pick(4, 7, 10, null), pick(5, 7, 11, null)];
+    const trail = pickTrail({ poolPicks, fixturesById: fixtures, teamsById: teams, userId: 7, gameweek: 7, now: new Date('2026-09-01') });
+    expect(trail.map((t) => [t.gameweek, t.team.short_name])).toEqual([
+      [4, 'ARS'],
+      [5, 'CHE'],
+      [5, 'LIV'],
+      [7, 'ARS'],
+      [7, 'CHE'],
+    ]);
+  });
+
+  it('shows just the graded weeks before this week is picked', () => {
+    const poolPicks = [pick(1, 5, 10, 'WIN')];
+    const trail = pickTrail({ poolPicks, fixturesById: fixtures, teamsById: teams, userId: 7, gameweek: 7 });
+    expect(trail.map((t) => [t.gameweek, t.result])).toEqual([[5, 'win']]);
   });
 });
 

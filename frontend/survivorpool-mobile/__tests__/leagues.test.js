@@ -39,9 +39,13 @@ describe('leagueLogoTint', () => {
     expect(leagueLogoTint(IDS.ligue1, true)).toBe('#FFFFFF');
   });
 
+  it('draws the dark purple Premier League lion in white in dark mode too', () => {
+    expect(leagueLogoTint(IDS.premierLeague, true)).toBe('#FFFFFF');
+  });
+
   it('leaves it alone in light mode, and leaves multi-colour logos alone', () => {
     expect(leagueLogoTint(IDS.ligue1, false)).toBeUndefined();
-    expect(leagueLogoTint(IDS.premierLeague, true)).toBeUndefined();
+    expect(leagueLogoTint(IDS.laLiga, true)).toBeUndefined();
     expect(leagueLogoTint(undefined, true)).toBeUndefined();
   });
 });

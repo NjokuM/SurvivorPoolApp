@@ -7,15 +7,14 @@
 // glyph is 80% of it (Michael, 2026-12-18: full size looked heavy in lists).
 //
 // Props:
-//   ionicon   an Ionicons outline name (the original Profile glyphs)
-//   name      or a semantic Icon name (Phosphor), drawn in the same colours
+//   name      a semantic Icon name (Phosphor - one icon family app-wide,
+//             design review 2026-12-18)
 //   tone      'brand' (default) | 'danger' | 'lives' | 'double'
 //   weight    Icon weight for `name` (default 'regular')
 //   size      box size in pt (default 32)
-import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 import Icon from './Icon';
-import { useTheme, makeStyles } from '../theme';
+import { makeStyles } from '../theme';
 
 // tone -> glyph colour token
 const TONES = {
@@ -25,8 +24,7 @@ const TONES = {
   double: 'double',
 };
 
-export default function TintIcon({ ionicon, name, tone = 'brand', size = 32, weight = 'regular', style }) {
-  const { colors } = useTheme();
+export default function TintIcon({ name, tone = 'brand', size = 32, weight = 'regular', style }) {
   const styles = useStyles();
   const token = TONES[tone] ?? TONES.brand;
   const glyph = Math.round(size * 0.8);
@@ -36,7 +34,7 @@ export default function TintIcon({ ionicon, name, tone = 'brand', size = 32, wei
       importantForAccessibility="no-hide-descendants"
       style={[styles.box, { width: size, height: size }, style]}
     >
-      {ionicon ? <Ionicons name={ionicon} size={glyph} color={colors[token]} /> : <Icon name={name} size={glyph} weight={weight} color={token} />}
+      <Icon name={name} size={glyph} weight={weight} color={token} />
     </View>
   );
 }

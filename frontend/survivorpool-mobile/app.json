@@ -14,7 +14,11 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "associatedDomains": [
+        "applinks:survivorpoolapp-production.up.railway.app",
+        "applinks:survivorpoolapp-int.up.railway.app"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -23,7 +27,29 @@
       },
       "package": "com.njokum.survivorpoolmobile",
       "versionCode": 2,
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "survivorpoolapp-production.up.railway.app",
+              "pathPrefix": "/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "survivorpoolapp-int.up.railway.app",
+              "pathPrefix": "/join/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -53,6 +79,7 @@
       "eas": {
         "projectId": "54b0b64e-cc2b-4cbb-b5d1-a459d2e13c3e"
       }
-    }
+    },
+    "scheme": "survivorpool"
   }
 }

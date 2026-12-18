@@ -29,7 +29,9 @@ import { movementLabel } from '../utils/poolPreview';
 
 const PILLS = {
   pickNeeded: (urgent) => ({ tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }),
-  picked: () => ({ tone: 'win', icon: 'picked', label: 'Picked' }),
+  // Quiet, same as All pools, so amber "Pick needed" stands out (design
+  // review 2026-12-18).
+  picked: () => ({ tone: 'neutral', icon: 'picked', label: 'Picked' }),
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
@@ -64,8 +66,10 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const rank = formatRank(stats.rank);
   const countdown = deadlineCountdown(pool, now);
   const pill = PILLS[status]?.(urgent);
-  const kind = survivor ? 'Lives pool' : 'Points pool';
-  const subtitle = pool.playerCount ? `${kind}, ${plural(pool.playerCount, 'player', 'players')}` : kind;
+  // Format names per the voice guide ("lives pool" is out); middle dot for
+  // compact metadata (design review 2026-12-18).
+  const kind = survivor ? 'Survivor' : 'Points';
+  const subtitle = pool.playerCount ? `${kind} · ${plural(pool.playerCount, 'player', 'players')}` : kind;
   const movement = large ? pool.preview?.movement : null;
   const trail = large ? pool.preview?.trail ?? [] : [];
   const pickTeams = status === 'picked' ? pool.preview?.currentPicks ?? [] : [];
@@ -117,22 +121,26 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
 
         <View style={styles.strip}>
           <View style={styles.cell}>
-            {survivor ? (
-              <LivesHearts left={livesLeft} total={totalLives} size="sm" />
-            ) : (
-              <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellValue}>
-                {stats.total_points ?? 0}
-              </Text>
-            )}
+            <View style={styles.valueSlot}>
+              {survivor ? (
+                <LivesHearts left={livesLeft} total={totalLives} size="sm" />
+              ) : (
+                <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellValue}>
+                  {stats.total_points ?? 0}
+                </Text>
+              )}
+            </View>
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
               {survivor ? 'Lives' : 'Points'}
             </Text>
           </View>
           <View style={styles.cellDivider} />
           <View style={styles.cell}>
-            <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellValue}>
-              {rank || '–'}
-            </Text>
+            <View style={styles.valueSlot}>
+              <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellValue}>
+                {rank || '–'}
+              </Text>
+            </View>
             <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
               Rank
             </Text>
@@ -142,7 +150,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
             // Picked: the team's badge instead of the countdown (Michael,
             // 2026-12-17). Two badges in a double week.
             <View style={styles.cell}>
-              <View style={styles.crests}>
+              <View style={[styles.valueSlot, styles.crests]}>
                 {pickTeams.map((team, i) => (
                   <TeamCrest key={`${team.id}-${i}`} uri={team.logo} size={24} />
                 ))}
@@ -153,12 +161,14 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
             </View>
           ) : (
             <View style={styles.cell}>
-              <Text
-                maxFontSizeMultiplier={fontScale.body}
-                style={[styles.cellValue, urgent && status === 'pickNeeded' && { color: colors.warningText }]}
-              >
-                {countdown ?? '–'}
-              </Text>
+              <View style={styles.valueSlot}>
+                <Text
+                  maxFontSizeMultiplier={fontScale.body}
+                  style={[styles.cellValue, urgent && status === 'pickNeeded' && { color: colors.warningText }]}
+                >
+                  {countdown ?? '–'}
+                </Text>
+              </View>
               <Text maxFontSizeMultiplier={fontScale.body} style={styles.cellLabel}>
                 Deadline
               </Text>
@@ -214,7 +224,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   );
 }
 
-const useStyles = makeStyles(({ colors, space, radius, type, elevation, isDark }) => ({
+const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -233,13 +243,16 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation, isDark }
     alignItems: 'center',
     // Darker inset in light mode; in dark a near-black inset reads as a
     // hole, so it's the raised shade (dark-mode review, 2026-12-17).
-    backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
+    backgroundColor: colors.fillMuted,
     borderRadius: radius.md,
     paddingVertical: space.md,
     marginTop: space.lg,
   },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40, gap: space.xs },
-  crests: { flexDirection: 'row', gap: 4, height: 24, alignItems: 'center' },
+  // Every value sits in the same 24pt slot, so the labels under hearts,
+  // numbers and badges share one baseline (design review 2026-12-18).
+  valueSlot: { height: 24, alignItems: 'center', justifyContent: 'center' },
+  crests: { flexDirection: 'row', gap: space.xs },
   cellDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.border },
   cellValue: { ...type.subheadStrong, ...tabular, color: colors.textPrimary },
   cellLabel: { ...type.caption, color: colors.textSecondary },
@@ -255,6 +268,6 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation, isDark }
   movement: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
   movementText: { ...type.subheadStrong },
   picksLabel: { marginBottom: space.sm },
-  chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   none: { ...type.subhead, color: colors.textTertiary },
 }));

@@ -20,7 +20,7 @@ import { dark } from '../theme/tokens';
 
 // tone -> [fill, label colour, icon colour]
 const TONES = {
-  neutral: ['surfaceSunken', 'textSecondary', 'textSecondary'],
+  neutral: ['fillMuted', 'textSecondary', 'textSecondary'],
   waiting: ['waitingSubtle', 'waitingText', 'waitingText'],
   brand: ['brandSubtle', 'brandText', 'brandText'],
   win: ['winSubtle', 'winText', 'winText'],

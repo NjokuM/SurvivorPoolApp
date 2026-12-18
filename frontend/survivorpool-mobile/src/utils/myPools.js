@@ -26,7 +26,7 @@ export const poolSubtitle = (pool) => {
       ? 'Out'
       : `${plural(lives, 'life', 'lives')} left`
     : plural(stats.total_points ?? 0, 'point', 'points');
-  return rank ? `${first}, ${rank}` : first;
+  return rank ? `${first} · ${rank}` : first;
 };
 
 // "Starts Sat 15:00" while a pick is needed (the same wording as Summary)

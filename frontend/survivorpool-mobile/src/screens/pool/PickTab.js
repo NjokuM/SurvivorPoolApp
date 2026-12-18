@@ -134,6 +134,7 @@ export default function PickTab({
       team,
       line2,
       selected: isSelected,
+      picked: isUserPick,
       // Your own pick is not pressable (as today) but doesn't look disabled.
       disabled,
       // A finished week reads as results, so nothing is greyed out.
@@ -355,7 +356,7 @@ export function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider 
   );
 }
 
-function TeamCell({ team, line2, selected, disabled, looksDisabled, onPress, label, side }) {
+function TeamCell({ team, line2, selected, picked, disabled, looksDisabled, onPress, label, side }) {
   const styles = useStyles();
   const { colors, layout } = useTheme();
   const away = side === 'away';
@@ -397,6 +398,7 @@ function TeamCell({ team, line2, selected, disabled, looksDisabled, onPress, lab
       accessibilityState={{ selected, disabled }}
       style={({ pressed }) => [
         styles.cell,
+        picked && styles.cellPicked,
         selected && styles.cellSelected,
         pressed && !disabled && !selected && styles.cellPressed,
       ]}
@@ -511,7 +513,7 @@ function DoubleWeekCard({ gameweek, doubleWeeks, doubleOn, draft, open, weekPick
   );
 }
 
-const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation, isDark }) => {
+const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }) => {
   const p = layout.pool;
   return {
     title: { ...type.title2, color: colors.textPrimary },
@@ -578,6 +580,10 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation, 
       minWidth: 0,
     },
     cellSelected: { backgroundColor: colors.brandSubtle, borderColor: colors.brandText },
+    // Your pick in any gameweek: a green outline, lighter than Selected (no
+    // fill), so it's easy to spot while scrolling (Michael, 2026-12-18).
+    // Always win-green, even inside a league's own colour theme.
+    cellPicked: { borderColor: colors.winText },
     cellPressed: { backgroundColor: colors.pressed },
     cellText: { flex: 1, minWidth: 0 },
     cellTextAway: { alignItems: 'flex-end' },
@@ -614,7 +620,7 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation, 
       paddingHorizontal: space.md,
       borderRadius: radius.full,
       // On the blue double-week card: raised, not near-black, in dark mode.
-      backgroundColor: isDark ? colors.surfaceRaised : colors.surfaceSunken,
+      backgroundColor: colors.fillMuted,
       maxWidth: '100%',
     },
     chipActive: { backgroundColor: colors.brandSubtle },

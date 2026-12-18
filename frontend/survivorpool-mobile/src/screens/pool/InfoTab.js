@@ -1,18 +1,21 @@
 // Pool screen, Info tab. Today's content, lightly restyled with the shared
 // components (the full Info redesign is a separate piece of work). Copy
 // follows voice.md C9 and C10 where a label changed.
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import apiService from '../../api/apiService';
 import Avatar from '../../components/Avatar';
 import TintIcon from '../../components/TintIcon';
 import Button from '../../components/Button';
 import IconButton from '../../components/IconButton';
+import InviteQrSheet from '../../components/InviteQrSheet';
 import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
 import StepperRow from '../../components/StepperRow';
 import { makeStyles, fontScale, tabular } from '../../theme';
+import { plural } from '../../utils/format';
 import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
 
 // Behind the "i" next to Double weeks (Michael, 2026-12-17: rows stay short).
@@ -39,6 +42,7 @@ export default function InfoTab({
   onDelete,
 }) {
   const styles = useStyles();
+  const [qrOpen, setQrOpen] = useState(false);
   const isPointsPool = pool?.has_lives === false;
   const limit = pool?.max_picks_per_team || 2;
   const savedDoubleWeeks = pool?.double_weeks ?? 0;
@@ -62,7 +66,6 @@ export default function InfoTab({
             value={pool?.double_weeks ? `${doubleWeeks.remaining} left` : undefined}
           />
         ) : null}
-        <ListRow leading={<TintIcon name="players" />} title="Players" value={String(leaderboard.length)} />
       </ListGroup>
 
       {isPoolCreator && isPointsPool && adminDoubleWeeks !== null ? (
@@ -93,7 +96,11 @@ export default function InfoTab({
         </ListGroup>
       ) : null}
 
-      <ListGroup header="Invite code" style={styles.gap} footer="Share this code to invite friends.">
+      <ListGroup
+        header="Invite code"
+        style={styles.gap}
+        footer="Share the code, or show the QR code to people nearby."
+      >
         <ListRow
           leading={<TintIcon name="inviteCode" />}
           title={pool?.session_code ?? ''}
@@ -101,9 +108,21 @@ export default function InfoTab({
           trailing={<IconButton icon="copy" size="sm" placement="inline" label="Copy invite code" onPress={onCopyCode} />}
           style={styles.codeRow}
         />
+        <ListRow
+          leading={<TintIcon name="qrCode" />}
+          title="Show QR code"
+          chevron
+          onPress={() => setQrOpen(true)}
+        />
       </ListGroup>
+      <InviteQrSheet
+        visible={qrOpen}
+        onClose={() => setQrOpen(false)}
+        poolName={pool?.name ?? ''}
+        code={pool?.session_code ?? ''}
+      />
 
-      <ListGroup header="Players" style={styles.gap}>
+      <ListGroup header={plural(leaderboard.length, 'player', 'players')} style={styles.gap}>
         {leaderboard.map((entry) => {
           const admin = entry.user_id === pool?.created_by;
           return (
@@ -134,9 +153,9 @@ export default function InfoTab({
 
       <ListGroup style={styles.gap}>
         {isPoolCreator ? (
-          <ListRow title="Delete pool" destructive onPress={onDelete} />
+          <ListRow leading={<TintIcon name="deleteAccount" tone="danger" />} title="Delete pool" destructive onPress={onDelete} />
         ) : (
-          <ListRow title="Leave pool" destructive onPress={onLeave} />
+          <ListRow leading={<TintIcon name="signOut" tone="danger" />} title="Leave pool" destructive onPress={onLeave} />
         )}
       </ListGroup>
     </>

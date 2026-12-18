@@ -46,20 +46,23 @@ export const neutralLight = {
   900: '#111A15',
 };
 
+// Dark neutrals: plain greys, close to iOS's own dark mode (Michael,
+// 2026-12-18: the old green-tinted scale read as a green background on the
+// phone). Same brightness steps as before, so contrast is unchanged.
 export const neutralDark = {
-  0: '#070A08',
-  50: '#0C110E',
-  100: '#141B17',
-  150: '#1B231F',
-  175: '#212A25',
-  200: '#26302A',
-  250: '#2C3731',
-  300: '#3B4740',
-  500: '#56635C',
-  600: '#8C9891',
-  700: '#B3BDB7',
-  750: '#C6CFCA',
-  900: '#F2F5F3',
+  0: '#08080A',
+  50: '#0E0E10',
+  100: '#161618',
+  150: '#1D1D20',
+  175: '#232326',
+  200: '#29292C',
+  250: '#2F2F33',
+  300: '#3E3E43',
+  500: '#5A5A60',
+  600: '#8E8E93',
+  700: '#B5B5BA',
+  750: '#C8C8CD',
+  900: '#F2F2F4',
 };
 
 export const red = {
@@ -74,6 +77,9 @@ export const red = {
 export const crimson = {
   300: '#FF6E93',
   400: '#FF4D7D',
+  // Dark-mode hearts: a true red, not pink, and apart from dangerText
+  // (design review 2026-12-18).
+  500: '#F0304F',
   600: '#D7144E',
   700: '#B30E40',
   100: '#FCE4EC',

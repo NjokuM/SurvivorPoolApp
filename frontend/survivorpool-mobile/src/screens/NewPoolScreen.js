@@ -5,8 +5,8 @@
 //   bottom tab bar is visible again and there is no Back into step 3.
 //   "Go to pool", or leaving the tab any other way, clears it, so the tab
 //   returns to the chooser.
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StatusBar, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, Share, StatusBar, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
@@ -16,16 +16,24 @@ import Button from '../components/Button';
 import Icon from '../components/Icon';
 import TintIcon from '../components/TintIcon';
 import { toast } from '../components/feedback/toast';
+import apiService from '../api/apiService';
 import { createPoolDraft } from '../context/createPoolDraft';
 import { shareMessage } from '../utils/createPool';
 import { useTheme, makeStyles, fontScale } from '../theme';
 
 function Chooser({ navigation, userId }) {
   const styles = useStyles();
+  // Large title scrolls away iOS style (design review 2026-12-18).
+  const scrollY = useRef(new Animated.Value(0)).current;
   return (
     <View style={styles.screen}>
-      <ScreenHeader variant="large" title="New pool" />
-      <ScrollView contentContainerStyle={styles.chooserContent}>
+      <ScreenHeader variant="large" title="New pool" scrollY={scrollY} />
+      <Animated.ScrollView
+        contentContainerStyle={styles.chooserContent}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        scrollEventThrottle={16}
+      >
+        <ScreenHeader.LargeTitle title="New pool" />
         <ListGroup>
           <ListRow
             leading={<TintIcon name="inviteCode" size={40} />}
@@ -45,7 +53,7 @@ function Chooser({ navigation, userId }) {
             }}
           />
         </ListGroup>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }
@@ -65,7 +73,7 @@ function Success({ navigation, userId, created }) {
     setSharing(true);
     try {
       // Dismissing the sheet does nothing; no toast after sharing.
-      await Share.share({ message: shareMessage(created.name, created.code) });
+      await Share.share({ message: shareMessage(created.name, created.code, apiService.poolInviteLink(created.code)) });
     } catch (error) {
       if (__DEV__) console.warn('Share failed:', error);
     } finally {
