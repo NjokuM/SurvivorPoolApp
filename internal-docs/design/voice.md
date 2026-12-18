@@ -204,14 +204,13 @@ Title says what's missing, body says what happens next or what to do, action doe
 | My pools, none | No pools yet | Join a friend's pool with an invite code, or create your own. | Join a pool (primary), Create a pool (text) |
 | Archived pools, none | No finished pools | Pools appear here when their season ends. | - |
 | Summary, no picks yet this gameweek | Nobody has picked yet | Picks for Gameweek 15 appear here once players make them. | Make your pick (if you haven't) |
-| Table, before the first results | The table starts after Gameweek {start} | Everyone is level until the first results come in. | - |
 | Table, teams view, team never picked | Not picked yet | - | - (inline, in the row) |
 | Pick, gameweek not open | Gameweek 16 opens after Gameweek 15 | You can pick from Sat 14 Dec. | - |
 | Player picks, none | No picks yet | nosa's picks appear here after each gameweek starts. | - |
 | Competition list, failed | Couldn't load competitions | Check your connection and try again. | Try again |
 | Search, no results | No competitions match “{query}” | Check the spelling, or clear the search. | Clear search |
 
-`{start}` is the pool's own start gameweek (pools can start mid-season), e.g. "The table starts after Gameweek 17". If it's unknown: "The table starts after the first gameweek". The column headings (P, W, D, L, Pts) are hidden until there are results.
+The Table has no empty state (Michael, 2026-12-18): before any results the Players and Teams tables list everyone at 0, alphabetically, with "–" in the rank column, and fill in as results come.
 
 ## 8. Confirmation sheets
 
@@ -552,7 +551,7 @@ Format names in labels and metadata (2026-12-18): "Survivor" and "Points" only, 
 | Before | After |
 |---|---|
 | No Pools Yet / Join a pool with a session code or create your own to start competing! | No pools yet / Join a friend's pool with an invite code, or create your own. |
-| No Rankings Yet / Rankings will appear once players start making picks. | The table starts after Gameweek {start} / Everyone is level until the first results come in. (see section 7) |
+| No Rankings Yet / Rankings will appear once players start making picks. | No message: the table lists everyone at 0, alphabetically (see section 7) |
 | No Picks Made / Make your first pick to get started in this pool! | No picks yet / Your picks appear here after each gameweek starts. |
 | No History / Your pick history will appear here after each gameweek. | No picks yet / Your picks appear here after each gameweek starts. |
 | No Results Found / Try adjusting your search or filters. | No matches for “{query}” / Check the spelling, or clear the search. |

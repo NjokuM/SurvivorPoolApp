@@ -129,10 +129,13 @@ export const isSharedRank = (entries, entry) =>
   !!entry && entries.filter((e) => e.rank === entry.rank).length > 1;
 
 // Survivor pools only: a player with no lives left is out.
-// The empty Table's title: the pool's own first gameweek, since pools can
-// start mid-season (design review 2026-12-18).
-export const tableStartsTitle = (startGameweek) =>
-  startGameweek ? `The table starts after Gameweek ${startGameweek}` : 'The table starts after the first gameweek';
+// Before any results (a new pool, or one that started mid-season) the tables
+// still list everyone at 0, alphabetically, with no rank yet - not an empty
+// message (Michael, 2026-12-18).
+const byName = (name) => (a, b) => String(name(a) ?? '').localeCompare(String(name(b) ?? ''), undefined, { sensitivity: 'base' });
+export const startingTable = (leaderboard = []) =>
+  [...leaderboard].sort(byName((e) => e.username)).map((e) => ({ ...e, rank: null }));
+export const startingTeamTable = (teams = []) => [...teams].sort(byName((t) => t.team_name));
 
 export const isOut = (entry, hasLives) => !!hasLives && !!entry && (entry.lives_left ?? 1) <= 0;
 

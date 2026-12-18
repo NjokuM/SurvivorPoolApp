@@ -18,7 +18,7 @@
 // />
 //
 // Older props still work, so screens not yet rebuilt keep rendering:
-//   type ('noPools', 'noLeaderboard', 'noPicks', 'noHistory', 'noResults',
+//   type ('noPools', 'noPicks', 'noHistory', 'noResults',
 //   'error', 'offline'), subtitle (= body), actionLabel + onAction
 //   (= action), compact (= inline), and Ionicons icon names.
 import { Text, View } from 'react-native';
@@ -32,11 +32,6 @@ const PRESETS = {
     icon: 'tabPools',
     title: 'No pools yet',
     body: 'Join a friend’s pool with an invite code, or create your own.',
-  },
-  noLeaderboard: {
-    icon: 'table',
-    title: 'The table starts after the first gameweek', // TableTab passes the pool's own gameweek
-    body: 'Everyone is level until the first results come in.',
   },
   noPicks: {
     icon: 'tabPick',

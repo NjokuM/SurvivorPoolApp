@@ -135,14 +135,15 @@ export default function TableRow({
   const pressable = Boolean(onPress) && !notPicked;
   const displayName = teams ? team?.name : name;
 
-  const rankText = formatTableRank(rank, isShared);
+  // No rank before any results (the starting table): a dash.
+  const rankText = rank == null ? '–' : formatTableRank(rank, isShared);
   const n = (v) => (v === undefined || v === null ? '' : String(v));
 
   // Composed label (table.md 5): "Joku, you, rank equal 1st, 37 points,
   // goal difference plus 21, played 17, won 11, drew 4, lost 2."
   const parts = [displayName];
   if (you) parts.push('you');
-  parts.push(`rank ${spokenRank(rank, isShared)}`);
+  if (rank != null) parts.push(`rank ${spokenRank(rank, isShared)}`);
   if (movement) parts.push(`${movement > 0 ? 'up' : 'down'} ${Math.abs(movement)} ${Math.abs(movement) === 1 ? 'place' : 'places'} this gameweek`);
   if (notPicked) parts.push(NOT_PICKED.toLowerCase());
   else {
