@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
 import ListGroup from '../components/ListGroup';
+import ListRow from '../components/ListRow';
 import ResultBadge from '../components/ResultBadge';
 import ScreenHeader from '../components/ScreenHeader';
 import StatBlock, { LivesHearts } from '../components/StatBlock';
@@ -45,6 +46,7 @@ function PlayerPicks({ route, navigation }) {
     picks = [],
     teams = [],
     maxPicksPerTeam = 2,
+    doubleWeeksLeft = null,
   } = route.params;
   const styles = useStyles();
   const { layout } = useTheme();
@@ -117,6 +119,7 @@ function PlayerPicks({ route, navigation }) {
               teams={teams}
               picks={picks}
               limit={maxPicksPerTeam}
+              doubleWeeksLeft={doubleWeeksLeft}
               collapsed={!picksLeftOpen}
               onToggle={() => setPicksLeftOpen((v) => !v)}
             />
@@ -245,7 +248,9 @@ function PickBlock({ pick, hasLives, stacked }) {
 }
 
 // How many more times this player can pick each team.
-function PicksLeftGrid({ teams, picks, limit, collapsed, onToggle }) {
+// Points pools with double weeks also show how many the player has left
+// (Michael, 2026-12-19).
+function PicksLeftGrid({ teams, picks, limit, doubleWeeksLeft, collapsed, onToggle }) {
   const styles = useStyles();
   const { layout } = useTheme();
   const used = {};
@@ -261,6 +266,15 @@ function PicksLeftGrid({ teams, picks, limit, collapsed, onToggle }) {
       onToggle={onToggle}
       summary={plural(sorted.filter((t) => (used[t.id] ?? 0) < limit).length, 'team', 'teams') + ' available'}
     >
+      {doubleWeeksLeft !== null && doubleWeeksLeft !== undefined ? (
+        <ListRow
+          icon="doubleWeek"
+          iconColor="double"
+          iconWeight="fill"
+          title="Double weeks"
+          value={doubleWeeksLeft === 0 ? 'None left' : `${doubleWeeksLeft} left`}
+        />
+      ) : null}
       <View style={styles.grid} divider={false}>
         {sorted.map((team) => {
           const left = Math.max(0, limit - (used[team.id] ?? 0));
