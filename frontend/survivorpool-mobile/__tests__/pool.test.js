@@ -214,13 +214,19 @@ describe('live matchday', () => {
   it('labels the minute, half time, or just Live', () => {
     expect(liveLabel(fixture({ live_status: 'IN_PLAY', live_minute: 67 }))).toBe('67’');
     expect(liveLabel(fixture({ live_status: 'PAUSED' }))).toBe('HT');
-    expect(liveLabel(fixture())).toBe('Live');
+    expect(liveLabel(fixture({ status: 'NS' }))).toBe('Live');
   });
 
   it("doesn't show a stale HT once the live feed says the second half is on", () => {
     expect(liveLabel(fixture({ status: 'HT', live_status: 'IN_PLAY', live_minute: 58 }))).toBe('58’');
-    expect(liveLabel(fixture({ status: 'HT', live_status: 'IN_PLAY' }))).toBe('Live');
+    expect(liveLabel(fixture({ status: '2H', live_status: 'IN_PLAY' }))).toBe('2nd half');
     expect(liveLabel(fixture({ status: 'HT' }))).toBe('HT');
+  });
+
+  it('says which half it is when there is no real minute', () => {
+    expect(liveLabel(fixture({ status: '1H', live_status: 'IN_PLAY' }))).toBe('1st half');
+    expect(liveLabel(fixture({ status: '2H', live_status: 'IN_PLAY' }))).toBe('2nd half');
+    expect(liveLabel(fixture({ status: 'NS', live_status: 'IN_PLAY' }))).toBe('Live');
   });
 
   it('shows full time as soon as the live feed says so', () => {

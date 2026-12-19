@@ -44,7 +44,8 @@ import {
 } from '../utils/pool';
 import { useIsFocused } from '@react-navigation/native';
 
-const LIVE_REFRESH_MS = 45000;
+// Matches the server's 30s live-score check (Michael, 2026-12-19).
+const LIVE_REFRESH_MS = 30000;
 import SummaryTab from './pool/SummaryTab';
 import PickTab from './pool/PickTab';
 import TableTab from './pool/TableTab';
