@@ -290,7 +290,7 @@ export function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider 
       <>
         <View style={styles.liveLine}>
           <LiveDot />
-          <Text maxFontSizeMultiplier={fontScale.compact} style={styles.liveText}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={fontScale.compact} style={styles.liveText}>
             {liveLabel(fixture)}
           </Text>
         </View>
@@ -301,7 +301,7 @@ export function FixtureRow({ fixture, home, away, nameOf, stacked, now, divider 
         ) : null}
       </>
     );
-    centreLabel = `${liveLabel(fixture) === 'HT' ? 'Half time' : 'Live'}${hasScore ? `, ${nameOf(fixture.home_team_id)} ${fixture.home_goals}, ${nameOf(fixture.away_team_id)} ${fixture.away_goals}` : ''}`;
+    centreLabel = `${{ HT: 'Half time', '1st half': 'Live, first half', '2nd half': 'Live, second half' }[liveLabel(fixture)] ?? 'Live'}${hasScore ? `, ${nameOf(fixture.home_team_id)} ${fixture.home_goals}, ${nameOf(fixture.away_team_id)} ${fixture.away_goals}` : ''}`;
   } else if (state === 'finished') {
     centre = (
       <>
