@@ -30,7 +30,11 @@ merging a migration.
 
 **Backend env vars needed** (see `.env.example`): `DATABASE_URL`,
 `SECRET_KEY`, `CRON_SECRET`, `RAPIDAPI_KEY`/`RAPIDAPI_HOST`, `BASE_URL`,
-`GOOGLE_WEB_CLIENT_ID`, `APPLE_BUNDLE_ID`.
+`GOOGLE_WEB_CLIENT_ID`, `APPLE_BUNDLE_ID`. Live scores: `FOOTBALL_DATA_API_KEY`
+(one key shared by int and prod). Android invite links:
+`ANDROID_CERT_SHA256` = the Play **app signing** key's SHA-256 (set on int
+and prod 2026-12-19; read from the Play API's generatedApks, or Play
+Console > App integrity). Google's checker reports `"linked": true`.
 
 **Local Postgres runs in Docker, not Homebrew.** The local dev database is
 a Docker container named `my_postgres` (`docker start my_postgres` /
