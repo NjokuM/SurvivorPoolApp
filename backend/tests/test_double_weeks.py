@@ -780,6 +780,19 @@ class TestDoubleWeeksLeftOnLeaderboard:
         assert board["bob"]["double_weeks_left"] == 4
 
     @pytest.mark.asyncio
+    async def test_never_below_zero_when_the_number_is_lowered(self, db_session, setup):
+        pool, bob = setup["pool"], setup["bob"]
+        db_session.add_all([DoubleWeek(pool_id=pool.id, user_id=bob.id, gameweek=gw) for gw in (2, 3)])
+        stats = (await db_session.execute(
+            select(PoolUserStats).where(PoolUserStats.pool_id == pool.id, PoolUserStats.user_id == bob.id)
+        )).scalar_one()
+        stats.double_weeks_override = 1
+        await db_session.commit()
+
+        board = {r["username"]: r for r in await get_leaderboard(db_session, pool.id)}
+        assert board["bob"]["double_weeks_left"] == 0
+
+    @pytest.mark.asyncio
     async def test_null_in_lives_pools_and_pools_without_double_weeks(self, client, db_session, setup):
         lives = {r["username"]: r for r in await get_leaderboard(db_session, setup["lives_pool"].id)}
         assert lives["bob"]["double_weeks_left"] is None

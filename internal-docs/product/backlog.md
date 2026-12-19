@@ -43,3 +43,4 @@ Raised by product-designer 2026-12-12. Each is a prerequisite of work already on
 | CI/CD pipeline: feature branch to int automatically, manual approval for prod; richer int test data | Michael deferred 2026-08 ("not needed immediately") | Merging to main deploys int and prod together; a broken migration takes both down | L |
 | Live in-game score updates | Deferred 2026-08 | Nice for match days; the audit's Summary hero (P4) and "Live" state would use it | L |
 | Rate limiting on the API | Deferred 2026-08 (low risk with a known user base) | Becomes relevant once strangers can sign up at launch | M |
+| Leaderboard membership check: `GET /pools/{id}/leaderboard` checks login but not pool membership, so any signed-in user can read any pool's table (and now each player's double weeks left). Add a member check, keeping public pools in mind. | backend-change-reviewer 2026-12-19 | Low sensitivity today; tidy before strangers sign up at launch | S |
