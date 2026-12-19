@@ -229,8 +229,11 @@ async def update_live_scores(db: AsyncSession, now: Optional[datetime] = None) -
         select(Competition).where(Competition.id.in_({f.competition_id for f in fixtures}))
     )).scalars().all()
     codes = [COMPETITION_CODES[c.external_id] for c in comps if c.external_id in COMPETITION_CODES]
-    days = sorted({_as_utc(f.kickoff_time).date().isoformat() for f in fixtures})
-    matches = await fetch_matches(codes, days[0], days[-1])
+    days = sorted({_as_utc(f.kickoff_time).date() for f in fixtures})
+    # football-data.org's dateTo is exclusive: dateFrom == dateTo returns no
+    # matches at all, so ask up to the day after the last kick-off
+    # (found live on prod, 2026-12-19).
+    matches = await fetch_matches(codes, days[0].isoformat(), (days[-1] + timedelta(days=1)).isoformat())
     if matches is None:
         return {"status": "waiting", "reason": "request limit reached; waiting for the reset"}
 
