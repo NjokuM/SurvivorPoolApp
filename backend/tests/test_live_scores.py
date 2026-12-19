@@ -1,6 +1,7 @@
 """
-Live scores from football-data.org: matched onto our fixtures during play,
-never touching `status` (results are only processed on API-Football's "FT").
+Live scores from football-data.org: matched onto our fixtures during play.
+Only in-play statuses (1H / HT / 2H) are ever written, never "FT" (results
+are only processed on API-Football's "FT").
 """
 import os
 os.environ["SECRET_KEY"] = "test-secret-key-do-not-use-in-production"
@@ -76,7 +77,7 @@ class TestNames:
 
 
 class TestApplyMatch:
-    def test_copies_the_live_score_without_touching_status(self):
+    def test_copies_the_live_score_and_the_feeds_minute(self):
         f = Fixture(status="1H", home_goals=None, away_goals=None)
         assert live_scores.apply_match(f, _match(score=(2, 1), minute=58), NOW)
         assert (f.home_goals, f.away_goals, f.live_status, f.live_minute) == (2, 1, "IN_PLAY", 58)
@@ -96,6 +97,52 @@ class TestApplyMatch:
     def test_ignores_matches_not_started(self):
         f = Fixture(status="NS")
         assert not live_scores.apply_match(f, _match(status="TIMED"), NOW)
+
+
+class TestMatchMinute:
+    """The free plan sends no minute, so we work it out, and keep the
+    in-play status current so a stale "HT" can't show all through the
+    second half (Michael, 2026-12-19)."""
+
+    def _fixture(self, **kw):
+        return Fixture(status=kw.pop("status", "NS"), kickoff_time=KICKOFF, **kw)
+
+    def test_first_half_minute_from_kick_off(self):
+        f = self._fixture()
+        live_scores.apply_match(f, _match(minute=None), KICKOFF + timedelta(minutes=30, seconds=20))
+        assert (f.live_minute, f.status) == (31, "1H")
+
+    def test_half_time(self):
+        f = self._fixture(status="1H", live_status="IN_PLAY")
+        live_scores.apply_match(f, _match(status="PAUSED", minute=None), KICKOFF + timedelta(minutes=50))
+        assert (f.live_minute, f.status) == (None, "HT")
+
+    def test_second_half_counts_from_when_half_time_ended(self):
+        f = self._fixture(status="HT", live_status="PAUSED")
+        restart = KICKOFF + timedelta(minutes=64)
+        live_scores.apply_match(f, _match(minute=None), restart)
+        assert (f.live_minute, f.status, f.live_second_half_at) == (46, "2H", restart)
+        live_scores.apply_match(f, _match(minute=None), restart + timedelta(minutes=21, seconds=5))
+        assert (f.live_minute, f.status) == (67, "2H")
+
+    def test_stale_half_time_status_moves_on_when_we_missed_the_restart(self):
+        """API-Football said HT; we never saw the feed's PAUSED (today's prod case)."""
+        f = self._fixture(status="HT", live_status="IN_PLAY")
+        live_scores.apply_match(f, _match(minute=None), KICKOFF + timedelta(minutes=80))
+        assert (f.live_minute, f.status) == (64, "2H")
+
+    def test_stoppage_time_shows_45_and_90(self):
+        f = self._fixture(status="1H", live_status="IN_PLAY")
+        live_scores.apply_match(f, _match(minute=None), KICKOFF + timedelta(minutes=48))
+        assert f.live_minute == 45
+        f.live_second_half_at = KICKOFF + timedelta(minutes=63)
+        live_scores.apply_match(f, _match(minute=None), KICKOFF + timedelta(minutes=63 + 48))
+        assert f.live_minute == 90
+
+    def test_feed_full_time_leaves_status_for_api_football(self):
+        f = self._fixture(status="2H", live_status="IN_PLAY")
+        live_scores.apply_match(f, _match(status="FINISHED", minute=None, score=(2, 1)), KICKOFF + timedelta(minutes=115))
+        assert (f.status, f.live_status, f.live_minute) == ("2H", "FINISHED", None)
 
 
 class TestFindFixture:

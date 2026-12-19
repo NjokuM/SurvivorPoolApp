@@ -67,6 +67,7 @@ class Fixture(Base):
     live_status = Column(String)  # IN_PLAY | PAUSED (half time) | FINISHED
     live_minute = Column(Integer)
     live_updated_at = Column(DateTime(timezone=True))
+    live_second_half_at = Column(DateTime(timezone=True))  # when we saw half time end
 
     __table_args__ = (
         UniqueConstraint("competition_id", "home_team_id", "away_team_id", "kickoff_time", name="uq_fixture"),

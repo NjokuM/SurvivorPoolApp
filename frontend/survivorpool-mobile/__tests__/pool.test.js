@@ -217,6 +217,12 @@ describe('live matchday', () => {
     expect(liveLabel(fixture())).toBe('Live');
   });
 
+  it("doesn't show a stale HT once the live feed says the second half is on", () => {
+    expect(liveLabel(fixture({ status: 'HT', live_status: 'IN_PLAY', live_minute: 58 }))).toBe('58’');
+    expect(liveLabel(fixture({ status: 'HT', live_status: 'IN_PLAY' }))).toBe('Live');
+    expect(liveLabel(fixture({ status: 'HT' }))).toBe('HT');
+  });
+
   it('shows full time as soon as the live feed says so', () => {
     expect(fixtureState(fixture({ live_status: 'FINISHED' }), at)).toBe('finished');
   });

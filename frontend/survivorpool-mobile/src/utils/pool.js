@@ -29,9 +29,12 @@ export const fixtureState = (fixture, now = new Date()) => {
   return hasKickedOff(fixture, now) ? 'live' : 'upcoming';
 };
 
-// Short live label: "HT", "67'", or "Live" without a minute.
+// Short live label: "HT", "67'", or "Live" without a minute. The live
+// feed wins over API-Football's status, which can still say HT well into
+// the second half (Michael, 2026-12-19).
 export const liveLabel = (fixture) => {
-  if (fixture?.live_status === 'PAUSED' || fixture?.status === 'HT') return 'HT';
+  if (fixture?.live_status === 'PAUSED') return 'HT';
+  if (fixture?.status === 'HT' && fixture?.live_status !== 'IN_PLAY') return 'HT';
   if (Number.isInteger(fixture?.live_minute)) return `${fixture.live_minute}’`;
   return 'Live';
 };
