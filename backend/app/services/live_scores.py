@@ -9,8 +9,15 @@ columns, so a delayed or wrong live score can never score a pick:
 
     home_goals / away_goals   the live score (overwritten at full time)
     live_status               IN_PLAY | PAUSED (half time) | FINISHED
-    live_minute               the match minute, when the feed has it
+    live_minute               the match minute: the feed's when it has one,
+                              otherwise worked out (see match_minute)
     live_updated_at           when we last heard
+    live_second_half_at       when we saw half time end
+
+The one exception to leaving `status` alone: while a match is in play we
+keep its in-play status (1H / HT / 2H) current, because API-Football only
+syncs now and then and a stale "HT" showed all through the second half
+(2026-12-19). Finished statuses (FT etc.) are never written here.
 
 One request covers every live match in every covered league, so polling
 once a minute uses 1 of the free plan's 10 requests a minute. Nothing is
@@ -56,6 +63,11 @@ COMPETITION_CODES: Dict[int, str] = {
 }
 
 LIVE_STATUSES = {"IN_PLAY", "PAUSED", "FINISHED"}
+# API-Football statuses we may overwrite with the live phase.
+IN_PLAY_STATUSES = {"", "NS", "TBD", "1H", "HT", "2H"}
+# If we never saw half time end (e.g. the server restarted during it),
+# assume the second half started this long after kick-off.
+SECOND_HALF_GUESS = timedelta(minutes=62)
 
 # Set from the response headers when the minute's allowance runs out.
 _paused_until: Optional[datetime] = None
@@ -151,24 +163,51 @@ def find_fixture(match: dict, fixtures: List[Fixture], teams: Dict[int, Team]) -
 # ---------------------------------------------------------------------------
 # Applying a match
 
+def match_minute(fixture: Fixture, now: datetime) -> Optional[int]:
+    """The match minute, worked out from kick-off (first half, 1-45) or
+    from when the second half started (46-90). Stoppage time shows as 45
+    or 90. Within a minute or two of the real clock."""
+    if fixture.live_second_half_at is not None:
+        elapsed = now - _as_utc(fixture.live_second_half_at)
+        return max(46, min(90, 46 + int(elapsed.total_seconds() // 60)))
+    if fixture.kickoff_time is None:
+        return None
+    elapsed = now - _as_utc(fixture.kickoff_time)
+    return max(1, min(45, 1 + int(elapsed.total_seconds() // 60)))
+
+
 def apply_match(fixture: Fixture, match: dict, now: datetime) -> bool:
-    """Copy their live state onto our fixture. Never touches `status`.
-    Returns True if anything changed."""
+    """Copy their live state onto our fixture. Only ever writes an in-play
+    `status` (1H / HT / 2H), never a finished one. Returns True if anything
+    changed."""
     status = match.get("status")
     if status not in LIVE_STATUSES or (fixture.status or "") in NOT_PLAYING:
         return False
     score = (match.get("score") or {}).get("fullTime") or {}
     home, away = score.get("home"), score.get("away")
-    before = (fixture.fd_match_id, fixture.live_status, fixture.live_minute, fixture.home_goals, fixture.away_goals)
+    before = (fixture.fd_match_id, fixture.live_status, fixture.live_minute, fixture.home_goals,
+              fixture.away_goals, fixture.status, fixture.live_second_half_at)
+
+    if status == "IN_PLAY" and fixture.live_second_half_at is None:
+        if fixture.live_status == "PAUSED":
+            fixture.live_second_half_at = now  # we saw half time end
+        elif fixture.kickoff_time is not None and now - _as_utc(fixture.kickoff_time) >= SECOND_HALF_GUESS:
+            fixture.live_second_half_at = _as_utc(fixture.kickoff_time) + SECOND_HALF_GUESS
 
     fixture.fd_match_id = match.get("id")
     fixture.live_status = status
-    fixture.live_minute = match.get("minute") if status == "IN_PLAY" else None
+    if status == "IN_PLAY":
+        fixture.live_minute = match.get("minute") or match_minute(fixture, now)
+    else:
+        fixture.live_minute = None
+    if (fixture.status or "") in IN_PLAY_STATUSES and status in ("IN_PLAY", "PAUSED"):
+        fixture.status = "HT" if status == "PAUSED" else ("2H" if fixture.live_second_half_at else "1H")
     if home is not None and away is not None:
         fixture.home_goals, fixture.away_goals = home, away
     fixture.live_updated_at = now
 
-    return before != (fixture.fd_match_id, fixture.live_status, fixture.live_minute, fixture.home_goals, fixture.away_goals)
+    return before != (fixture.fd_match_id, fixture.live_status, fixture.live_minute, fixture.home_goals,
+                      fixture.away_goals, fixture.status, fixture.live_second_half_at)
 
 
 # ---------------------------------------------------------------------------
