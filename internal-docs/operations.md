@@ -151,6 +151,13 @@ wrong and fixed.
 
 Keep this short — just enough to not repeat a mistake.
 
+- **2026-12-19 — no live scores on prod.** Live scores (shipped 2026-12-16)
+  asked football-data.org for `dateFrom=dateTo=<today>`; its `dateTo` is
+  exclusive, so every request returned no matches. The app showed "Live"
+  with no score, no pulse and no live table. Fixed in `5a7f9b8` (dateTo =
+  the day after) mid-matchday, no build needed. The free plan sends no
+  match minute, so the label stays "Live" rather than "67'". **Lesson:**
+  check a new external feed against a real response, not only mocks.
 - **2026-08-21 — int/prod crash loop.** A migration's `down_revision`
   pointed at a revision that only existed locally (never committed to git).
   `alembic upgrade head` threw `KeyError` while resolving the revision
