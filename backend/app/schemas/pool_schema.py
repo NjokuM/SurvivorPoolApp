@@ -75,6 +75,8 @@ class LeaderboardEntry(BaseModel):
     is_eliminated: bool
     rank: int
     avatar_url: Optional[str] = None
+    # Points pools with double weeks only; null otherwise.
+    double_weeks_left: Optional[int] = None
 
     class Config:
         from_attributes = True

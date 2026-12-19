@@ -519,6 +519,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
       // For the "Picks left" grid: every team and the per-team limit.
       teams: teams.map((t) => ({ id: t.id, name: t.name, short_name: t.short_name, logo: t.logo })),
       maxPicksPerTeam: pool?.max_picks_per_team || 2,
+      // Shown at the top of "Picks left"; null when the pool has none.
+      doubleWeeksLeft: entry.double_weeks_left ?? null,
       // Scored, pending and missed (NP) picks, with what each row shows.
       picks: allPoolPicks
         .filter((p) => p.user_id === entry.user_id)

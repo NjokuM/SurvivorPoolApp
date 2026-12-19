@@ -9,7 +9,7 @@ from app.models.user import User
 from app.utils.avatars import avatar_url
 from app.models.pick import Pick, PickResultEnum
 from app.models.competiton_data import Fixture, Team
-from app.services.double_weeks import double_pick_keys
+from app.services.double_weeks import allowance_for, double_pick_keys, used_counts
 
 SCORED_RESULTS = (PickResultEnum.WIN, PickResultEnum.DRAW, PickResultEnum.LOSS)
 
@@ -85,6 +85,16 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
     rows = res.all()  # List of (PoolUserStats, firstname, lastname)
 
     goal_totals = await get_goal_totals(db, pool_id)
+    pool = await db.get(Pool, pool_id)
+    double_used = await used_counts(db, pool_id) if pool is not None else {}
+
+    def double_weeks_left(stats):
+        # null when the player has no double weeks (lives pools, or the pool
+        # doesn't use them), so the app shows nothing.
+        allowance = allowance_for(pool, stats) if pool is not None else 0
+        if not allowance:
+            return None
+        return max(0, allowance - double_used.get(stats.user_id, 0))
 
     # CONVERT ROWS → PYTHON DICTIONARIES
     data = []
@@ -100,6 +110,7 @@ async def get_leaderboard(db: AsyncSession, pool_id: int) -> List[Dict[str, Any]
             "goal_difference": goal_totals.get(stats.user_id, (0, 0))[0],
             "goals_scored": goal_totals.get(stats.user_id, (0, 0))[1],
             "eliminated_gameweek": stats.eliminated_gameweek,
+            "double_weeks_left": double_weeks_left(stats),
             "is_eliminated": (
                 stats.lives_left == 0 and stats.eliminated_gameweek is not None
             )
