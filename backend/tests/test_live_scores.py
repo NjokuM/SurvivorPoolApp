@@ -134,7 +134,8 @@ class TestUpdateLiveScores:
         result = await live_scores.update_live_scores(db_session, NOW)
 
         assert result == {"status": "ok", "in_play": 1, "updated": 1, "unmatched": 0}
-        assert requested == [(["PL"], "2026-12-19", "2026-12-19")]
+        # dateTo is exclusive on football-data.org, so it must be the next day.
+        assert requested == [(["PL"], "2026-12-19", "2026-12-20")]
         row = (await db_session.execute(select(Fixture).where(Fixture.id == fixture.id))).scalar_one()
         assert (row.home_goals, row.away_goals, row.live_minute, row.status) == (1, 0, 31, "1H")
 
