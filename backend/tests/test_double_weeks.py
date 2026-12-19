@@ -748,3 +748,43 @@ class TestCleanup:
         await _activate(client, setup, setup["bob"], 2)
         res = await client.delete("/users/me", headers=_h(setup["bob"]))
         assert res.status_code == 200
+
+
+# ==================== Double weeks left on the leaderboard ====================
+
+class TestDoubleWeeksLeftOnLeaderboard:
+    """Each player's double weeks left, shown under Picks left on their picks
+    screen (Michael, 2026-12-19). Any member can see it, as picks are visible."""
+
+    @pytest.mark.asyncio
+    async def test_counts_down_as_double_weeks_are_used(self, client, db_session, setup):
+        pool, bob = setup["pool"], setup["bob"]
+        db_session.add(DoubleWeek(pool_id=pool.id, user_id=bob.id, gameweek=2))
+        await db_session.commit()
+
+        res = await client.get(f"/pools/{pool.id}/leaderboard", headers=_h(bob))
+        board = {r["username"]: r for r in res.json()}
+        assert board["alice"]["double_weeks_left"] == 2
+        assert board["bob"]["double_weeks_left"] == 1
+
+    @pytest.mark.asyncio
+    async def test_uses_a_members_own_number(self, db_session, setup):
+        pool, bob = setup["pool"], setup["bob"]
+        stats = (await db_session.execute(
+            select(PoolUserStats).where(PoolUserStats.pool_id == pool.id, PoolUserStats.user_id == bob.id)
+        )).scalar_one()
+        stats.double_weeks_override = 4
+        await db_session.commit()
+
+        board = {r["username"]: r for r in await get_leaderboard(db_session, pool.id)}
+        assert board["bob"]["double_weeks_left"] == 4
+
+    @pytest.mark.asyncio
+    async def test_null_in_lives_pools_and_pools_without_double_weeks(self, client, db_session, setup):
+        lives = {r["username"]: r for r in await get_leaderboard(db_session, setup["lives_pool"].id)}
+        assert lives["bob"]["double_weeks_left"] is None
+
+        setup["pool"].double_weeks = 0
+        await db_session.commit()
+        res = await client.get(f"/pools/{setup['pool'].id}/leaderboard", headers=_h(setup["bob"]))
+        assert all(r["double_weeks_left"] is None for r in res.json())
