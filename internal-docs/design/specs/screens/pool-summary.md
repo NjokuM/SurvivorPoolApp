@@ -38,8 +38,8 @@ Directly under the header, full width, fixed (does not scroll with content).
 - Active (Summary here): icon `fill` `brandText`, label `captionStrong` `brandText`, 2pt `brandText` indicator across the full tab width on the bottom edge.
 - Inactive: icon `regular` `textSecondary`, label `caption` `textSecondary`.
 - Pick attention dot: 8pt circle at the top right of the Pick icon (centre offset +10, −10 from the icon centre), only when you still need to pick this gameweek. `waiting` grey normally, `warning` within 24 hours of the gameweek's first kick-off. Not shown in the default frame (Joku has picked).
-- Pressed: `pressed` overlay on the tab. Switching is instant.
-- Swiping the content sideways moves one tab left or right, no wrap round at the ends (Michael, 2026-12-20). Only a clearly sideways drag counts (at least 60pt, or a quick flick, and twice as far across as down), so vertical scrolling is unaffected. Drags starting within 30pt of the left edge are left to the back swipe. iOS only: iOS 26's swipe-anywhere-to-go-back is off on this screen (`fullScreenGestureEnabled: false`); back is the left-edge swipe or the back button. Android's back gesture is the system's, so nothing changes there.
+- Pressed: `pressed` overlay on the tab.
+- The tabs sit side by side in a horizontal pager (Michael, 2026-12-20): swiping drags the next tab in under the finger, like Snapchat, and snaps to whichever tab is mostly showing. The underline slides with the swipe. Tapping a tab slides there (instant with reduce motion). No wrap round or bounce at the ends. Each tab keeps its own vertical scroll position and pull to refresh. A tab is first rendered when it is opened or sits next to the current one. iOS only: iOS 26's swipe-anywhere-to-go-back is off on this screen (`fullScreenGestureEnabled: false`); back is the left-edge swipe or the back button. Android's back gesture is the system's, so nothing changes there.
 
 ### 2.3 Scroll content
 

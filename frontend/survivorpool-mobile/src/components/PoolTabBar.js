@@ -3,13 +3,18 @@
 //
 // Props:
 //   activeKey   'summary' | 'pick' | 'table' | 'info'
-//   onChange    (key) => void. Switching is instant.
+//   onChange    (key) => void.
 //   attention   { [key]: 'waiting' | 'warning' }: an 8pt dot at the top
 //               right of that tab's icon, e.g. { pick: 'warning' } when a
 //               pick is needed under 24 hours before the first kick-off.
 //   tabs        override the tab list ([{ key, label, icon }]); defaults to
 //               POOL_TABS
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+//   position    optional Animated value: the pager's position in tabs
+//               (0 = first tab, 1.5 = halfway between the second and
+//               third). The underline then slides with a swipe instead of
+//               jumping (Michael, 2026-12-20).
+import { useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Icon from './Icon';
 import { useTheme, makeStyles, fontScale } from '../theme';
 
@@ -23,12 +28,19 @@ export const POOL_TABS = [
 // Spoken suffix when a tab shows the dot.
 const ATTENTION_LABEL = { pick: 'pick needed' };
 
-export default function PoolTabBar({ activeKey, onChange, attention = {}, tabs = POOL_TABS, style, testID }) {
+export default function PoolTabBar({ activeKey, onChange, attention = {}, tabs = POOL_TABS, position, style, testID }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const [barWidth, setBarWidth] = useState(0);
+  const tabWidth = barWidth / tabs.length;
 
   return (
-    <View accessibilityRole="tablist" testID={testID} style={[styles.bar, style]}>
+    <View
+      accessibilityRole="tablist"
+      testID={testID}
+      style={[styles.bar, style]}
+      onLayout={position ? (e) => setBarWidth(e.nativeEvent.layout.width) : undefined}
+    >
       {tabs.map((tab) => {
         const active = tab.key === activeKey;
         const dot = attention[tab.key];
@@ -65,12 +77,33 @@ export default function PoolTabBar({ activeKey, onChange, attention = {}, tabs =
                 >
                   {tab.label}
                 </Text>
-                {active && <View style={styles.indicator} />}
+                {active && !position && <View style={styles.indicator} />}
               </>
             )}
           </Pressable>
         );
       })}
+      {position && barWidth ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.indicator,
+            {
+              right: undefined,
+              width: tabWidth,
+              transform: [
+                {
+                  translateX: position.interpolate({
+                    inputRange: [0, Math.max(1, tabs.length - 1)],
+                    outputRange: [0, tabWidth * Math.max(1, tabs.length - 1)],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }

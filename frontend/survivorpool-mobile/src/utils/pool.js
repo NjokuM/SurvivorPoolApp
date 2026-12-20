@@ -394,22 +394,3 @@ export const picksLeftByTeam = ({ teams, picks, limit, currentGameweek = null })
   return left;
 };
 
-// ---- Swiping between pool tabs (Michael, 2026-12-20) ----
-
-const SWIPE_DISTANCE = 60;
-const SWIPE_VELOCITY = 0.5;
-// Swipes starting this close to the left edge belong to iOS "swipe back".
-export const SWIPE_EDGE = 30;
-
-// Whether a finished drag was a sideways swipe rather than a scroll.
-export const isTabSwipe = ({ dx, dy, vx = 0 }) =>
-  Math.abs(dx) > 2 * Math.abs(dy) && (Math.abs(dx) >= SWIPE_DISTANCE || (Math.abs(dx) >= 20 && Math.abs(vx) >= SWIPE_VELOCITY));
-
-// The tab a swipe lands on: swiping left (dx < 0) shows the tab to the
-// right. null at either end, as the tabs don't wrap round.
-export const swipedTab = (tabs, activeKey, dx) => {
-  const i = tabs.findIndex((t) => t.key === activeKey);
-  if (i === -1) return null;
-  const next = tabs[dx < 0 ? i + 1 : i - 1];
-  return next ? next.key : null;
-};
