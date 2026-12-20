@@ -100,6 +100,12 @@ _Last updated: 2026-09-04_
 
 ### Shipped this season
 
+- **Release 1.2.0 (2026-12-20):** iOS build 12 (TestFlight, then App Store
+  submission) and Android versionCode 4 (Play internal testing), both from
+  main. The redesign, live matchday (live scores, 1st / 2nd half, live
+  table), QR invites, profile photos, double weeks left, swipe between pool
+  tabs, picks for later gameweeks not counted in Picks left. Invite pages
+  hide Google Play until `PLAY_STORE_LIVE` is set.
 - Persistent JWT login (access + refresh tokens)
 - Self-service password change
 - Sign in with Google
