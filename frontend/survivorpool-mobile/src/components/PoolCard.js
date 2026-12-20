@@ -208,10 +208,12 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
               {trail.length ? (
                 <View style={styles.chips}>
                   {trailColumns(trail).map((column) => (
-                    <View key={column.gameweek} style={styles.chipColumn}>
+                    <View key={column.gameweek} style={[styles.chipColumn, column.picks.length > 1 && styles.doubleColumn]}>
                       {column.picks.map((t) => (
                         <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
                       ))}
+                      {/* A double week: blue tint and a bolt (Michael, 2026-12-20). */}
+                      {column.picks.length > 1 ? <Icon name="doubleWeek" size="xs" weight="fill" color="double" /> : null}
                     </View>
                   ))}
                 </View>
@@ -266,7 +268,8 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  previewRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  // The movement sits right after its label (Michael, 2026-12-20).
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   previewRowGap: { marginTop: space.md },
   previewLabel: { ...type.footnoteStrong, color: colors.textSecondary },
   movement: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
@@ -274,6 +277,13 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   picksLabel: { marginBottom: space.sm },
   chips: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, flexWrap: 'wrap' },
   // A double week's two picks sit one above the other (Michael, 2026-12-20).
-  chipColumn: { gap: space.xs },
+  chipColumn: { gap: space.xs, alignItems: 'center' },
+  doubleColumn: {
+    backgroundColor: colors.doubleSubtle,
+    borderRadius: radius.sm,
+    padding: space.xxs,
+    margin: -space.xxs,
+    paddingBottom: space.xs,
+  },
   none: { ...type.subhead, color: colors.textTertiary },
 }));
