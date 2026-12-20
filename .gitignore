@@ -15,3 +15,6 @@ __pycache__/
 # App images must ship with builds (EAS skips gitignored files, even tracked ones)
 !frontend/survivorpool-mobile/assets/**/*.png
 !frontend/survivorpool-mobile/assets/*.png
+
+# Local credentials (App Store review account etc.) - never commit
+.secrets/
