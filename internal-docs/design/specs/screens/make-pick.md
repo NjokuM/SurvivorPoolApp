@@ -99,7 +99,7 @@ One `ListGroup` per day, separated by `space.xxl`. Group header: the day in `foo
 
 #### E. Locked notice (only when your pick's match has kicked off)
 
-No separate notice (Michael, 2026-12-20: the boxed notice was too big and wordy). The heading's subtitle, normally "You can pick each team up to 2 times.", becomes "Your pick has kicked off and can't be changed." in `subhead` `warningText`. Every team cell is disabled (today's rule).
+No separate notice (Michael, 2026-12-20: the boxed notice was too big and wordy). The heading's subtitle, normally "You can pick each team up to 2 times.", becomes "Your pick has kicked off and can’t be changed." in `subhead` `warningText`. Every team cell is disabled (today's rule).
 
 #### F. Confirm bar (sticky, only while a team is selected)
 
@@ -138,7 +138,7 @@ No separate notice (Michael, 2026-12-20: the boxed notice was too big and wordy)
 | Day headers | Saturday 12 December / Sunday 13 December / Monday 14 December / Kicked off |
 | Cell line 2 | 1 left / None left / Your pick / Selected / Same match |
 | Centre | 15:00 / Live / 1–0 / Full time |
-| Locked | Your pick has kicked off and can't be changed. (subtitle, `warningText`) |
+| Locked | Your pick has kicked off and can’t be changed. (subtitle, `warningText`) |
 | Bar, first pick | Confirm pick: Bournemouth |
 | Bar, change | Change pick to Bournemouth |
 | Bar, second double-week pick | Confirm second pick: Brighton |
