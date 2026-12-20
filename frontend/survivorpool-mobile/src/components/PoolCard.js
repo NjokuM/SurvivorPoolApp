@@ -25,7 +25,7 @@ import TeamResultChip from './TeamResultChip';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatRank, plural } from '../utils/format';
 import { deadlineCountdown } from '../utils/myPools';
-import { movementLabel } from '../utils/poolPreview';
+import { movementLabel, trailColumns } from '../utils/poolPreview';
 
 const PILLS = {
   pickNeeded: (urgent) => ({ tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }),
@@ -207,8 +207,12 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
               </Text>
               {trail.length ? (
                 <View style={styles.chips}>
-                  {trail.map((t) => (
-                    <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
+                  {trailColumns(trail).map((column) => (
+                    <View key={column.gameweek} style={styles.chipColumn}>
+                      {column.picks.map((t) => (
+                        <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
+                      ))}
+                    </View>
                   ))}
                 </View>
               ) : (
@@ -268,6 +272,8 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   movement: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
   movementText: { ...type.subheadStrong },
   picksLabel: { marginBottom: space.sm },
-  chips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, flexWrap: 'wrap' },
+  // A double week's two picks sit one above the other (Michael, 2026-12-20).
+  chipColumn: { gap: space.xs },
   none: { ...type.subhead, color: colors.textTertiary },
 }));

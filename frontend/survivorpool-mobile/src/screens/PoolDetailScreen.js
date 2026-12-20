@@ -719,6 +719,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         firstGameweek={firstGameweek}
         onChangeWeek={setHistoryWeek}
         onOpenPick={() => setActiveTab('pick')}
+        onOpenPlayer={openPlayer}
         now={now}
       />
     );

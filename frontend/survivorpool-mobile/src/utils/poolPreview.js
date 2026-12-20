@@ -27,6 +27,19 @@ export const pickTrail = ({ poolPicks = [], fixturesById = {}, teamsById = {}, u
     }));
 };
 
+// The trail as one column per gameweek, oldest first: a double week's two
+// picks stack in the same column, so the row stays one chip per week
+// (Michael, 2026-12-20). [{ gameweek, picks: [trail entries] }]
+export const trailColumns = (trail = []) => {
+  const columns = [];
+  trail.forEach((t) => {
+    const last = columns[columns.length - 1];
+    if (last && last.gameweek === t.gameweek) last.picks.push(t);
+    else columns.push({ gameweek: t.gameweek, picks: [t] });
+  });
+  return columns;
+};
+
 // The teams the member has picked for this gameweek (two in a double
 // week), for the home card's Pick cell (Michael, 2026-12-17).
 export const currentPickTeams = ({ poolPicks = [], fixturesById = {}, teamsById = {}, userId, gameweek }) =>

@@ -1,4 +1,4 @@
-import { greeting, homeLayout, movementLabel, orderPools, pickTrail, rankMovement } from '../src/utils/poolPreview';
+import { greeting, homeLayout, movementLabel, orderPools, pickTrail, rankMovement, trailColumns } from '../src/utils/poolPreview';
 
 const fixturesById = {
   1: { id: 1, gameweek: 1, kickoff_time: '2026-08-15T14:00:00Z' },
@@ -135,5 +135,22 @@ describe('currentPickTeams', () => {
     const teams = currentPickTeams({ poolPicks, fixturesById, teamsById, userId: 7, gameweek: 3 });
     expect(teams.map((t) => t.short_name)).toEqual(['ARS', 'CHE']);
     expect(currentPickTeams({ poolPicks, fixturesById, teamsById, userId: 7, gameweek: 2 })).toEqual([]);
+  });
+});
+
+describe('trailColumns', () => {
+  // Michael, 2026-12-20: a double week stacks its two picks in one column,
+  // so the home card's row is always one column per gameweek.
+  const t = (key, gameweek) => ({ key, gameweek, team: { id: key }, result: 'win' });
+
+  it('puts both picks of a double week in the same column', () => {
+    const columns = trailColumns([t(1, 1), t(2, 2), t(3, 3), t(4, 3), t(5, 4), t(6, 5)]);
+    expect(columns.map((c) => c.gameweek)).toEqual([1, 2, 3, 4, 5]);
+    expect(columns[2].picks.map((p) => p.key)).toEqual([3, 4]);
+  });
+
+  it('gives one column per pick in normal weeks, and none for no picks', () => {
+    expect(trailColumns([t(1, 1), t(2, 2)]).map((c) => c.picks.length)).toEqual([1, 1]);
+    expect(trailColumns([])).toEqual([]);
   });
 });

@@ -45,7 +45,7 @@ export default function InviteQrSheet({ visible, onClose, poolName, code }) {
           {poolName}
         </Text>
         <Text maxFontSizeMultiplier={fontScale.body} style={styles.body}>
-          Scan to join. People without the app are taken to the App Store or Google Play first.
+          Scan to join. People without the app are taken to the App Store first.
         </Text>
         <View
           style={styles.qrCard}
