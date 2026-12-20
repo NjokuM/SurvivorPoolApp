@@ -38,6 +38,12 @@ Console > App integrity). Google's checker reports `"linked": true`. `PLAY_STORE
 shows the Google Play button on the /join invite page; leave it unset until
 the app is public on Play (Michael, 2026-12-20).
 
+**App Store review account (prod):** user `AppReview`, sign-in
+`michaelnjoku1200+appreview@gmail.com`, created 2026-12-20. The password
+is in `.secrets/app-store-review-account.md` (git-ignored, on Michael's
+Mac only). Put it under App Review Information for every App Store
+submission. Keep it out of real pools.
+
 **Local Postgres runs in Docker, not Homebrew.** The local dev database is
 a Docker container named `my_postgres` (`docker start my_postgres` /
 `docker ps` to check), bound to host port 5432 — matches `DATABASE_URL` in
