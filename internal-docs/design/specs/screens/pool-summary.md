@@ -39,6 +39,7 @@ Directly under the header, full width, fixed (does not scroll with content).
 - Inactive: icon `regular` `textSecondary`, label `caption` `textSecondary`.
 - Pick attention dot: 8pt circle at the top right of the Pick icon (centre offset +10, −10 from the icon centre), only when you still need to pick this gameweek. `waiting` grey normally, `warning` within 24 hours of the gameweek's first kick-off. Not shown in the default frame (Joku has picked).
 - Pressed: `pressed` overlay on the tab. Switching is instant.
+- Swiping the content sideways moves one tab left or right, no wrap round at the ends (Michael, 2026-12-20). Only a clearly sideways drag counts (at least 60pt, or a quick flick, and twice as far across as down), so vertical scrolling is unaffected. iOS 26's swipe-anywhere-to-go-back is off on this screen (`fullScreenGestureEnabled: false`); back is the left-edge swipe or the back button.
 
 ### 2.3 Scroll content
 

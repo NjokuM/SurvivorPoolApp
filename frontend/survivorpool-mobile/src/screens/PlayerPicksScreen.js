@@ -15,7 +15,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import StatBlock, { LivesHearts } from '../components/StatBlock';
 import { TeamCrest } from '../components/TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
-import { playerWeeks } from '../utils/pool';
+import { picksLeftByTeam, playerWeeks } from '../utils/pool';
 import { formatDayTime, formatRank, formatScore, formatSigned, plural, spokenSigned } from '../utils/format';
 
 const RESULT_KIND = { WIN: 'win', DRAW: 'draw', LOSS: 'loss', NP: 'missed' };
@@ -47,6 +47,7 @@ function PlayerPicks({ route, navigation }) {
     teams = [],
     maxPicksPerTeam = 2,
     doubleWeeksLeft = null,
+    currentGameweek = null,
   } = route.params;
   const styles = useStyles();
   const { layout } = useTheme();
@@ -120,6 +121,7 @@ function PlayerPicks({ route, navigation }) {
               picks={picks}
               limit={maxPicksPerTeam}
               doubleWeeksLeft={doubleWeeksLeft}
+              currentGameweek={currentGameweek}
               collapsed={!picksLeftOpen}
               onToggle={() => setPicksLeftOpen((v) => !v)}
             />
@@ -249,14 +251,11 @@ function PickBlock({ pick, hasLives, stacked }) {
 
 // How many more times this player can pick each team.
 // Points pools with double weeks also show how many the player has left
-// (Michael, 2026-12-19).
-function PicksLeftGrid({ teams, picks, limit, doubleWeeksLeft, collapsed, onToggle }) {
+// (Michael, 2026-12-19). Picks saved for later gameweeks don't count yet.
+function PicksLeftGrid({ teams, picks, limit, doubleWeeksLeft, currentGameweek, collapsed, onToggle }) {
   const styles = useStyles();
   const { layout } = useTheme();
-  const used = {};
-  picks.forEach((p) => {
-    if (p.teamId) used[p.teamId] = (used[p.teamId] ?? 0) + 1;
-  });
+  const leftFor = picksLeftByTeam({ teams, picks, limit, currentGameweek });
   const sorted = [...teams].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
   return (
     <ListGroup
@@ -264,7 +263,7 @@ function PicksLeftGrid({ teams, picks, limit, doubleWeeksLeft, collapsed, onTogg
       style={styles.picksLeft}
       collapsed={collapsed}
       onToggle={onToggle}
-      summary={plural(sorted.filter((t) => (used[t.id] ?? 0) < limit).length, 'team', 'teams') + ' available'}
+      summary={plural(sorted.filter((t) => leftFor[t.id] > 0).length, 'team', 'teams') + ' available'}
     >
       {doubleWeeksLeft !== null && doubleWeeksLeft !== undefined ? (
         <ListRow
@@ -277,7 +276,7 @@ function PicksLeftGrid({ teams, picks, limit, doubleWeeksLeft, collapsed, onTogg
       ) : null}
       <View style={styles.grid} divider={false}>
         {sorted.map((team) => {
-          const left = Math.max(0, limit - (used[team.id] ?? 0));
+          const left = leftFor[team.id];
           const none = left === 0;
           return (
             <View

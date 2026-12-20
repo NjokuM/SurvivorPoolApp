@@ -10,7 +10,7 @@
 import { LeagueThemeProvider } from '../theme';
 import usePoolLeague from '../hooks/usePoolLeague';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, PanResponder, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import apiService from '../api/apiService';
@@ -41,6 +41,9 @@ import {
   sharesMatch,
   teamPositionsAfter,
   toggleDoubleSelection,
+  SWIPE_EDGE,
+  isTabSwipe,
+  swipedTab,
 } from '../utils/pool';
 import { useIsFocused } from '@react-navigation/native';
 
@@ -72,6 +75,30 @@ function PoolDetail({ route, navigation, onCompetition }) {
   const [retrying, setRetrying] = useState(false);
   const [loadError, setLoadError] = useState(null); // describeError kind on a failed first load
   const [activeTab, setActiveTab] = useState('summary'); // 'summary' | 'pick' | 'table' | 'info' (| 'history')
+
+  // Swipe sideways to move to the next or previous tab (Michael,
+  // 2026-12-20). Only a clearly sideways drag counts, so scrolling still
+  // scrolls, and drags from the left edge are left to iOS "swipe back".
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const finishSwipe = (g) => {
+    if (!isTabSwipe(g)) return;
+    const next = swipedTab(TABS, activeTabRef.current, g.dx);
+    if (next) setActiveTab(next);
+  };
+  const tabSwipe = useRef(
+    PanResponder.create({
+      // g.x0 isn't set until the responder is granted, so work out where
+      // the drag started from the touch itself.
+      onMoveShouldSetPanResponder: (e, g) =>
+        e.nativeEvent.pageX - g.dx > SWIPE_EDGE && Math.abs(g.dx) > 12 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
+      onPanResponderTerminationRequest: () => true,
+      // A scroll view can take the touch over mid-drag; a drag that was
+      // clearly sideways still counts.
+      onPanResponderTerminate: (_, g) => finishSwipe(g),
+      onPanResponderRelease: (_, g) => finishSwipe(g),
+    })
+  ).current;
 
   // Data state
   const [pool, setPool] = useState(null);
@@ -522,6 +549,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
       maxPicksPerTeam: pool?.max_picks_per_team || 2,
       // Shown at the top of "Picks left"; null when the pool has none.
       doubleWeeksLeft: entry.double_weeks_left ?? null,
+      // Picks for later gameweeks don't count against "Picks left" yet.
+      currentGameweek,
       // Scored, pending and missed (NP) picks, with what each row shows.
       picks: allPoolPicks
         .filter((p) => p.user_id === entry.user_id)
@@ -793,24 +822,26 @@ function PoolDetail({ route, navigation, onCompetition }) {
     <View style={styles.screen}>
       {header}
       <PoolTabBar activeKey={activeTab} onChange={setActiveTab} attention={attention} tabs={TABS} />
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
-        refreshControl={
-          loading ? undefined : (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.brandText}
-              colors={[colors.brandText]}
-              progressBackgroundColor={colors.surface}
-            />
-          )
-        }
-      >
-        <View style={styles.inner}>{content}</View>
-      </ScrollView>
+      <View style={styles.flex} {...tabSwipe.panHandlers}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+          refreshControl={
+            loading ? undefined : (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.brandText}
+                colors={[colors.brandText]}
+                progressBackgroundColor={colors.surface}
+              />
+            )
+          }
+        >
+          <View style={styles.inner}>{content}</View>
+        </ScrollView>
+      </View>
 
       {showBar ? (
         <Animated.View
@@ -844,6 +875,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 const useStyles = makeStyles(({ colors, space, layout, elevation }) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   scroll: { flex: 1 },
+  flex: { flex: 1 },
   content: {
     flexGrow: 1,
     paddingTop: space.lg,
