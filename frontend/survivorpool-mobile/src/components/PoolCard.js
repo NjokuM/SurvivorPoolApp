@@ -210,10 +210,16 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
               {trail.length ? (
                 <View style={styles.chips}>
                   {trailColumns(trail).map((column) => (
-                    <View key={column.gameweek} style={[styles.chipColumn, column.picks.length > 1 && styles.doubleColumn]}>
-                      {/* A double week gets a blue tint (Michael, 2026-12-20). */}
+                    <View key={column.gameweek} style={styles.chipColumn}>
+                      {/* A double week's picks get a blue outline (Michael, 2026-12-20). */}
                       {column.picks.map((t) => (
-                        <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
+                        <TeamResultChip
+                          key={t.key}
+                          team={t.team}
+                          result={t.result}
+                          accessible={false}
+                          style={column.picks.length > 1 && styles.doubleChip}
+                        />
                       ))}
                     </View>
                   ))}
@@ -279,11 +285,6 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   chips: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, flexWrap: 'wrap' },
   // A double week's two picks sit one above the other (Michael, 2026-12-20).
   chipColumn: { gap: space.xs, alignItems: 'center' },
-  doubleColumn: {
-    backgroundColor: colors.doubleSubtle,
-    borderRadius: radius.sm,
-    padding: space.xxs,
-    margin: -space.xxs,
-  },
+  doubleChip: { borderWidth: 1, borderColor: colors.double },
   none: { ...type.subhead, color: colors.textTertiary },
 }));
