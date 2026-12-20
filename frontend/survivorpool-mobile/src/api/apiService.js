@@ -3,7 +3,7 @@
 
 import API from './api';
 import { storeTokens, storeUser, getAccessToken, clearAuth } from '../utils/tokenStorage';
-import { currentPickTeams, pickTrail, rankMovement } from '../utils/poolPreview';
+import { currentPickTeams, pickedTone, pickTrail, rankMovement } from '../utils/poolPreview';
 import { inviteLink } from '../utils/invites';
 import {
   MOCK_USERS,
@@ -391,8 +391,10 @@ const buildPoolPreview = ({ poolPicks, poolFixtures, poolTeams, leaderboard, use
   try {
     const fixturesById = Object.fromEntries(poolFixtures.map((f) => [f.id, f]));
     const teamsById = Object.fromEntries((poolTeams || []).map((t) => [t.id, t]));
+    const trail = pickTrail({ poolPicks, fixturesById, teamsById, userId, gameweek });
     return {
-      trail: pickTrail({ poolPicks, fixturesById, teamsById, userId, gameweek }),
+      trail,
+      pickedTone: pickedTone(trail.filter((t) => t.gameweek === gameweek).map((t) => t.result)),
       movement: rankMovement({ poolPicks, fixturesById, leaderboard, userId, hasLives }),
       currentPicks: currentPickTeams({ poolPicks, fixturesById, teamsById, userId, gameweek }),
     };

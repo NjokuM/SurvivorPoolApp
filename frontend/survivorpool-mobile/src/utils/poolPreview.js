@@ -40,6 +40,17 @@ export const trailColumns = (trail = []) => {
   return columns;
 };
 
+// The "Picked" pill's tone from this gameweek's pick results (Michael,
+// 2026-12-20), like the result chips: dashed 'waiting' until every pick has
+// finished, then 'win' / 'loss' when they all went that way, otherwise
+// 'draw' (a draw, or a double week that split).
+export const pickedTone = (results = []) => {
+  if (!results.length || results.some((r) => r !== 'win' && r !== 'draw' && r !== 'loss')) return 'waiting';
+  if (results.every((r) => r === 'win')) return 'win';
+  if (results.every((r) => r === 'loss')) return 'loss';
+  return 'draw';
+};
+
 // The teams the member has picked for this gameweek (two in a double
 // week), for the home card's Pick cell (Michael, 2026-12-17).
 export const currentPickTeams = ({ poolPicks = [], fixturesById = {}, teamsById = {}, userId, gameweek }) =>

@@ -19,13 +19,13 @@ import { useTheme, makeStyles } from '../theme';
 import { pickDeadline, pickUrgent, poolStatus, poolSubtitle } from '../utils/myPools';
 import { orderPools } from '../utils/poolPreview';
 
-// Pick needed is amber inside the last 24 hours, otherwise neutral; Picked
-// is quiet (design review, 2026-12-17).
-const pillFor = (status, urgent) =>
+// Pick needed is amber inside the last 24 hours, otherwise neutral. Picked
+// is coloured like the result chips, as on Home (Michael, 2026-12-20).
+const pillFor = (status, urgent, pickedTone) =>
   status === 'pickNeeded'
     ? { tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }
     : status === 'picked'
-      ? { tone: 'neutral', icon: 'picked', label: 'Picked' }
+      ? { tone: pickedTone ?? 'waiting', icon: 'picked', label: 'Picked' }
       : null;
 
 export default function AllPoolsScreen({ route, navigation }) {
@@ -111,7 +111,7 @@ export default function AllPoolsScreen({ route, navigation }) {
       <ListGroup>
         {orderPools(pools, (p) => poolStatus(p, now)).map((pool) => {
           const status = poolStatus(pool, now);
-          const pill = pillFor(status, pickUrgent(pool, now));
+          const pill = pillFor(status, pickUrgent(pool, now), pool.preview?.pickedTone);
           const subtitle = [poolSubtitle(pool), status === 'pickNeeded' ? pickDeadline(pool) : null]
             .filter(Boolean)
             .join('\n');

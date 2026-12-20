@@ -31,7 +31,9 @@ const PILLS = {
   pickNeeded: (urgent) => ({ tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }),
   // Quiet, same as All pools, so amber "Pick needed" stands out (design
   // review 2026-12-18).
-  picked: () => ({ tone: 'neutral', icon: 'picked', label: 'Picked' }),
+  // Coloured like the result chips (Michael, 2026-12-20): dashed grey until
+  // the match is played, then green / grey / red.
+  picked: (_, tone) => ({ tone: tone ?? 'waiting', icon: 'picked', label: 'Picked' }),
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
@@ -65,7 +67,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const livesLeft = stats.lives_left ?? totalLives;
   const rank = formatRank(stats.rank);
   const countdown = deadlineCountdown(pool, now);
-  const pill = PILLS[status]?.(urgent);
+  const pill = PILLS[status]?.(urgent, pool.preview?.pickedTone);
   // Format names per the voice guide ("lives pool" is out); middle dot for
   // compact metadata (design review 2026-12-18).
   const kind = survivor ? 'Survivor' : 'Points';
@@ -209,11 +211,10 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
                 <View style={styles.chips}>
                   {trailColumns(trail).map((column) => (
                     <View key={column.gameweek} style={[styles.chipColumn, column.picks.length > 1 && styles.doubleColumn]}>
+                      {/* A double week gets a blue tint (Michael, 2026-12-20). */}
                       {column.picks.map((t) => (
                         <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
                       ))}
-                      {/* A double week: blue tint and a bolt (Michael, 2026-12-20). */}
-                      {column.picks.length > 1 ? <Icon name="doubleWeek" size="xs" weight="fill" color="double" /> : null}
                     </View>
                   ))}
                 </View>
@@ -283,7 +284,6 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
     borderRadius: radius.sm,
     padding: space.xxs,
     margin: -space.xxs,
-    paddingBottom: space.xs,
   },
   none: { ...type.subhead, color: colors.textTertiary },
 }));
