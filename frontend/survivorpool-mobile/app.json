@@ -26,7 +26,7 @@
         "backgroundColor": "#010c22"
       },
       "package": "com.njokum.survivorpoolmobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "googleServicesFile": "./google-services.json",
       "intentFilters": [
         {
