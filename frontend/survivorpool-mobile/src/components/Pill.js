@@ -11,8 +11,8 @@
 //   accessibilityLabel  optional; defaults to the visible text
 //   style       aligns to flex-start by default (so it never stretches in a
 //               column); pass alignSelf: 'center' inside rows
-//   solid       light mode only: win / draw / loss tones are solid with
-//               white text, like the result chips (Michael, 2026-12-20)
+//   solid       light mode only: win / draw / loss tones use the deeper
+//               result-chip tints (Michael, 2026-12-20)
 //   onBrand     on the brand hero, which is dark in both themes: uses the
 //               dark-theme values of the tone (pool-summary.md 2.3.A)
 import { Text, View } from 'react-native';
@@ -37,9 +37,9 @@ export const PILL_TONES = Object.keys(TONES);
 
 // tone -> [fill, label, icon] for `solid` in light mode.
 const SOLID_TONES = {
-  win: ['win', 'onWin', 'onWin'],
-  draw: ['draw', 'onDraw', 'onDraw'],
-  loss: ['loss', 'onLoss', 'onLoss'],
+  win: ['winTint', 'winText', 'winText'],
+  draw: ['drawTint', 'drawText', 'drawText'],
+  loss: ['lossTint', 'lossText', 'lossText'],
 };
 
 export default function Pill({
