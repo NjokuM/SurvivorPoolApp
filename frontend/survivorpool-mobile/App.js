@@ -161,7 +161,10 @@ function AppNavigator({ initialRouteName, initialMainParams }) {
         <Stack.Screen name="Signup" component={SignupScreen} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="Main" component={MainTabs} initialParams={initialMainParams} />
-        <Stack.Screen name="PoolDetail" component={PoolDetailScreen} />
+        {/* Swiping sideways changes the pool's tab, so iOS 26's "swipe
+            anywhere to go back" is limited to the left edge here
+            (Michael, 2026-12-20). */}
+        <Stack.Screen name="PoolDetail" component={PoolDetailScreen} options={{ fullScreenGestureEnabled: false }} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
         <Stack.Screen name="AdminEditPicks" component={AdminEditPicksScreen} />

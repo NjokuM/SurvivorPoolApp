@@ -374,3 +374,23 @@ export const liveTeamStandings = ({ teamLeaderboard, picks, fixturesById, now = 
   );
   return { rows, live: anyLive };
 };
+
+// ---- Picks left (Michael, 2026-12-20) ----
+
+// How many more times a player can pick each team: {teamId: left}. A pick
+// only counts once its gameweek has come round, so a team saved for
+// Gameweek 37 still shows 2/2 in Gameweek 20.
+export const picksLeftByTeam = ({ teams, picks, limit, currentGameweek = null }) => {
+  const used = {};
+  picks.forEach((p) => {
+    if (!p.teamId) return;
+    if (currentGameweek && p.gameweek > currentGameweek) return;
+    used[p.teamId] = (used[p.teamId] ?? 0) + 1;
+  });
+  const left = {};
+  teams.forEach((t) => {
+    left[t.id] = Math.max(0, limit - (used[t.id] ?? 0));
+  });
+  return left;
+};
+

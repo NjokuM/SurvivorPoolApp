@@ -9,8 +9,8 @@
 // setDoubleWeekAllowance, leavePool and deletePool.
 import { LeagueThemeProvider } from '../theme';
 import usePoolLeague from '../hooks/usePoolLeague';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import apiService from '../api/apiService';
@@ -64,7 +64,6 @@ function PoolDetail({ route, navigation, onCompetition }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const confirm = useConfirmSheet();
-  const scrollRef = useRef(null);
   const hasData = useRef(false);
 
   const [loading, setLoading] = useState(true);
@@ -72,6 +71,21 @@ function PoolDetail({ route, navigation, onCompetition }) {
   const [retrying, setRetrying] = useState(false);
   const [loadError, setLoadError] = useState(null); // describeError kind on a failed first load
   const [activeTab, setActiveTab] = useState('summary'); // 'summary' | 'pick' | 'table' | 'info' (| 'history')
+
+  // The tabs sit side by side in a paging scroll view, so a swipe drags
+  // the next tab in under your finger and the tab underline follows
+  // (Michael, 2026-12-20). Each tab keeps its own vertical scroll.
+  const pagerRef = useRef(null);
+  const pageRefs = useRef({});
+  const { width: windowWidth } = useWindowDimensions();
+  const [pageWidth, setPageWidth] = useState(windowWidth);
+  const pagerX = useRef(new Animated.Value(0)).current;
+  const pagerPosition = useMemo(() => Animated.divide(pagerX, pageWidth || 1), [pagerX, pageWidth]);
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set(['summary']));
+  const activeIndex = Math.max(0, TABS.findIndex((t) => t.key === activeTab));
+  useEffect(() => {
+    setVisitedTabs((seen) => (seen.has(activeTab) ? seen : new Set([...seen, activeTab])));
+  }, [activeTab]);
 
   // Data state
   const [pool, setPool] = useState(null);
@@ -522,6 +536,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
       maxPicksPerTeam: pool?.max_picks_per_team || 2,
       // Shown at the top of "Picks left"; null when the pool has none.
       doubleWeeksLeft: entry.double_weeks_left ?? null,
+      // Picks for later gameweeks don't count against "Picks left" yet.
+      currentGameweek,
       // Scored, pending and missed (NP) picks, with what each row shows.
       picks: allPoolPicks
         .filter((p) => p.user_id === entry.user_id)
@@ -569,8 +585,16 @@ function PoolDetail({ route, navigation, onCompetition }) {
     setDoubleDraft(false);
     setDoubleSelection([]);
     // make-pick.md 6: switching gameweeks scrolls to the top.
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    pageRefs.current.pick?.scrollTo({ y: 0, animated: false });
   };
+
+  // Tapping a tab (or a link to one) slides the pager there; after a
+  // swipe it's already in place.
+  const pagerReady = useRef(false);
+  useEffect(() => {
+    pagerRef.current?.scrollTo({ x: activeIndex * pageWidth, animated: pagerReady.current && !reduceMotion });
+    pagerReady.current = true;
+  }, [activeIndex, pageWidth, reduceMotion]);
 
   // ---- Pick tab attention dot (pool-summary.md 2.2) ----
   const attention = {};
@@ -655,12 +679,13 @@ function PoolDetail({ route, navigation, onCompetition }) {
     );
   }
 
+  const renderTab = (tab) => {
   let content;
   if (loading) {
     content =
-      activeTab === 'pick' ? (
+      tab === 'pick' ? (
         <PickListSkeleton />
-      ) : activeTab === 'table' ? (
+      ) : tab === 'table' ? (
         <>
           <SegmentedControl segments={['Players', 'Teams']} value="Players" disabled />
           <Skeleton.Group style={styles.countSkeleton}>
@@ -668,7 +693,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
           </Skeleton.Group>
           <TableSkeleton />
         </>
-      ) : activeTab === 'info' ? (
+      ) : tab === 'info' ? (
         <ListGroup>
           {[0, 1, 2, 3].map((i) => (
             <Skeleton.Row key={i} subtitleWidth={0} />
@@ -677,7 +702,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
       ) : (
         <SummarySkeleton />
       );
-  } else if (activeTab === 'summary') {
+  } else if (tab === 'summary') {
     content = (
       <SummaryTab
         pool={pool}
@@ -697,7 +722,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         now={now}
       />
     );
-  } else if (activeTab === 'pick') {
+  } else if (tab === 'pick') {
     content = (
       <PickTab
         pool={pool}
@@ -730,7 +755,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         now={now}
       />
     );
-  } else if (activeTab === 'table') {
+  } else if (tab === 'table') {
     content = (
       <TableTab
         pool={pool}
@@ -750,7 +775,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
         onOpenTeam={openTeam}
       />
     );
-  } else if (activeTab === 'history') {
+  } else if (tab === 'history') {
     content = (
       <HistoryTab
         pool={pool}
@@ -786,31 +811,70 @@ function PoolDetail({ route, navigation, onCompetition }) {
       />
     );
   }
+  return content;
+  };
 
   const bottomPadding = showBar ? barHeight + layout.gutter : space.xxxl;
 
   return (
     <View style={styles.screen}>
       {header}
-      <PoolTabBar activeKey={activeTab} onChange={setActiveTab} attention={attention} tabs={TABS} />
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
-        refreshControl={
-          loading ? undefined : (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.brandText}
-              colors={[colors.brandText]}
-              progressBackgroundColor={colors.surface}
-            />
-          )
-        }
+      <PoolTabBar
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        attention={attention}
+        tabs={TABS}
+        position={pagerPosition}
+      />
+      <Animated.ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        directionalLockEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        style={styles.flex}
+        onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: pagerX } } }], { useNativeDriver: true })}
+        onMomentumScrollEnd={(e) => {
+          const index = Math.round(e.nativeEvent.contentOffset.x / (pageWidth || 1));
+          const key = TABS[Math.min(TABS.length - 1, Math.max(0, index))].key;
+          if (key !== activeTab) setActiveTab(key);
+        }}
       >
-        <View style={styles.inner}>{content}</View>
-      </ScrollView>
+        {TABS.map((tab, i) => {
+          // Render a tab once it's been opened, and the ones either side of
+          // the current tab so they're there to swipe into.
+          const rendered = visitedTabs.has(tab.key) || Math.abs(i - activeIndex) <= 1;
+          return (
+            <ScrollView
+              key={tab.key}
+              ref={(r) => {
+                pageRefs.current[tab.key] = r;
+              }}
+              style={{ width: pageWidth }}
+              contentContainerStyle={[
+                styles.content,
+                { paddingBottom: tab.key === 'pick' ? bottomPadding : space.xxxl },
+              ]}
+              refreshControl={
+                loading ? undefined : (
+                  <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={onRefresh}
+                    tintColor={colors.brandText}
+                    colors={[colors.brandText]}
+                    progressBackgroundColor={colors.surface}
+                  />
+                )
+              }
+            >
+              <View style={styles.inner}>{rendered ? renderTab(tab.key) : null}</View>
+            </ScrollView>
+          );
+        })}
+      </Animated.ScrollView>
 
       {showBar ? (
         <Animated.View
@@ -844,6 +908,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 const useStyles = makeStyles(({ colors, space, layout, elevation }) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   scroll: { flex: 1 },
+  flex: { flex: 1 },
   content: {
     flexGrow: 1,
     paddingTop: space.lg,
