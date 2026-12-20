@@ -40,6 +40,7 @@ import {
   pickScore,
   recordFor,
   RESULT_WORD,
+  withLiveRecord,
   versusSpoken,
   versusText,
 } from '../../utils/pool';
@@ -411,7 +412,11 @@ function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, 
           onOpenPlayer
             ? () =>
                 onOpenPlayer(entry, {
-                  record: recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id)),
+                  // Matches being played count too, as from the live table.
+                  record: withLiveRecord(
+                    recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id)),
+                    entry.liveRecord ?? null
+                  ),
                   shared: entry.rank != null && isSharedRank(leaderboard, entry),
                 })
             : undefined
