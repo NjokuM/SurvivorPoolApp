@@ -177,14 +177,22 @@ export default function PickTab({
     />
   );
 
+  const pickLocked = !past && !!existingPick && currentPickStarted && !allKickedOff;
+
   return (
     <>
       {/* A. Heading */}
       <Text accessibilityRole="header" maxFontSizeMultiplier={fontScale.body} style={styles.title}>
         {past ? 'Results' : 'Pick a team'}
       </Text>
-      <Text maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
-        {past ? 'Past gameweeks can’t be changed.' : `You can pick each team up to ${plural(limit, 'time', 'times')}.`}
+      {/* Once your pick has kicked off, this line says so in amber instead
+          of a separate notice (Michael, 2026-12-20). */}
+      <Text maxFontSizeMultiplier={fontScale.body} style={[styles.subtitle, pickLocked && styles.subtitleLocked]}>
+        {past
+          ? 'Past gameweeks can’t be changed.'
+          : pickLocked
+            ? 'Your pick has kicked off and can’t be changed.'
+            : `You can pick each team up to ${plural(limit, 'time', 'times')}.`}
       </Text>
 
       {/* B. Gameweek stepper */}
@@ -230,16 +238,6 @@ export default function PickTab({
           onToggle={onToggleDoubleWeek}
           disabled={saving}
         />
-      ) : null}
-
-      {/* E. Locked notice */}
-      {existingPick && currentPickStarted && !allKickedOff ? (
-        <View style={styles.notice} accessible>
-          <Icon name="locked" size="sm" color="textSecondary" />
-          <Text maxFontSizeMultiplier={fontScale.body} style={styles.noticeText}>
-            Your pick for Gameweek {gameweek} has kicked off, so it can’t be changed.
-          </Text>
-        </View>
       ) : null}
 
       {/* D. Fixture list */}
@@ -518,6 +516,7 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
   return {
     title: { ...type.title2, color: colors.textPrimary },
     subtitle: { ...type.subhead, color: colors.textSecondary, marginTop: space.xs },
+    subtitleLocked: { color: colors.warningText },
     stepper: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -529,18 +528,6 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     stepperTitle: { ...type.headline, ...tabular, color: colors.textPrimary },
     stepperCaption: { ...type.caption, color: colors.textSecondary },
     group: { marginBottom: space.xxl },
-    notice: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      paddingVertical: space.md,
-      paddingHorizontal: space.lg,
-      marginBottom: space.lg,
-      ...elevation.flat,
-    },
-    noticeText: { ...type.subhead, color: colors.textPrimary, flex: 1 },
 
     // Match row
     row: {
