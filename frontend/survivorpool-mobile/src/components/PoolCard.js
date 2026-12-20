@@ -118,7 +118,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
               {subtitle}
             </Text>
           </View>
-          {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} style={styles.pill} /> : null}
+          {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
         </View>
 
         <View style={styles.strip}>

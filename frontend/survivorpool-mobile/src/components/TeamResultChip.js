@@ -30,6 +30,14 @@ const RESULTS = {
   live: ['liveSubtle', 'liveText', 'playing now'],
 };
 
+// result -> [solid fill, text] for light mode.
+const SOLID = {
+  win: ['win', 'onWin'],
+  draw: ['draw', 'onDraw'],
+  loss: ['loss', 'onLoss'],
+  missed: ['loss', 'onLoss'],
+};
+
 // Not played yet / playing now: a dashed outline like an unpressed button,
 // no fill (Michael, 2026-12-16).
 const PENDING = new Set(['waiting']);
@@ -93,12 +101,15 @@ function LiveChip({ team, standing, accessible, style, testID }) {
 }
 
 export default function TeamResultChip({ team, result = 'waiting', standing, accessible = true, style, testID }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useStyles();
   if (result === 'live') {
     return <LiveChip team={team} standing={standing} accessible={accessible} style={style} testID={testID} />;
   }
-  const [fill, text] = RESULTS[result] ?? RESULTS.waiting;
+  // Light mode: played results are solid with white text, like ResultBadge,
+  // so they stand out on white (Michael, 2026-12-20). Dark mode keeps the
+  // bright text on a deep tint.
+  const [fill, text] = (!isDark && SOLID[result]) || RESULTS[result] || RESULTS.waiting;
 
   return (
     <View

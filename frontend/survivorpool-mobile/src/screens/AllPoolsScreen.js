@@ -125,7 +125,7 @@ export default function AllPoolsScreen({ route, navigation }) {
               titleLines={1}
               subtitle={subtitle}
               muted={status === 'out'}
-              trailing={pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} style={styles.pill} /> : null}
+              trailing={pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
               chevron
               accessibilityLabel={[pool.name, subtitle.replace('\n', ', '), pill?.label].filter(Boolean).join(', ')}
               onPress={() =>
