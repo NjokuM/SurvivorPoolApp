@@ -59,7 +59,8 @@ class TestPreview:
 
 class TestJoinPage:
     @pytest.mark.asyncio
-    async def test_page_names_the_pool_and_links_both_stores(self, client, pub_pool):
+    async def test_page_names_the_pool_and_links_both_stores(self, client, pub_pool, monkeypatch):
+        monkeypatch.setenv("PLAY_STORE_LIVE", "1")
         res = await client.get("/join/9EC60A")
         assert res.status_code == 200
         assert res.headers["content-type"].startswith("text/html")
@@ -73,6 +74,16 @@ class TestJoinPage:
         assert "id=com.njokum.survivorpoolmobile&amp;referrer=invite%3D9EC60A" in page
         # Pool names stay out of search results.
         assert '<meta name="robots" content="noindex">' in page
+
+    @pytest.mark.asyncio
+    async def test_no_google_play_button_until_the_app_is_on_play(self, client, pub_pool, monkeypatch):
+        # Android is internal testing only, so a Play link would lead nowhere
+        # (Michael, 2026-12-20).
+        monkeypatch.delenv("PLAY_STORE_LIVE", raising=False)
+        page = (await client.get("/join/9EC60A")).text
+        assert "Google Play" not in page
+        assert "play.google.com" not in page
+        assert "https://apps.apple.com/app/id6757318859" in page
 
     @pytest.mark.asyncio
     async def test_bad_code_still_offers_the_app(self, client, pub_pool):

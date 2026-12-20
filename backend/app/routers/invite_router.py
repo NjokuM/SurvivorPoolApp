@@ -51,6 +51,13 @@ def app_store_url() -> str:
     return f"https://apps.apple.com/app/id{APP_STORE_ID}"
 
 
+def play_store_live() -> bool:
+    """Whether the app is on Google Play for everyone. Until it is, the
+    invite page only offers the App Store - a Play link would lead nowhere
+    (Michael, 2026-12-20). Set PLAY_STORE_LIVE=1 once it's public."""
+    return os.getenv("PLAY_STORE_LIVE", "").strip().lower() in ("1", "true", "yes")
+
+
 def play_store_url(code: str | None) -> str:
     url = f"https://play.google.com/store/apps/details?id={ANDROID_PACKAGE}"
     if code:
@@ -196,6 +203,11 @@ def render_join_page(invite: dict | None, limited: bool = False) -> str:
     # On iOS nothing survives the App Store install, so the App Store button
     # copies this page's link first; the app looks for it on first launch.
     copy_js = "true" if code else "false"
+    play_button = (
+        f'<a class="btn" id="android" href="{html.escape(play_store_url(code))}">Get it on Google Play</a>'
+        if play_store_live()
+        else ""
+    )
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -227,13 +239,13 @@ def render_join_page(invite: dict | None, limited: bool = False) -> str:
     {body}
     <div class="buttons">
       <a class="btn" id="ios" href="{html.escape(app_store_url())}">Download on the App Store</a>
-      <a class="btn" id="android" href="{html.escape(play_store_url(code))}">Get it on Google Play</a>
+      {play_button}
     </div>
   </div>
 </main>
 <script>
   var isAndroid = /Android/i.test(navigator.userAgent);
-  var first = document.getElementById(isAndroid ? 'android' : 'ios');
+  var first = (isAndroid && document.getElementById('android')) || document.getElementById('ios');
   first.classList.add('primary');
   first.parentNode.insertBefore(first, first.parentNode.firstChild);
   if ({copy_js}) {{
