@@ -34,7 +34,9 @@ merging a migration.
 (one key shared by int and prod). Android invite links:
 `ANDROID_CERT_SHA256` = the Play **app signing** key's SHA-256 (set on int
 and prod 2026-12-19; read from the Play API's generatedApks, or Play
-Console > App integrity). Google's checker reports `"linked": true`.
+Console > App integrity). Google's checker reports `"linked": true`. `PLAY_STORE_LIVE=1`
+shows the Google Play button on the /join invite page; leave it unset until
+the app is public on Play (Michael, 2026-12-20).
 
 **Local Postgres runs in Docker, not Homebrew.** The local dev database is
 a Docker container named `my_postgres` (`docker start my_postgres` /
