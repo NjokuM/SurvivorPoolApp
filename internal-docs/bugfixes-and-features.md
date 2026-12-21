@@ -100,12 +100,17 @@ _Last updated: 2026-09-04_
 
 ### Shipped this season
 
-- **Release 1.2.0 (2026-12-20):** iOS build 12 (TestFlight, then App Store
-  submission) and Android versionCode 4 (Play internal testing), both from
+- **Release 1.2.0 (2026-12-20, submitted 2026-12-21):** iOS build 13
+  submitted to App Review via the App Store Connect API (build 12 went to
+  TestFlight external testers) and Android versionCode 4 (Play internal testing), both from
   main. The redesign, live matchday (live scores, 1st / 2nd half, live
   table), QR invites, profile photos, double weeks left, swipe between pool
   tabs, picks for later gameweeks not counted in Picks left. Invite pages
-  hide Google Play until `PLAY_STORE_LIVE` is set.
+  hide Google Play until `PLAY_STORE_LIVE` is set. Build 13 adds: tap a
+  player in Summary for their picks, stacked blue-outlined double weeks on
+  the pool card, the amber locked-pick line, a result-coloured Picked pill,
+  deeper light-mode chip tints. Age rating now declares user-generated
+  content (profile photos).
 - Persistent JWT login (access + refresh tokens)
 - Self-service password change
 - Sign in with Google
