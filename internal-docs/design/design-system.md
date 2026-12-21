@@ -635,6 +635,7 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
   - Email: `keyboardType="email-address"`, `autoCapitalize="none"`.
   - `returnKeyType` "next" moves to the next field; the last one is "go" and submits.
   - The form's primary button is disabled until required fields are valid (A3, CP5). Server errors that belong to a field (e.g. "Username already taken") are shown on that field.
+- **Search use:** no label, `search` icon leading, `close` IconButton trailing ("Clear search") once there's text, placeholder names the thing ("Search players"). Shown only past a list's limit (competitions more than 8, players more than 10, All pools). See `specs/screens/large-pools.md`.
 - **Variant `code`:** invite code entry. `code` style, centred, `autoCapitalize="characters"`, `autoCorrect={false}`, `maxLength` 6, letterSpacing 2 (the only place).
 - **Accessibility:** the label is the input's `accessibilityLabel`; helper text is `accessibilityHint`. When an error appears, call `AccessibilityInfo.announceForAccessibility(message)` and append it to the label ("Email, Enter a valid email address").
 
@@ -647,6 +648,7 @@ Each component lists anatomy, tokens, sizes, states, behaviour and accessibility
   - Container: `surface`, `radius.lg`, `elevation.flat` (hairline `border`).
   - Footer: `footnote` `textSecondary`, `space.sm` above.
   - Groups are separated by `space.xxl`.
+- **Long lists** (more than 10 players): the tab shows 10, your row, and a `SeeAllRow` (brandText title, chevron) into a full-screen list with search. See `specs/screens/large-pools.md`.
 - **Rule:** use a ListGroup, not a card per item, for anything that is a list: settings, players, picks history, rules, members (P2).
 
 **ListRow**

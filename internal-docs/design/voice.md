@@ -209,6 +209,7 @@ Title says what's missing, body says what happens next or what to do, action doe
 | Player picks, none | No picks yet | nosa's picks appear here after each gameweek starts. | - |
 | Competition list, failed | Couldn't load competitions | Check your connection and try again. | Try again |
 | Search, no results | No competitions match “{query}” | Check the spelling, or clear the search. | Clear search |
+| Players or pools search, no results | No players match “{query}” / No pools match “{query}” (Summary picks: No players or teams match “{query}”) | Check the spelling, or clear the search. | Clear search |
 
 The Table has no empty state (Michael, 2026-12-18): before any results the Players and Teams tables list everyone at 0, alphabetically, with "–" in the rank column, and fill in as results come.
 

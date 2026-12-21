@@ -12,7 +12,7 @@ The three items from 2026-12-16 (live matchday, light/dark pass, QR invites) all
 
 | # | Item | Notes | Size |
 |---|---|---|---|
-| 1 | **Large pools: "See all players" and search.** Pools of 8 list everyone in a row, which won't work at 50. Show the first 10 players, then a way into a full list of everyone, like Home's pools "See all". A search bar on the full players view and on All pools, to find a player or pool. Search and See all only appear past the limit (10 players; pools as today). | product-designer is writing options and a spec at `internal-docs/design/specs/screens/large-pools.md`. App-only, for the next build. | M |
+| 1 | **Large pools: "See all players" and search.** Pools of 8 list everyone in a row, which won't work at 50. Show the first 10 players, then a way into a full list of everyone, like Home's pools "See all". A search bar on the full players view and on All pools, to find a player or pool. Search and See all only appear past the limit (10 players; pools as today). | Spec written: `internal-docs/design/specs/screens/large-pools.md` (option A recommended; five decisions waiting on Michael). Client-side search, no backend change. App-only, for the next build. | M |
 
 ## Known issues
 
