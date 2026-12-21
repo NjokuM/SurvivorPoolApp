@@ -72,7 +72,7 @@ export const red = {
   600: '#C8243A',
   700: '#B01F33',
   100: '#FBE5E8',
-  200: '#F8C6CE', // light-mode loss chip
+  200: '#FAD3D9', // light-mode loss chip (5:1 with lossText)
   950: '#3A1620',
 };
 
