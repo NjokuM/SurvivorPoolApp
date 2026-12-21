@@ -285,6 +285,6 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   chips: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, flexWrap: 'wrap' },
   // A double week's two picks sit one above the other (Michael, 2026-12-20).
   chipColumn: { gap: space.xs, alignItems: 'center' },
-  doubleChip: { borderWidth: 1, borderColor: colors.double },
+  doubleChip: { borderWidth: 1.5, borderColor: colors.double },
   none: { ...type.subhead, color: colors.textTertiary },
 }));
