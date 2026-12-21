@@ -6,15 +6,13 @@ _Last updated: 2026-12-16 (added Michael's next three projects; the Irish clubs 
 
 Already scheduled on the roadmap, so not repeated here: the token-logging fix, forgot-password email (domain + provider), push notification copy, competition list cleanup, the Android closed test and store forms, and capturing the missing screens.
 
-## Next up, in Michael's order (2026-12-16)
+## Next up (Michael, 2026-12-21)
 
-After the 1.2.0 (8) TestFlight round with his testers. Not scheduled on the roadmap yet.
+The three items from 2026-12-16 (live matchday, light/dark pass, QR invites) all shipped in 1.2.0 (build 13, submitted 2026-12-21). Michael expects this to be the last feature for a while; after it, bug fixes only.
 
 | # | Item | Notes | Size |
 |---|---|---|---|
-| 1 | **Live matchday.** Picks with live scores, the table moving as games are played, players moving up and down, points added to tallies as goals go in. | Builds on the planned live-score polling (football-data.org for in-game scores, free tier, a few minutes delayed; API-Football stays the source of results). Needs a football-data.org API key from Michael. | L |
-| 2 | **Light and dark mode pass.** Make sure the two are properly distinct, everything contrasts well, nothing is unreadable, accessibility holds, including league and team colours. | Includes switching `userInterfaceStyle` to `"automatic"` (item below), so it needs a build. | M |
-| 3 | **QR code invites.** Scan to join a pool; if the app isn't installed, install it and land in that pool straight after (deferred deep link). | The most complex of the three (universal/app links, store redirect, deferred link after install). Michael's long-term goal. | L |
+| 1 | **Large pools: "See all players" and search.** Pools of 8 list everyone in a row, which won't work at 50. Show the first 10 players, then a way into a full list of everyone, like Home's pools "See all". A search bar on the full players view and on All pools, to find a player or pool. Search and See all only appear past the limit (10 players; pools as today). | product-designer is writing options and a spec at `internal-docs/design/specs/screens/large-pools.md`. App-only, for the next build. | M |
 
 ## Known issues
 
