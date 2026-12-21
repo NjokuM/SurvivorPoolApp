@@ -26,6 +26,7 @@ export const green = {
   850: '#006E37',
   100: '#DDF7E9',
   120: '#E0F4E8',
+  200: '#B9F0D0', // light-mode win chip (Michael, 2026-12-20)
   950: '#0E3322',
   960: '#10301F',
 };
@@ -39,6 +40,7 @@ export const neutralLight = {
   75: '#EBEFED',
   100: '#E6EBE8',
   150: '#E1E6E3',
+  175: '#D5DBD7', // light-mode draw chip
   200: '#C6CEC9',
   400: '#A5AEA8',
   500: '#64706A',
@@ -70,6 +72,7 @@ export const red = {
   600: '#C8243A',
   700: '#B01F33',
   100: '#FBE5E8',
+  200: '#FAD3D9', // light-mode loss chip (5:1 with lossText)
   950: '#3A1620',
 };
 

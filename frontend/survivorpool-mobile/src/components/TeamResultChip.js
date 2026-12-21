@@ -30,6 +30,15 @@ const RESULTS = {
   live: ['liveSubtle', 'liveText', 'playing now'],
 };
 
+// result -> [fill, text] for light mode: deeper tints than the Subtle
+// fills, which barely showed on white.
+const SOLID = {
+  win: ['winTint', 'winText'],
+  draw: ['drawTint', 'drawText'],
+  loss: ['lossTint', 'lossText'],
+  missed: ['lossTint', 'lossText'],
+};
+
 // Not played yet / playing now: a dashed outline like an unpressed button,
 // no fill (Michael, 2026-12-16).
 const PENDING = new Set(['waiting']);
@@ -93,12 +102,14 @@ function LiveChip({ team, standing, accessible, style, testID }) {
 }
 
 export default function TeamResultChip({ team, result = 'waiting', standing, accessible = true, style, testID }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useStyles();
   if (result === 'live') {
     return <LiveChip team={team} standing={standing} accessible={accessible} style={style} testID={testID} />;
   }
-  const [fill, text] = RESULTS[result] ?? RESULTS.waiting;
+  // Light mode: played results use deeper tints so they stand out on white
+  // (Michael, 2026-12-20). Dark mode keeps the bright text on a deep tint.
+  const [fill, text] = (!isDark && SOLID[result]) || RESULTS[result] || RESULTS.waiting;
 
   return (
     <View

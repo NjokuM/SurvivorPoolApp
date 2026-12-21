@@ -38,7 +38,9 @@ import {
   pickResult,
   provisionalResult,
   pickScore,
+  recordFor,
   RESULT_WORD,
+  withLiveRecord,
   versusSpoken,
   versusText,
 } from '../../utils/pool';
@@ -63,6 +65,7 @@ export default function SummaryTab({
   firstGameweek,
   onChangeWeek,
   onOpenPick,
+  onOpenPlayer,
   now,
 }) {
   const styles = useStyles();
@@ -109,6 +112,7 @@ export default function SummaryTab({
         currentGameweek={currentGameweek}
         firstGameweek={firstGameweek}
         onChangeWeek={onChangeWeek}
+        onOpenPlayer={onOpenPlayer}
         now={now}
       />
     </>
@@ -325,7 +329,7 @@ function PickLine({ pick, fixture, team, nameOf, gameweek, hasLives, onPress, no
 
 const STANDING_WORD = { win: 'winning', draw: 'drawing', loss: 'losing' };
 
-function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, teamsById, hasLives, week, currentGameweek, firstGameweek, onChangeWeek, now }) {
+function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, teamsById, hasLives, week, currentGameweek, firstGameweek, onChangeWeek, onOpenPlayer, now }) {
   const styles = useStyles();
   const weekPicks = allPoolPicks.filter((p) => p.gameweek === week);
   const nobodyPicked = !weekPicks.some((p) => p.team_id);
@@ -402,6 +406,22 @@ function PicksList({ userId, leaderboard, allPoolPicks, fixtures, fixturesById, 
         leading={<Avatar name={entry.username} uri={apiService.avatarUri(entry)} size="sm" onSubtle={isMe} />}
         trailing={trailing}
         accessibilityLabel={`${entry.username}${isMe ? ', you' : ''}, ${spoken}`}
+        // Another way into a player's picks, as from the table (Michael,
+        // 2026-12-20).
+        onPress={
+          onOpenPlayer
+            ? () =>
+                onOpenPlayer(entry, {
+                  // Matches being played count too, as from the live table.
+                  record: withLiveRecord(
+                    recordFor(allPoolPicks.filter((p) => p.user_id === entry.user_id)),
+                    entry.liveRecord ?? null
+                  ),
+                  shared: entry.rank != null && isSharedRank(leaderboard, entry),
+                })
+            : undefined
+        }
+        accessibilityHint={onOpenPlayer ? 'Opens picks.' : undefined}
       />
     );
   });

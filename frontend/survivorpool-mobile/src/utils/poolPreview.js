@@ -27,6 +27,30 @@ export const pickTrail = ({ poolPicks = [], fixturesById = {}, teamsById = {}, u
     }));
 };
 
+// The trail as one column per gameweek, oldest first: a double week's two
+// picks stack in the same column, so the row stays one chip per week
+// (Michael, 2026-12-20). [{ gameweek, picks: [trail entries] }]
+export const trailColumns = (trail = []) => {
+  const columns = [];
+  trail.forEach((t) => {
+    const last = columns[columns.length - 1];
+    if (last && last.gameweek === t.gameweek) last.picks.push(t);
+    else columns.push({ gameweek: t.gameweek, picks: [t] });
+  });
+  return columns;
+};
+
+// The "Picked" pill's tone from this gameweek's pick results (Michael,
+// 2026-12-20), like the result chips: dashed 'waiting' until every pick has
+// finished, then 'win' / 'loss' when they all went that way, otherwise
+// 'draw' (a draw, or a double week that split).
+export const pickedTone = (results = []) => {
+  if (!results.length || results.some((r) => r !== 'win' && r !== 'draw' && r !== 'loss')) return 'waiting';
+  if (results.every((r) => r === 'win')) return 'win';
+  if (results.every((r) => r === 'loss')) return 'loss';
+  return 'draw';
+};
+
 // The teams the member has picked for this gameweek (two in a double
 // week), for the home card's Pick cell (Michael, 2026-12-17).
 export const currentPickTeams = ({ poolPicks = [], fixturesById = {}, teamsById = {}, userId, gameweek }) =>

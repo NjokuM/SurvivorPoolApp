@@ -249,6 +249,7 @@ Other frames to draw:
 
 - Tap the hero pick line or "Make your pick": go to the Pick tab.
 - Tap the stepper arrows: switch the Picks list between gameweeks 14 and 15.
+- Tap a player in the Picks list: open their picks page, the same as tapping them in the Table (Michael, 2026-12-20). VoiceOver hint "Opens picks." No chevron, as the chips fill the trailing space.
 - Tap tabs: switch to the Make Pick and Table prototypes.
 - Tap Back: My pools (static placeholder).
 

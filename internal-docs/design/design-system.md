@@ -761,6 +761,8 @@ Full build spec in `specs/toast-and-confirm-sheet.md`. Summary:
 
 Replaces ✓/✗ glyphs and mixed letter systems (S2, X2).
 
+**Solid vs tint (Michael, 2026-12-21):** single-letter W/D/L squares (this badge) are solid. Chips that carry a team code (`TeamResultChip`) and the Home / All pools "Picked" pill use tints: in light mode the deeper `winTint` / `drawTint` / `lossTint` with `winText` / `drawText` / `lossText` (the pale `*Subtle` fills barely showed on white); in dark mode the deep `*Subtle` fills with bright text. A double week's chips on the pool card are stacked and outlined 1.5pt in `double`. The Picked pill is dashed `waiting` until this gameweek's pick has been played.
+
 - **Anatomy:** a rounded square with one letter or a small icon.
 - **Sizes:** `sm` 20 (dense lists, `captionStrong` letter), `md` 24 (default, `captionStrong`), `lg` 32 (`headline` bold). `radius.sm`.
 

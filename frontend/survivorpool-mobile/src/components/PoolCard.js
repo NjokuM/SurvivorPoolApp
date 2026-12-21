@@ -25,13 +25,15 @@ import TeamResultChip from './TeamResultChip';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { formatRank, plural } from '../utils/format';
 import { deadlineCountdown } from '../utils/myPools';
-import { movementLabel } from '../utils/poolPreview';
+import { movementLabel, trailColumns } from '../utils/poolPreview';
 
 const PILLS = {
   pickNeeded: (urgent) => ({ tone: urgent ? 'warning' : 'neutral', icon: 'pickNeeded', label: 'Pick needed' }),
   // Quiet, same as All pools, so amber "Pick needed" stands out (design
   // review 2026-12-18).
-  picked: () => ({ tone: 'neutral', icon: 'picked', label: 'Picked' }),
+  // Coloured like the result chips (Michael, 2026-12-20): dashed grey until
+  // the match is played, then green / grey / red.
+  picked: (_, tone) => ({ tone: tone ?? 'waiting', icon: 'picked', label: 'Picked' }),
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
@@ -65,7 +67,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const livesLeft = stats.lives_left ?? totalLives;
   const rank = formatRank(stats.rank);
   const countdown = deadlineCountdown(pool, now);
-  const pill = PILLS[status]?.(urgent);
+  const pill = PILLS[status]?.(urgent, pool.preview?.pickedTone);
   // Format names per the voice guide ("lives pool" is out); middle dot for
   // compact metadata (design review 2026-12-18).
   const kind = survivor ? 'Survivor' : 'Points';
@@ -116,7 +118,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
               {subtitle}
             </Text>
           </View>
-          {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} style={styles.pill} /> : null}
+          {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
         </View>
 
         <View style={styles.strip}>
@@ -207,8 +209,19 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
               </Text>
               {trail.length ? (
                 <View style={styles.chips}>
-                  {trail.map((t) => (
-                    <TeamResultChip key={t.key} team={t.team} result={t.result} accessible={false} />
+                  {trailColumns(trail).map((column) => (
+                    <View key={column.gameweek} style={styles.chipColumn}>
+                      {/* A double week's picks get a blue outline (Michael, 2026-12-20). */}
+                      {column.picks.map((t) => (
+                        <TeamResultChip
+                          key={t.key}
+                          team={t.team}
+                          result={t.result}
+                          accessible={false}
+                          style={column.picks.length > 1 && styles.doubleChip}
+                        />
+                      ))}
+                    </View>
                   ))}
                 </View>
               ) : (
@@ -262,12 +275,16 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  previewRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  // The movement sits right after its label (Michael, 2026-12-20).
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   previewRowGap: { marginTop: space.md },
   previewLabel: { ...type.footnoteStrong, color: colors.textSecondary },
   movement: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
   movementText: { ...type.subheadStrong },
   picksLabel: { marginBottom: space.sm },
-  chips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, flexWrap: 'wrap' },
+  // A double week's two picks sit one above the other (Michael, 2026-12-20).
+  chipColumn: { gap: space.xs, alignItems: 'center' },
+  doubleChip: { borderWidth: 1.5, borderColor: colors.double },
   none: { ...type.subhead, color: colors.textTertiary },
 }));
