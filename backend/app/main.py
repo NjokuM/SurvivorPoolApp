@@ -44,6 +44,32 @@ async def version():
     just that the old container is still answering."""
     return {"commit": os.getenv("RAILWAY_GIT_COMMIT_SHA")}
 
+
+# The app's "Update available" prompt (Michael, 2026-12-22). Set per
+# environment in Railway after each store release:
+#   APP_IOS_LATEST / APP_ANDROID_LATEST    newest version in the store
+#   APP_IOS_MINIMUM / APP_ANDROID_MINIMUM  older versions must update first
+# Unset = no prompt. Code-only fixes go out as EAS Updates and don't change
+# these.
+APP_STORE_URL = "https://apps.apple.com/app/id6757318859"
+PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.njokum.survivorpoolmobile"
+
+
+def _app_version(platform: str, store_url: str) -> dict:
+    prefix = f"APP_{platform.upper()}_"
+    return {
+        "latest": os.getenv(prefix + "LATEST") or None,
+        "minimum": os.getenv(prefix + "MINIMUM") or None,
+        "store_url": store_url,
+    }
+
+
+@app.get("/app-version", tags=["Health"])
+async def app_version():
+    """Latest and minimum app versions per platform. Public: the app asks
+    before signing in."""
+    return {"ios": _app_version("ios", APP_STORE_URL), "android": _app_version("android", PLAY_STORE_URL)}
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # You can restrict this later if you want
