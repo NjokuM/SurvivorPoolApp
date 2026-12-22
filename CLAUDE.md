@@ -7,6 +7,7 @@ Survivor / points pool app for European football. iOS app in `frontend/survivorp
 - Backend tests: `backend/venv/bin/python -m pytest -q` (SQLite in memory, ~2 min)
 - Migration heads: `cd backend && venv/bin/alembic heads` (must be exactly one)
 - App files have no test runner yet - syntax-check changed files with `@babel/core` + `@babel/preset-react`.
+- Code-only app fix to everyone (no build): `cd frontend/survivorpool-mobile && npm run update:prod -- "message"` from `main` (1.3.0+ builds; see `internal-docs/operations.md`, "Getting updates to players").
 
 ## Workflow
 

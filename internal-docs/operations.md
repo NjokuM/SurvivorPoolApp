@@ -60,6 +60,31 @@ my_postgres`, not starting a different Postgres.
 
 ---
 
+## Getting updates to players (Michael, 2026-12-22)
+
+From the first build with `expo-updates` (1.3.0) on:
+
+- **Code-only changes** (screens, copy, colours, logic) go out as an **EAS
+  Update**, no build or review: from `frontend/survivorpool-mobile` on
+  `main`, `npm run update:prod -- "what it does"`. Phones download it in the
+  background and switch to it the next time the app is opened. Doesn't use
+  an EAS build. Always use the script: it sets `APP_ENV=prod`, which
+  `app.config.js` bakes into the update - publishing without it would point
+  everyone at the wrong server.
+- **Native changes** (new native library, permission, Expo SDK, icon,
+  splash, `expo-updates` settings) need a store build **with a new
+  `version` in app.json**. Updates only reach builds with the same
+  `version` (`runtimeVersion` policy `appVersion`), so a native change
+  without a version bump could send code to binaries that can't run it.
+- **After a store release is approved**, set `APP_IOS_LATEST` /
+  `APP_ANDROID_LATEST` in Railway (prod) to the new version: older apps then
+  show "Update available" once. Set `APP_IOS_MINIMUM` /
+  `APP_ANDROID_MINIMUM` only when old versions must stop working (a
+  breaking backend change): they get a full-screen "Update required".
+  Unset = no prompt. Served by `GET /app-version`.
+- Build profiles map to update channels: `production` -> `production`,
+  `preview` -> `preview`, `int` -> `int`.
+
 ## Season rollover checklist
 
 **Automatic since 2026-12-16:** the weekly refresh
