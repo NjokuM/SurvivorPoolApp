@@ -35,6 +35,7 @@ Raised by product-designer 2026-12-12. Each is a prerequisite of work already on
 | Item | Asked by / found by | Why it matters | Size |
 |---|---|---|---|
 | `app.json` has `userInterfaceStyle: "light"`, so the OS forces light mode and the app never follows the phone's dark mode (`useColorScheme()` never reports dark). Change to `"automatic"` and add the Profile Appearance row (System / Light / Dark) from `design-system.md`. Needs a new build; fits the `react-native-svg` build in Phase 3. | product-designer 2026-12-12 | Without it the dark theme only works through the in-app switch | S (plus a build) |
+| A backend test (`test_endpoint_security.py::TestExternalSyncRequiresCronSecret::test_accepted_with_cron_secret`) calls the live API-Football sync when `RAPIDAPI_*` is set, using the 100-a-day quota; without the keys it fails. Mock the sync in that test (found 2026-12-22). | S |
 
 ## Feature ideas and tooling
 
