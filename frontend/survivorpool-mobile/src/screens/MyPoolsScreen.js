@@ -20,6 +20,7 @@ import { Skeleton } from '../components/Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { pickUrgent, poolStatus } from '../utils/myPools';
 import { greeting, homeLayout, orderPools } from '../utils/poolPreview';
+import useReviewPrompt from '../utils/useReviewPrompt';
 
 export default function MyPoolsScreen({ route, navigation }) {
   const { userId } = route.params;
@@ -62,6 +63,9 @@ export default function MyPoolsScreen({ route, navigation }) {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // A rating prompt after a win, now and then (Michael, 2026-12-22).
+  useReviewPrompt(pools, !loading && !loadError);
 
   // Refresh on return (after making a pick, creating or joining a pool).
   useFocusEffect(
