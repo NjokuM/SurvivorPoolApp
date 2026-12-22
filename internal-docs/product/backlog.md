@@ -8,11 +8,17 @@ Already scheduled on the roadmap, so not repeated here: the token-logging fix, f
 
 ## Next up (Michael, 2026-12-21)
 
-The three items from 2026-12-16 (live matchday, light/dark pass, QR invites) all shipped in 1.2.0 (build 13, submitted 2026-12-21). Michael expects this to be the last feature for a while; after it, bug fixes only.
+The three items from 2026-12-16 (live matchday, light/dark pass, QR invites) all shipped in 1.2.0 (build 13, submitted 2026-12-21). Michael expects large pools to be the last feature for a while; after it, bug fixes and the distribution items below (2026-12-22).
 
 | # | Item | Notes | Size |
 |---|---|---|---|
 | 1 | **Large pools: "See all players" and search.** Pools of 8 list everyone in a row, which won't work at 50. Show the first 10 players, then a way into a full list of everyone, like Home's pools "See all". A search bar on the full players view and on All pools, to find a player or pool. Search and See all only appear past the limit (10 players; pools as today). | Spec written: `internal-docs/design/specs/screens/large-pools.md` (option A recommended; five decisions waiting on Michael). Client-side search, no backend change. App-only, for the next build. | M |
+| 2 | **Instant updates and "Update available".** EAS Update for code-only changes, plus a prompt for store releases. | Built on `feat/ota-updates-and-update-prompt` (2026-12-22). Ships in 1.3.0; first build with it must bump the version. | Done, waiting for build |
+| 3 | **Rating prompt.** The system "Rate this app" sheet on Home after a winning pick, at most every 120 days, never in the first week. | Built on `feat/rating-prompt` (stacked on item 2). Ships in 1.3.0. | Done, waiting for build |
+| 4 | **Password reset email on prod.** "Forgot password" fails: no email provider is configured. | Needs an email provider account from Michael (see operations.md). Most urgent of the distribution gaps: real users and App Review rely on it. | S |
+| 5 | **Crash reports.** Find out about crashes without relying on friends, e.g. Sentry. | Needs a privacy policy line and an App Privacy entry (crash data). | S |
+| 6 | **Own domain for invite links.** Every printed QR code points at `survivorpoolapp-production.up.railway.app`. A domain keeps them working if hosting changes, and gives email a proper sender. | Buy before the public 2027-28 launch; keep the Railway host serving /join for codes already printed. | S |
+| 7 | **Android public release.** Google needs 12 testers on a closed test for 14 days before applying for production. | Also needs the store listing, Data safety form and content rating. When it's public, set `PLAY_STORE_LIVE=1`. | M |
 
 ## Known issues
 
