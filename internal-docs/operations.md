@@ -30,7 +30,11 @@ merging a migration.
 
 **Backend env vars needed** (see `.env.example`): `DATABASE_URL`,
 `SECRET_KEY`, `CRON_SECRET`, `RAPIDAPI_KEY`/`RAPIDAPI_HOST`, `BASE_URL`,
-`GOOGLE_WEB_CLIENT_ID`, `APPLE_BUNDLE_ID`. Live scores: `FOOTBALL_DATA_API_KEY`
+`GOOGLE_WEB_CLIENT_ID`, `APPLE_BUNDLE_ID`. Email (password reset codes):
+`BREVO_API_KEY` or `RESEND_API_KEY`, plus `EMAIL_FROM` - Railway's Hobby
+plan blocks outgoing SMTP, so email goes over the provider's HTTPS API
+(`app/services/email.py`; SMTP_* still works locally). Without one,
+`/forgot-password` returns 503. Live scores: `FOOTBALL_DATA_API_KEY`
 (one key shared by int and prod). Android invite links:
 `ANDROID_CERT_SHA256` = the Play **app signing** key's SHA-256 (set on int
 and prod 2026-12-19; read from the Play API's generatedApks, or Play
