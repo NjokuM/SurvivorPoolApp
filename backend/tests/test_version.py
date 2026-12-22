@@ -46,3 +46,18 @@ async def test_app_version_unset_means_no_prompt(client, monkeypatch):
     body = (await client.get("/app-version")).json()
     assert body["ios"]["latest"] is None and body["ios"]["minimum"] is None
     assert body["android"]["latest"] is None and body["android"]["minimum"] is None
+
+
+@pytest.mark.asyncio
+async def test_app_version_ignores_a_minimum_that_would_lock_everyone_out(client, monkeypatch):
+    # A minimum above what the store has (e.g. set while 1.4.0 is still in
+    # review), or one that isn't a version, would block every user.
+    monkeypatch.setenv("APP_IOS_LATEST", "1.3.0")
+    monkeypatch.setenv("APP_IOS_MINIMUM", "1.4.0")
+    monkeypatch.setenv("APP_ANDROID_LATEST", "1.3.0")
+    monkeypatch.setenv("APP_ANDROID_MINIMUM", "soon")
+    body = (await client.get("/app-version")).json()
+    assert body["ios"]["minimum"] is None
+    assert body["android"]["minimum"] is None
+    monkeypatch.setenv("APP_IOS_MINIMUM", "1.3.0")
+    assert (await client.get("/app-version")).json()["ios"]["minimum"] == "1.3.0"

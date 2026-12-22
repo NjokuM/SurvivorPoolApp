@@ -55,13 +55,23 @@ APP_STORE_URL = "https://apps.apple.com/app/id6757318859"
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.njokum.survivorpoolmobile"
 
 
+def _parse_version(value):
+    value = (value or "").strip()
+    if not value or not all(part.isdigit() for part in value.split(".")):
+        return None
+    return tuple(int(part) for part in value.split("."))
+
+
 def _app_version(platform: str, store_url: str) -> dict:
     prefix = f"APP_{platform.upper()}_"
-    return {
-        "latest": os.getenv(prefix + "LATEST") or None,
-        "minimum": os.getenv(prefix + "MINIMUM") or None,
-        "store_url": store_url,
-    }
+    latest = (os.getenv(prefix + "LATEST") or "").strip() or None
+    minimum = (os.getenv(prefix + "MINIMUM") or "").strip() or None
+    # A minimum that isn't a version, or is above the version in the store,
+    # would lock everyone out with nothing to install - ignore it.
+    lv, mv = _parse_version(latest), _parse_version(minimum)
+    if minimum and (mv is None or lv is None or mv > lv):
+        minimum = None
+    return {"latest": latest, "minimum": minimum, "store_url": store_url}
 
 
 @app.get("/app-version", tags=["Health"])
