@@ -80,7 +80,9 @@ From the first build with `expo-updates` (1.3.0) on:
   `APP_ANDROID_LATEST` in Railway (prod) to the new version: older apps then
   show "Update available" once. Set `APP_IOS_MINIMUM` /
   `APP_ANDROID_MINIMUM` only when old versions must stop working (a
-  breaking backend change): they get a full-screen "Update required".
+  breaking backend change), and only once that version is live in the
+  store: older apps get a full-screen "Update required". The server
+  ignores a minimum above `LATEST` or one that isn't a version.
   Unset = no prompt. Served by `GET /app-version`.
 - Build profiles map to update channels: `production` -> `production`,
   `preview` -> `preview`, `int` -> `int`.
