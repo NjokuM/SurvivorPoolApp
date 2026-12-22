@@ -1030,7 +1030,20 @@ export const getHomeScreenData = async (userId, poolId) => {
   };
 };
 
+// Latest and minimum app versions per platform, for the "Update
+// available" prompt (Michael, 2026-12-22). Null on any failure: the prompt
+// just doesn't show.
+export const getAppVersion = async () => {
+  try {
+    const res = await API.get('/app-version');
+    return res.data;
+  } catch (e) {
+    return null;
+  }
+};
+
 export default {
+  getAppVersion,
   login,
   signup,
   loginWithGoogle,

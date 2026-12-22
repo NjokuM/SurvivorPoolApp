@@ -7,6 +7,7 @@
 //     errorTitle,                      // inline error prefix, e.g. "Couldn't leave the pool."
 //     permanent,                       // adds the "Can't be undone" hint
 //     variant,                         // 'destructive' (default) | 'primary' | 'info'
+//     cancelLabel,                     // default "Cancel"
 //     onConfirm: async () => {},       // throw to show the inline error
 //     onDone: () => {},                // runs after the sheet has closed
 //   });

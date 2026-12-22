@@ -3,6 +3,14 @@
     "name": "Survivor Pool",
     "slug": "survivorpool-mobile",
     "version": "1.2.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/54b0b64e-cc2b-4cbb-b5d1-a459d2e13c3e",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

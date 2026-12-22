@@ -11,6 +11,7 @@ import { useTheme } from '../theme';
 import { AlarmIcon } from 'phosphor-react-native/src/icons/Alarm';
 import { AppleLogoIcon } from 'phosphor-react-native/src/icons/AppleLogo';
 import { ArchiveIcon } from 'phosphor-react-native/src/icons/Archive';
+import { ArrowCircleUpIcon } from 'phosphor-react-native/src/icons/ArrowCircleUp';
 import { ArrowCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
@@ -136,6 +137,7 @@ const ICONS = {
   undo: { component: ArrowCounterClockwiseIcon, color: NEUTRAL },
   warning: { component: WarningIcon, color: 'warning', duotone: 'warning' },
   offline: { component: WifiSlashIcon, color: NEUTRAL },
+  appUpdate: { component: ArrowCircleUpIcon, color: 'brandText', duotone: 'brand' }, // "Update available" (2026-12-22)
   errorState: { component: WarningCircleIcon, color: NEUTRAL, duotone: 'warning' },
 
   // Controls

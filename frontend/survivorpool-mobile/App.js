@@ -15,6 +15,7 @@ import { useTheme } from './src/theme/colors';
 import { useTheme as useAppTheme, weight } from './src/theme';
 import AppToast from './src/components/feedback/AppToast';
 import { ConfirmSheetProvider } from './src/components/feedback/ConfirmSheetProvider';
+import AppUpdatePrompt from './src/components/AppUpdatePrompt';
 import apiService from './src/api/apiService';
 import { authEvents } from './src/api/api';
 import { GOOGLE_WEB_CLIENT_ID } from './src/config/google';
@@ -232,6 +233,7 @@ export default function App() {
             ) : (
               <SplashLoader />
             )}
+            <AppUpdatePrompt />
           </ConfirmSheetProvider>
           <AppToast />
         </AppProvider>
