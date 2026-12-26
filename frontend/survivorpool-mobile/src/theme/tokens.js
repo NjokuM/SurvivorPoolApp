@@ -338,6 +338,10 @@ export const motion = {
   sheetOut: 200,
   skeletonHalf: 800, // skeleton pulse half-cycle (7.17)
   livePulse: 1500, // live dot ring (7.18)
+  // Live pick chips: a slower pulse (Michael, 2026-12-26: 1.5s felt too
+  // fast), and with Reduce Motion a slower, softer fade instead of none.
+  liveChipPulse: 2400,
+  liveChipFade: 4000,
 };
 
 // Icon sizes (4.2)
