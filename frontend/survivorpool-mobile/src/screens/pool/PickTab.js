@@ -138,7 +138,14 @@ export default function PickTab({
     } else if (currentPickStarted) {
       spokenState = 'not available';
     } else if (usedCount > 0) {
-      line2 = { text: `${limit - usedCount} left`, tone: 'default' };
+      // Saved for later gameweeks too: "1 left · GW31" (Michael, 2026-12-29,
+      // to try out).
+      const later = movablePicksFor(teamId, gameweek);
+      line2 = {
+        text: later.length ? `${limit - usedCount} left · ${savedGameweeksLabel(later)}` : `${limit - usedCount} left`,
+        tone: 'default',
+      };
+      if (later.length) spokenState = `picked for ${gameweeksPhrase(later)}`;
     }
 
     const left = Math.max(0, limit - usedCount);
