@@ -159,6 +159,13 @@ _Last updated: 2026-09-04_
 
 ### In progress
 
+- **Moving a pick (Michael, 2026-12-29)** - a team with no picks left can
+  still be picked if one of its picks in another gameweek hasn't kicked off:
+  the app confirms, then the server moves the furthest-ahead one
+  (`move_future_pick` on POST/PUT `/picks`). Server merged; app ships in
+  1.3.0. Known edge: moving a pick out of a double-week gameweek leaves that
+  double week on with one pick (recoverable: pick again or turn it off) -
+  the Pick tab could say so when you open that gameweek.
 - **Sign in with Apple** — backend (`POST /auth/apple`) done and tested.
   Frontend button built. Blocked on: enabling the "Sign In with Apple"
   capability on the Apple Developer Portal App ID, an EAS dev-client build,

@@ -84,6 +84,7 @@ Examples:
 |---|---|---|---|
 | First pick saved | Pick saved | Arsenal for Gameweek 15. | - |
 | Pick changed | Pick changed | Chelsea for Gameweek 15. | - |
+| Pick moved from another gameweek | Pick moved | Liverpool for Gameweek 19. Gameweek 28 needs a new pick. | - |
 | Double week saved | Double week saved | Arsenal and Brighton for Gameweek 15. | - |
 | Double week turned off | Double week off | Your second pick for Gameweek 15 is removed. | Undo (only while the removed pick's match hasn't kicked off) |
 | Code copied | Code copied | - | - |
@@ -217,6 +218,8 @@ The Table has no empty state (Michael, 2026-12-18): before any results the Playe
 
 Only before destructive or irreversible actions. Normal actions (picking, a double week) are not confirmed; they are made reversible.
 
+One agreed exception (Michael, 2026-12-29): moving a pick from another gameweek, because it leaves that gameweek empty. It uses the primary (not destructive) sheet.
+
 **Structure:**
 - Title: the question as a short statement, "Leave PL Pool?"
 - Body: one or two sentences on what is lost, plain facts.
@@ -228,6 +231,7 @@ Only before destructive or irreversible actions. Normal actions (picking, a doub
 | Leave pool | Leave PL Pool? | Your picks and points in this pool will be deleted. You can rejoin with the invite code, but you'll start from zero. | Leave pool | |
 | Delete pool (admin) | Delete PL Pool? | This removes the pool for all 8 players, with every pick and result. It can't be undone. | Delete pool | |
 | Delete account | Delete your account? | This deletes your account, every pool you're admin of, and all your picks and stats. It can't be undone. | Delete account | Type-to-confirm: label "Type {username} to confirm". One sheet, no second confirmation. |
+| Move a pick | Move Liverpool to Gameweek 19? | You’ve picked them for Gameweek 28. Moving them leaves Gameweek 28 without a pick. | Move pick | Primary sheet. Error: "Couldn’t move your pick." |
 | Admin: replace a double-week pick | Replace both picks for Gameweek 15? | Saving changes nosa's points for the whole season. | Save picks | Only if the admin flow still needs it after the double-week branch merges. |
 
 Error inside a sheet (shown above the buttons): "Couldn't leave the pool. Check your connection and try again."
