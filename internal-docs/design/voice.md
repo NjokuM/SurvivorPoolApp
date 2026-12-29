@@ -22,7 +22,7 @@ Version 1, 2026-12-12. Updated 2026-12-18 (format names, middle-dot metadata, em
 | admin | creator, owner, organiser | The person who created the pool. Pill: "Admin". |
 | player | member, user, participant | People in a pool. "8 players". |
 | pick (noun and verb) | selection, choice, select, submit | "Make your pick", "Pick saved", "Pick a team". |
-| gameweek | game week, GW, round, matchweek | One word. Capital G when it starts a sentence or is followed by a number: "Gameweek 15", "this gameweek". "GW15" only in table column headers and pickers where space forces it, never in sentences, toasts or push. |
+| gameweek | game week, GW, round, matchweek | One word. Capital G when it starts a sentence or is followed by a number: "Gameweek 15", "this gameweek". "GW15" only in table column headers, pickers and Pick tab team cells ("1 left · GW31") where space forces it, never in sentences, toasts or push. |
 | double week | Double Week, double-week, DW | Lower case, two words. "Double weeks left: 2". |
 | table | standings, leaderboard, rankings | The ranked list of players. Tab label: "Table". |
 | match | fixture, game | "That match has already kicked off". |
@@ -85,6 +85,7 @@ Examples:
 | First pick saved | Pick saved | Arsenal for Gameweek 15. | - |
 | Pick changed | Pick changed | Chelsea for Gameweek 15. | - |
 | Pick moved from another gameweek | Pick moved | Liverpool for Gameweek 19. Gameweek 28 needs a new pick. | - |
+| Pick removed (Remove pick) | Pick removed / Picks removed | Gameweek 19 has no pick. (none if a kicked-off pick stays) | Undo |
 | Double week saved | Double week saved | Arsenal and Brighton for Gameweek 15. | - |
 | Double week turned off | Double week off | Your second pick for Gameweek 15 is removed. | Undo (only while the removed pick's match hasn't kicked off) |
 | Code copied | Code copied | - | - |
