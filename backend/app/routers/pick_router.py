@@ -5,7 +5,7 @@ from datetime import timezone, datetime
 from sqlalchemy import select
 from app.models.competiton_data import Fixture
 from app.models.pick import Pick
-from app.models.pool import Pool
+from app.models.pool import DoubleWeek, Pool
 from app.models.user import User
 from app.schemas.pick_schema import PickCreate, PickRead, PickUpdate
 from app.crud.pick_crud import create_pick, get_user_picks, get_pool_picks, update_pick
@@ -279,6 +279,48 @@ async def update_pick_route(
         await db.delete(moving_pick)
     updated_pick = await update_pick(db, pick_id, updates)
     return updated_pick
+
+
+# --- Remove a gameweek's picks (Michael, 2026-12-29) ---
+@router.delete("/pool/{pool_id}/gameweek/{gameweek}")
+async def remove_gameweek_picks_route(
+    pool_id: int,
+    gameweek: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Clear your picks for a gameweek, leaving it with no pick, without
+    choosing another team. Only picks that haven't kicked off (or been
+    graded) are removed. If that leaves the gameweek with no picks, its
+    double week is turned off too, so it isn't used up."""
+    user_pools = await get_user_pools(db, current_user.id)
+    if pool_id not in [p.pool_id for p in user_pools]:
+        raise HTTPException(status_code=400, detail="User is not a member of this pool.")
+
+    picks = await double_weeks.gameweek_picks(db, pool_id, current_user.id, gameweek)
+    removable = [
+        pick for pick, fixture in picks
+        if pick.result is None and pick.team_id is not None and not _kickoff_has_passed(fixture.kickoff_time)
+    ]
+    if not removable:
+        raise HTTPException(status_code=400, detail=f"There's no pick to remove for gameweek {gameweek}.")
+
+    for pick in removable:
+        await db.delete(pick)
+    double_week_off = False
+    if len(removable) == len(picks):
+        row = (await db.execute(
+            select(DoubleWeek).where(
+                DoubleWeek.pool_id == pool_id,
+                DoubleWeek.user_id == current_user.id,
+                DoubleWeek.gameweek == gameweek,
+            )
+        )).scalar_one_or_none()
+        if row is not None:
+            await db.delete(row)
+            double_week_off = True
+    await db.commit()
+    return {"removed": [p.id for p in removable], "double_week_off": double_week_off}
 
 
 # --- Get all picks in a pool (optional, for leaderboard etc.) ---
