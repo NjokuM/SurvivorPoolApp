@@ -156,11 +156,16 @@ async def store_teams_from_api(db: AsyncSession, filters: TeamFilters):
         await store_team_in_db(db, team_data)
         
 ######### FIXTURES ########
+# A whole season of fixtures can take longer than httpx's 5 second default;
+# that timed out at full time on 2026-12-26 and held results back an hour.
+FIXTURES_TIMEOUT = 30
+
+
 async def get_fixtures(filters : FixtureFilters):
     url = f"{BASE_URL}/fixtures"
     params = filters.dict(exclude_none=True)
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=FIXTURES_TIMEOUT) as client:
         response = await client.get(url,headers=get_headers(),params=params)
         response.raise_for_status()
 

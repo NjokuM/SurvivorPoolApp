@@ -171,7 +171,8 @@ class TestUpdateLiveScores:
         monkeypatch.setattr(live_scores, "fetch_matches", fetch)
         result = await live_scores.update_live_scores(db_session, NOW)
 
-        assert result == {"status": "ok", "in_play": 1, "updated": 1, "unmatched": 0}
+        assert result == {"status": "ok", "in_play": 1, "updated": 1, "unmatched": 0,
+                          "finished_competitions": []}
         # dateTo is exclusive on football-data.org, so it must be the next day.
         assert requested == [(["PL"], "2026-12-19", "2026-12-20")]
         row = (await db_session.execute(select(Fixture).where(Fixture.id == fixture.id))).scalar_one()

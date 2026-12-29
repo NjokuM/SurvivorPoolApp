@@ -4,6 +4,7 @@ Smart fixture sync and pick processing scheduler.
 Minimizes API calls by only checking when games are actually happening.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -86,6 +87,84 @@ async def get_fixtures_in_progress(
 # ------------------------------------------------------------
 # 3. SMART SYNC - Only sync when needed
 # ------------------------------------------------------------
+# API-Football's free plan is 100 requests a day, shared by int and prod.
+# While the live feed (live_scores.py, football-data.org, free) is showing a
+# match in play there's no result to fetch yet, so we don't spend a request
+# on it; the live feed asks for a sync itself at full time (Michael,
+# 2026-12-26). A match the live feed isn't covering - a league it doesn't
+# have, a delayed kick-off, a feed outage - is synced every tick as before,
+# so reschedules and kick-off changes are still picked up on match days.
+LIVE_FEED_FRESH = timedelta(minutes=5)
+# A feed still saying "in play" this long after kick-off is stuck; sync
+# anyway so the result isn't left for smart-sync's last look at 3 hours.
+LIVE_FEED_MAX_MATCH = timedelta(hours=2, minutes=15)
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def covered_by_live_feed(fixture: Fixture, now: datetime) -> bool:
+    """In play according to a recent live-feed update, so API-Football
+    can't have a result for it yet."""
+    return (
+        fixture.live_status in ("IN_PLAY", "PAUSED")
+        and fixture.live_updated_at is not None
+        and now - _as_utc(fixture.live_updated_at) <= LIVE_FEED_FRESH
+        and fixture.kickoff_time is not None
+        and now - _as_utc(fixture.kickoff_time) < LIVE_FEED_MAX_MATCH
+    )
+
+
+# One sync per league at a time. Smart-sync and the full-time check both
+# call it, and process_gameweek_results is only safe one run after another:
+# two at once can count points and lives twice and send results twice. The
+# app runs as one process (no --workers), so an asyncio lock is enough.
+_league_locks: Dict[int, asyncio.Lock] = {}
+
+
+async def sync_and_process_competition(db: AsyncSession, comp_id: int) -> bool:
+    """Fetch one league's fixtures from API-Football (one request, the whole
+    season, so reschedules are picked up too) and process results for every
+    finished gameweek. Returns False if the fetch failed, or if that league
+    is already being synced (that run will have the result)."""
+    lock = _league_locks.setdefault(comp_id, asyncio.Lock())
+    if lock.locked():
+        print(f"Sync for competition {comp_id} already running; skipped")
+        return False
+    async with lock:
+        return await _sync_and_process(db, comp_id)
+
+
+async def _sync_and_process(db: AsyncSession, comp_id: int) -> bool:
+    comp = (await db.execute(select(Competition).where(Competition.id == comp_id))).scalars().first()
+    if not comp:
+        return False
+    filters = FixtureFilters(league=comp.external_id, season=comp.season)
+    try:
+        await update_fixtures_from_api(db, filters)
+        print(f"Synced fixtures for {comp.name}")
+    except Exception as e:
+        # repr: a timeout's str() is empty, which hid the cause (2026-12-26).
+        print(f"Error syncing competition {comp_id}: {e!r}")
+        await db.rollback()
+        return False
+
+    gw_result = await db.execute(
+        select(distinct(Fixture.gameweek)).where(
+            Fixture.competition_id == comp_id,
+            Fixture.status == "FT"
+        )
+    )
+    for gw in [row[0] for row in gw_result.all()]:
+        try:
+            await process_gameweek_results(db, comp_id, gw)
+            print(f"Processed picks for {comp.name} GW{gw}")
+        except Exception as e:
+            print(f"Error processing picks for comp {comp_id} GW {gw}: {e!r}")
+    return True
+
+
 async def smart_sync_and_process(db: AsyncSession) -> Dict:
     """
     Main scheduler function. Call this every 15-30 mins.
@@ -108,16 +187,21 @@ async def smart_sync_and_process(db: AsyncSession) -> Dict:
             "message": "No active pools, nothing to do"
         }
     
-    # 2. Check if any games are in progress or finishing soon
-    fixtures_to_check = await get_fixtures_finishing_soon(db, active_comp_ids)
-    
+    # 2. Check if any games are in progress or finishing soon, leaving out
+    #    the ones the live feed shows still in play.
+    now = datetime.now(timezone.utc)
+    fixtures_to_check = [
+        f for f in await get_fixtures_finishing_soon(db, active_comp_ids)
+        if not covered_by_live_feed(f, now)
+    ]
+
     if not fixtures_to_check:
         return {
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "active_leagues": len(active_comp_ids),
             "fixtures_to_check": 0,
             "status": "skipped",
-            "message": "No games in progress, skipping API call"
+            "message": "No games to check (none on, or all in play on the live feed), skipping API call"
         }
     
     # 3. Group fixtures by competition
@@ -127,38 +211,8 @@ async def smart_sync_and_process(db: AsyncSession) -> Dict:
     async def background_sync_and_process():
         async with async_session() as bg_db:
             for comp_id in comps_to_sync:
-                comp_result = await bg_db.execute(
-                    select(Competition).where(Competition.id == comp_id)
-                )
-                comp = comp_result.scalars().first()
-                if not comp:
-                    continue
-                    
-                # Sync fixtures for this competition
-                filters = FixtureFilters(league=comp.external_id, season=comp.season)
-                try:
-                    await update_fixtures_from_api(bg_db, filters)
-                    print(f"Synced fixtures for {comp.name}")
-                except Exception as e:
-                    print(f"Error syncing competition {comp_id}: {e}")
-                    continue
-                
-                # Process picks for finished fixtures
-                gw_result = await bg_db.execute(
-                    select(distinct(Fixture.gameweek)).where(
-                        Fixture.competition_id == comp_id,
-                        Fixture.status == "FT"
-                    )
-                )
-                gameweeks = [row[0] for row in gw_result.all()]
-                
-                for gw in gameweeks:
-                    try:
-                        await process_gameweek_results(bg_db, comp_id, gw)
-                        print(f"Processed picks for {comp.name} GW{gw}")
-                    except Exception as e:
-                        print(f"Error processing picks for comp {comp_id} GW {gw}: {e}")
-    
+                await sync_and_process_competition(bg_db, comp_id)
+
     # Fire and forget
     asyncio.create_task(background_sync_and_process())
     
