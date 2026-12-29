@@ -477,6 +477,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
     const gw = pickGameweek;
     const removing = removablePicksFor(gw);
     if (!removing.length || saving) return;
+    const keeps = weekPicksFor(gw).length > removing.length;
     setSaving(true);
     try {
       const result = await apiService.removeGameweekPicks(poolId, gw);
@@ -497,7 +498,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
             toast.error('Couldn’t bring back your pick', { error });
           }
         },
-        { detail: `Gameweek ${gw} has no pick.` }
+        // A kicked-off double-week pick stays, so don't say the week is empty.
+        keeps ? {} : { detail: `Gameweek ${gw} has no pick.` }
       );
     } catch (error) {
       toast.error('Couldn’t remove your pick', { error });

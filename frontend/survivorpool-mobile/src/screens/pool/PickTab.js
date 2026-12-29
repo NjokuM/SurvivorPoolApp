@@ -207,6 +207,7 @@ export default function PickTab({
   );
 
   const pickLocked = !past && !!existingPick && currentPickStarted && !allKickedOff;
+  const showRemove = !past && !doubleDraft && removablePicks.length > 0 && !!onRemovePicks;
 
   return (
     <>
@@ -225,7 +226,7 @@ export default function PickTab({
       </Text>
 
       {/* B. Gameweek stepper */}
-      <View style={styles.stepper}>
+      <View style={[styles.stepper, showRemove && styles.stepperTight]}>
         <IconButton
           icon="back"
           label="Previous gameweek"
@@ -253,7 +254,7 @@ export default function PickTab({
 
       {/* Remove pick (Michael, 2026-12-29): clear this gameweek without
           choosing another team. Only picks that haven't kicked off. */}
-      {!past && !doubleDraft && removablePicks.length > 0 && onRemovePicks ? (
+      {showRemove ? (
         <View style={styles.removeRow}>
           <Button
             variant="text"
@@ -643,7 +644,8 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     cardHint: { ...type.subhead, color: colors.textSecondary, marginTop: space.sm },
     textDisabled: { color: colors.textDisabled },
     switchUsedUp: { opacity: opacity.disabledImage },
-    removeRow: { alignItems: 'center', marginTop: -space.sm, marginBottom: space.sm },
+    removeRow: { alignItems: 'center', marginBottom: space.sm },
+    stepperTight: { marginBottom: space.xs },
     chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.md },
     chipsLabel: { ...type.footnoteStrong, color: colors.textSecondary },
     chip: {
