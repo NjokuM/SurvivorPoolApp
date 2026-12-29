@@ -393,3 +393,68 @@ class TestMoveFuturePick:
         assert resp.status_code == 200, resp.text
         picks = await self._picks(db_session, pool.id)
         assert [(p.id, p.fixture_id) for p in picks] == [(saved_id, gw19.id)]
+
+
+class TestRemoveGameweekPicks:
+    """Removing a pick (Michael, 2026-12-29): clear a gameweek without
+    choosing another team. Kicked-off or graded picks stay."""
+
+    async def _setup(self, client, db_session, user, comp, teams, *, has_lives=True):
+        home, away = teams
+        pool = await _seed_pool(db_session, comp.id, has_lives=has_lives, total_lives=3 if has_lives else 0)
+        await _join_pool(db_session, pool.id, user.id, lives_left=3 if has_lives else 0)
+        fixture = await _future_fixture(db_session, comp.id, home.id, away.id, gameweek=19)
+        resp = await client.post("/picks/", headers=_auth_headers(user), json={
+            "pool_id": pool.id, "user_id": user.id, "fixture_id": fixture.id, "team_id": home.id,
+        })
+        assert resp.status_code == 201, resp.text
+        return pool, fixture, resp.json()["id"]
+
+    async def _pick_ids(self, db_session, pool_id):
+        from sqlalchemy import select
+        return [p.id for p in (await db_session.execute(
+            select(Pick).where(Pick.pool_id == pool_id).execution_options(populate_existing=True)
+        )).scalars().all()]
+
+    @pytest.mark.asyncio
+    async def test_removes_the_gameweeks_pick(self, client, db_session, test_user, test_competition, test_teams):
+        pool, _, pick_id = await self._setup(client, db_session, test_user, test_competition, test_teams)
+        resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(test_user))
+        assert resp.status_code == 200, resp.text
+        assert resp.json() == {"removed": [pick_id], "double_week_off": False}
+        assert await self._pick_ids(db_session, pool.id) == []
+
+    @pytest.mark.asyncio
+    async def test_a_kicked_off_pick_stays(self, client, db_session, test_user, test_competition, test_teams):
+        pool, fixture, pick_id = await self._setup(client, db_session, test_user, test_competition, test_teams)
+        fixture.kickoff_time = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db_session.commit()
+        resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(test_user))
+        assert resp.status_code == 400
+        assert await self._pick_ids(db_session, pool.id) == [pick_id]
+
+    @pytest.mark.asyncio
+    async def test_only_your_own_picks(self, client, db_session, test_user, test_competition, test_teams):
+        from app.models.user import User
+        pool, _, pick_id = await self._setup(client, db_session, test_user, test_competition, test_teams)
+        other = User(userName="other", email="other@example.com", firstName="O", lastName="T", password="x")
+        db_session.add(other)
+        await db_session.commit()
+        await _join_pool(db_session, pool.id, other.id, lives_left=3)
+        resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(other))
+        assert resp.status_code == 400  # they have nothing to remove
+        assert await self._pick_ids(db_session, pool.id) == [pick_id]
+
+    @pytest.mark.asyncio
+    async def test_an_emptied_double_week_is_turned_off(self, client, db_session, test_user, test_competition, test_teams):
+        from app.models.pool import DoubleWeek
+        from sqlalchemy import select
+        pool, _, _ = await self._setup(client, db_session, test_user, test_competition, test_teams, has_lives=False)
+        db_session.add(DoubleWeek(pool_id=pool.id, user_id=test_user.id, gameweek=19))
+        await db_session.commit()
+        resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(test_user))
+        assert resp.json()["double_week_off"] is True
+        rows = (await db_session.execute(
+            select(DoubleWeek).where(DoubleWeek.pool_id == pool.id).execution_options(populate_existing=True)
+        )).scalars().all()
+        assert rows == []
