@@ -1,4 +1,4 @@
-import { movablePick } from '../src/utils/pool';
+import { gameweeksPhrase, movablePick, movablePicks, savedGameweeksLabel } from '../src/utils/pool';
 
 const NOW = new Date('2026-12-29T12:00:00Z');
 const future = (id, gameweek) => ({ id, gameweek, kickoff_time: '2027-03-01T15:00:00Z' });
@@ -36,5 +36,28 @@ describe('movablePick', () => {
   it('only looks at that team', () => {
     const picks = [{ id: 3, team_id: 8, fixture_id: 30, gameweek: 28, result: null }];
     expect(movablePick({ picks, teamId: LIV, gameweek: 19, fixturesById, now: NOW })).toBeNull();
+  });
+});
+
+describe('showing every saved gameweek', () => {
+  const picks = [
+    { id: 3, team_id: LIV, fixture_id: 30, gameweek: 28, result: null },
+    { id: 2, team_id: LIV, fixture_id: 20, gameweek: 25, result: null },
+  ];
+
+  it('lists them earliest first', () => {
+    expect(movablePicks({ picks, teamId: LIV, gameweek: 19, fixturesById, now: NOW }).map((p) => p.gameweek)).toEqual([25, 28]);
+  });
+
+  it('labels the cell with each gameweek', () => {
+    expect(savedGameweeksLabel([{ gameweek: 28 }])).toBe('GW28');
+    expect(savedGameweeksLabel([{ gameweek: 25 }, { gameweek: 28 }])).toBe('GW25, GW28');
+    expect(savedGameweeksLabel([{ gameweek: 24 }, { gameweek: 25 }, { gameweek: 28 }])).toBe('GW24, GW25 +1');
+  });
+
+  it('names them in a sentence', () => {
+    expect(gameweeksPhrase([{ gameweek: 31 }])).toBe('Gameweek 31');
+    expect(gameweeksPhrase([{ gameweek: 24 }, { gameweek: 31 }])).toBe('Gameweeks 24 and 31');
+    expect(gameweeksPhrase([{ gameweek: 24 }, { gameweek: 28 }, { gameweek: 31 }])).toBe('Gameweeks 24, 28 and 31');
   });
 });

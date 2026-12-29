@@ -35,7 +35,8 @@ import {
   isOut,
   liveStandings,
   liveTeamStandings,
-  movablePick,
+  gameweeksPhrase,
+  movablePicks,
   pickScore,
   placesMoved,
   playerRanksAfter,
@@ -233,7 +234,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 
   // ---- Picks (behaviour unchanged; `saving` drives the button spinner) ----
   const weekPicksFor = (gw) => userPicks.filter((p) => p.gameweek === gw).sort((a, b) => a.id - b.id);
-  const movablePickFor = (teamId, gw) => movablePick({ picks: userPicks, teamId, gameweek: gw, fixturesById, now });
+  const movablePicksFor = (teamId, gw) => movablePicks({ picks: userPicks, teamId, gameweek: gw, fixturesById, now });
   const isDoubleWeekOn = (gw) => (doubleWeeks.active_gameweeks || []).includes(gw);
   const fixtureStarted = (fixtureId) => {
     const f = fixturesById[fixtureId];
@@ -347,7 +348,8 @@ function PoolDetail({ route, navigation, onCompetition }) {
     // (Michael, 2026-12-29). The server moves the same one.
     const limit = pool?.max_picks_per_team || 2;
     const used = userPicks.filter((p) => p.team_id === teamId).length;
-    const moving = used >= limit ? movablePickFor(teamId, gw) : null;
+    const saved = used >= limit ? movablePicksFor(teamId, gw) : [];
+    const moving = saved.at(-1) ?? null;
     const move = moving ? { move_future_pick: true } : {};
 
     const save = {
@@ -382,7 +384,10 @@ function PoolDetail({ route, navigation, onCompetition }) {
       confirm({
         variant: 'primary',
         title: `Move ${name} to Gameweek ${gw}?`,
-        body: `You’ve picked them for Gameweek ${moving.gameweek}. Moving them leaves Gameweek ${moving.gameweek} without a pick.`,
+        body:
+          saved.length > 1
+            ? `You’ve picked them for ${gameweeksPhrase(saved)}. Moving one here leaves Gameweek ${moving.gameweek} without a pick.`
+            : `You’ve picked them for Gameweek ${moving.gameweek}. Moving them leaves Gameweek ${moving.gameweek} without a pick.`,
         confirmLabel: 'Move pick',
         errorTitle: 'Couldn’t move your pick.',
         onConfirm: async () => {
@@ -460,6 +465,44 @@ function PoolDetail({ route, navigation, onCompetition }) {
       );
     } catch (error) {
       toast.error('Couldn’t turn off the double week', { error });
+    }
+  };
+
+  // Remove pick (Michael, 2026-12-29): leave a gameweek with no pick. It's
+  // reversible, so no confirmation - the toast offers Undo (toast spec 5.6).
+  const removablePicksFor = (gw) =>
+    weekPicksFor(gw).filter((p) => p.team_id && !p.result && !fixtureStarted(p.fixture_id));
+
+  const handleRemovePicks = async () => {
+    const gw = pickGameweek;
+    const removing = removablePicksFor(gw);
+    if (!removing.length || saving) return;
+    setSaving(true);
+    try {
+      const result = await apiService.removeGameweekPicks(poolId, gw);
+      setSelectedTeam(null);
+      setEditPickId(null);
+      loadData();
+      toast.undo(
+        removing.length > 1 ? 'Picks removed' : 'Pick removed',
+        async () => {
+          try {
+            if (result?.double_week_off) await turnOnDoubleWeek(gw);
+            for (const p of removing) {
+              await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: p.team_id, fixture_id: p.fixture_id });
+            }
+            loadData();
+          } catch (error) {
+            loadData();
+            toast.error('Couldn’t bring back your pick', { error });
+          }
+        },
+        { detail: `Gameweek ${gw} has no pick.` }
+      );
+    } catch (error) {
+      toast.error('Couldn’t remove your pick', { error });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -670,7 +713,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
     // A pick that moves here from another gameweek (design review 2026-12-29).
     const movesPick =
       (userPicks.filter((p) => p.team_id === selectedTeam).length >= (pool?.max_picks_per_team || 2)) &&
-      !!movablePickFor(selectedTeam, pickGameweek);
+      movablePicksFor(selectedTeam, pickGameweek).length > 0;
     barLabel = movesPick
       ? `Move pick: ${teamName}`
       : isEditMode
@@ -761,7 +804,9 @@ function PoolDetail({ route, navigation, onCompetition }) {
   } else if (tab === 'pick') {
     content = (
       <PickTab
-        movablePickFor={movablePickFor}
+        movablePicksFor={movablePicksFor}
+        removablePicks={removablePicksFor(pickGameweek)}
+        onRemovePicks={handleRemovePicks}
         pool={pool}
         out={out}
         userPicks={userPicks}
