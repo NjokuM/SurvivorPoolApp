@@ -14,6 +14,11 @@ _Last updated: 2026-09-04_
 
 ### Open
 
+- **The backend suite sometimes hangs with `-q`.** Seen several times on
+  2026-12-26/29: `pytest -q` sat at 0% CPU for 15+ minutes, while the same
+  suite with `-v` finished in ~3.5 minutes. Cause unknown (maybe a
+  background task or a pipe through `grep`). Workaround: run with `-v` to a
+  log file.
 - **Team↔Competition can't represent a team in two competitions at once.**
   `Team.competition_id` is a single foreign key. Leagues that share clubs
   with another competition in the same season (e.g. a domestic cup drawing
@@ -159,6 +164,22 @@ _Last updated: 2026-09-04_
 
 ### In progress
 
+- **Moving a pick (Michael, 2026-12-29)** - a team with no picks left can
+  still be picked if one of its picks in another gameweek hasn't kicked off:
+  the app confirms, then the server moves the furthest-ahead one
+  (`move_future_pick` on POST/PUT `/picks`). Server merged; app ships in
+  1.3.0. Known edge: moving a pick out of a double-week gameweek leaves that
+  double week on with one pick (recoverable: pick again or turn it off) -
+  the Pick tab could say so when you open that gameweek.
+- **Removing a pick (Michael, 2026-12-29)** - "Remove pick" under the
+  gameweek stepper clears that gameweek's picks that haven't kicked off
+  (`DELETE /picks/pool/{pool_id}/gameweek/{gw}`; an emptied double week is
+  turned off too), with Undo. Server merged; app ships in 1.3.0.
+  Design follow-ups (product-designer, 2026-12-29): with 3+ picks per
+  team, "1 left · GW24, GW28" truncates on an SE (show "1 left · GW24
+  +1"); plural error titles for two picks; say when a double week is given
+  back; in survivor pools, removing the current gameweek's pick risks a
+  missed week (a life) - consider a nudge if it bites.
 - **Sign in with Apple** — backend (`POST /auth/apple`) done and tested.
   Frontend button built. Blocked on: enabling the "Sign In with Apple"
   capability on the Apple Developer Portal App ID, an EAS dev-client build,

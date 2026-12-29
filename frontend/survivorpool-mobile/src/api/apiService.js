@@ -843,6 +843,17 @@ export const getPoolPicks = async (poolId) => {
   return res.data;
 };
 
+// Clear your picks for a gameweek that haven't kicked off (Michael,
+// 2026-12-29). Returns { removed: [ids], double_week_off }.
+export const removeGameweekPicks = async (poolId, gameweek) => {
+  try {
+    const res = await API.delete(`/picks/pool/${poolId}/gameweek/${gameweek}`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
 export const updatePick = async (pickId, updateData) => {
   if (USE_MOCK_DATA) {
     await mockDelay(500);
@@ -1078,6 +1089,7 @@ export default {
   getUserPicks,
   getPoolPicks,
   updatePick,
+  removeGameweekPicks,
   getHomeScreenData,
   registerPushToken,
   getNotificationPreferences,

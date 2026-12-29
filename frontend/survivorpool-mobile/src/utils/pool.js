@@ -394,3 +394,37 @@ export const picksLeftByTeam = ({ teams, picks, limit, currentGameweek = null })
   return left;
 };
 
+
+// ---- Moving a pick (Michael, 2026-12-29) ----
+
+// With no picks of a team left, a pick in `gameweek` can take over one of
+// that team's picks in another gameweek, if it isn't graded and hasn't
+// kicked off. movablePicks lists them all, earliest first (the cell shows
+// every one, Michael 2026-12-29); movablePick is the one that moves - the
+// furthest ahead, as the server chooses.
+export const movablePicks = ({ picks, teamId, gameweek, fixturesById, now = new Date() }) =>
+  picks
+    .filter(
+      (p) =>
+        p.team_id === teamId &&
+        !p.result &&
+        p.gameweek !== gameweek &&
+        fixturesById[p.fixture_id] &&
+        !hasKickedOff(fixturesById[p.fixture_id], now)
+    )
+    .sort((a, b) => a.gameweek - b.gameweek || a.id - b.id);
+
+export const movablePick = (args) => movablePicks(args).at(-1) ?? null;
+
+// "GW24, GW31" for a team cell; more than two: "GW24, GW28 +1".
+export const savedGameweeksLabel = (picks) => {
+  const shown = picks.slice(0, 2).map((p) => `GW${p.gameweek}`).join(', ');
+  return picks.length > 2 ? `${shown} +${picks.length - 2}` : shown;
+};
+
+// "Gameweek 31" or "Gameweeks 24 and 31" (or "24, 28 and 31").
+export const gameweeksPhrase = (picks) => {
+  const gws = picks.map((p) => p.gameweek);
+  if (gws.length === 1) return `Gameweek ${gws[0]}`;
+  return `Gameweeks ${gws.slice(0, -1).join(', ')} and ${gws.at(-1)}`;
+};

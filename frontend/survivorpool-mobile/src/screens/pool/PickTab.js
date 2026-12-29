@@ -5,7 +5,9 @@
 // PoolDetailScreen, outside the scroll view.
 //
 // Pick rules: the times-per-team limit, no changes after your pick's match
-// kicks off, and future gameweeks are pickable. A double week's two picks
+// kicks off, and future gameweeks are pickable. A team with none left can
+// still be picked if one of its picks in another gameweek hasn't kicked off:
+// the pick moves here, after a check (Michael, 2026-12-29). A double week's two picks
 // may come from the same match (Michael, 2026-12-16): the app checks it was
 // meant before saving.
 //
@@ -13,6 +15,7 @@
 // teams, confirm. Nothing is used up until the picks are saved. Once both
 // picks are saved, the "Change" chips choose which one a new team replaces.
 import { Pressable, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
+import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
 import IconButton from '../../components/IconButton';
@@ -22,7 +25,16 @@ import LiveDot from '../../components/LiveDot';
 import { TeamCrest } from '../../components/TeamLabel';
 import { useTheme, makeStyles, fontScale, tabular, opacity } from '../../theme';
 import { formatDayHeader, formatDayTimeLong, formatScore, formatShortDate, formatTime, plural } from '../../utils/format';
-import { firstKickoff, fixtureState, groupFixturesByDay, hasKickedOff, liveLabel, versusSpoken } from '../../utils/pool';
+import {
+  firstKickoff,
+  fixtureState,
+  gameweeksPhrase,
+  groupFixturesByDay,
+  hasKickedOff,
+  liveLabel,
+  savedGameweeksLabel,
+  versusSpoken,
+} from '../../utils/pool';
 
 // The Pick tab's own double-week explainer (design review 2026-12-17: the
 // Create pool one said "turn one on from the Pick tab").
@@ -56,6 +68,9 @@ export default function PickTab({
   doubleSelection = [],
   onToggleDoubleWeek,
   onViewTable,
+  movablePicksFor = () => [],
+  removablePicks = [],
+  onRemovePicks,
   now,
 }) {
   const styles = useStyles();
@@ -92,8 +107,12 @@ export default function PickTab({
     const team = teamsById[teamId] ?? { id: teamId, name: nameOf(teamId) };
     const isSelected = doubleDraft ? doubleSelection.includes(teamId) : selectedTeam === teamId;
     const usedCount = usedTeamIds.filter((id) => id === teamId).length;
-    const isMaxed = usedCount >= limit;
     const isUserPick = weekPicks.some((p) => p.team_id === teamId);
+    // None left, but a pick elsewhere can move here (not in a double-week
+    // draft, which saves its picks together).
+    const saved = usedCount >= limit && !doubleDraft && !isUserPick ? movablePicksFor(teamId, gameweek) : [];
+    const moving = saved.at(-1) ?? null;
+    const isMaxed = usedCount >= limit && !moving;
     const matchStarted = hasKickedOff(fixture, now);
     const blocked = isMaxed || matchStarted || (currentPickStarted && !isUserPick) || isUserPick;
     // While saving, nothing is pressable, but nothing greys out either.
@@ -113,10 +132,20 @@ export default function PickTab({
     } else if (isMaxed) {
       line2 = { text: 'None left', tone: 'muted' };
       spokenState = 'not available, none left';
+    } else if (moving) {
+      line2 = { text: savedGameweeksLabel(saved), tone: 'default' };
+      spokenState = `none left, picked for ${gameweeksPhrase(saved)}, can move here`;
     } else if (currentPickStarted) {
       spokenState = 'not available';
     } else if (usedCount > 0) {
-      line2 = { text: `${limit - usedCount} left`, tone: 'default' };
+      // Saved for later gameweeks too: "1 left · GW31" (Michael, 2026-12-29,
+      // to try out).
+      const later = movablePicksFor(teamId, gameweek);
+      line2 = {
+        text: later.length ? `${limit - usedCount} left · ${savedGameweeksLabel(later)}` : `${limit - usedCount} left`,
+        tone: 'default',
+      };
+      if (later.length) spokenState = `picked for ${gameweeksPhrase(later)}`;
     }
 
     const left = Math.max(0, limit - usedCount);
@@ -124,7 +153,7 @@ export default function PickTab({
       team.name,
       versusSpoken(fixture, teamId, nameOf),
       formatDayTimeLong(fixture.kickoff_time),
-      !isMaxed && !isUserPick ? `${plural(left, 'pick', 'picks')} left` : null,
+      !isMaxed && !isUserPick && !moving ? `${plural(left, 'pick', 'picks')} left` : null,
       spokenState,
     ]
       .filter(Boolean)
@@ -178,6 +207,7 @@ export default function PickTab({
   );
 
   const pickLocked = !past && !!existingPick && currentPickStarted && !allKickedOff;
+  const showRemove = !past && !doubleDraft && removablePicks.length > 0 && !!onRemovePicks;
 
   return (
     <>
@@ -196,7 +226,7 @@ export default function PickTab({
       </Text>
 
       {/* B. Gameweek stepper */}
-      <View style={styles.stepper}>
+      <View style={[styles.stepper, showRemove && styles.stepperTight]}>
         <IconButton
           icon="back"
           label="Previous gameweek"
@@ -221,6 +251,21 @@ export default function PickTab({
           onPress={() => onChangeGameweek(Math.min(lastGameweek, gameweek + 1))}
         />
       </View>
+
+      {/* Remove pick (Michael, 2026-12-29): clear this gameweek without
+          choosing another team. Only picks that haven't kicked off. */}
+      {showRemove ? (
+        <View style={styles.removeRow}>
+          <Button
+            variant="text"
+            size="small"
+            label={removablePicks.length > 1 ? 'Remove picks' : 'Remove pick'}
+            onPress={onRemovePicks}
+            disabled={saving}
+            accessibilityHint={`Leaves Gameweek ${gameweek} with no pick`}
+          />
+        </View>
+      ) : null}
 
       {/* C. Double-week card (points pools with an allowance) */}
       {pool?.has_lives === false && doubleWeeks.allowance > 0 ? (
@@ -599,6 +644,8 @@ const useStyles = makeStyles(({ colors, space, radius, layout, type, elevation }
     cardHint: { ...type.subhead, color: colors.textSecondary, marginTop: space.sm },
     textDisabled: { color: colors.textDisabled },
     switchUsedUp: { opacity: opacity.disabledImage },
+    removeRow: { alignItems: 'center', marginBottom: space.sm },
+    stepperTight: { marginBottom: space.xs },
     chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.md },
     chipsLabel: { ...type.footnoteStrong, color: colors.textSecondary },
     chip: {

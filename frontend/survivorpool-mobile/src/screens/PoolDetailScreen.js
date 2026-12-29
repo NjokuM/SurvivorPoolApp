@@ -35,6 +35,8 @@ import {
   isOut,
   liveStandings,
   liveTeamStandings,
+  gameweeksPhrase,
+  movablePicks,
   pickScore,
   placesMoved,
   playerRanksAfter,
@@ -232,6 +234,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 
   // ---- Picks (behaviour unchanged; `saving` drives the button spinner) ----
   const weekPicksFor = (gw) => userPicks.filter((p) => p.gameweek === gw).sort((a, b) => a.id - b.id);
+  const movablePicksFor = (teamId, gw) => movablePicks({ picks: userPicks, teamId, gameweek: gw, fixturesById, now });
   const isDoubleWeekOn = (gw) => (doubleWeeks.active_gameweeks || []).includes(gw);
   const fixtureStarted = (fixtureId) => {
     const f = fixturesById[fixtureId];
@@ -341,16 +344,28 @@ function PoolDetail({ route, navigation, onCompetition }) {
     // The week's other pick, if this one lands in a double week
     const otherPick = existingPick ? weekPicks.find((p) => p.id !== existingPick.id) : firstPick;
 
+    // No picks of this team left: one in another gameweek can move here
+    // (Michael, 2026-12-29). The server moves the same one.
+    const limit = pool?.max_picks_per_team || 2;
+    const used = userPicks.filter((p) => p.team_id === teamId).length;
+    const saved = used >= limit ? movablePicksFor(teamId, gw) : [];
+    const moving = saved.at(-1) ?? null;
+    const move = moving ? { move_future_pick: true } : {};
+
     const save = {
       run: async () => {
         if (existingPick) {
-          await apiService.updatePick(existingPick.id, { team_id: teamId, fixture_id: fixture.id });
+          await apiService.updatePick(existingPick.id, { team_id: teamId, fixture_id: fixture.id, ...move });
         } else {
-          await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: teamId, fixture_id: fixture.id });
+          await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: teamId, fixture_id: fixture.id, ...move });
         }
       },
       done: () => {
-        if (existingPick) {
+        if (moving) {
+          toast.success('Pick moved', {
+            detail: `${teamFullName(teamId)} for Gameweek ${gw}. Gameweek ${moving.gameweek} needs a new pick.`,
+          });
+        } else if (existingPick) {
           toast.success('Pick changed', { detail: `${teamFullName(teamId)} for Gameweek ${gw}.` });
         } else if (isSecondPick) {
           toast.success('Double week saved', {
@@ -363,6 +378,25 @@ function PoolDetail({ route, navigation, onCompetition }) {
         loadData();
       },
     };
+
+    if (moving) {
+      const name = teamFullName(teamId);
+      confirm({
+        variant: 'primary',
+        title: `Move ${name} to Gameweek ${gw}?`,
+        body:
+          saved.length > 1
+            ? `You’ve picked them for ${gameweeksPhrase(saved)}. Moving one here leaves Gameweek ${moving.gameweek} without a pick.`
+            : `You’ve picked them for Gameweek ${moving.gameweek}. Moving them leaves Gameweek ${moving.gameweek} without a pick.`,
+        confirmLabel: 'Move pick',
+        errorTitle: 'Couldn’t move your pick.',
+        onConfirm: async () => {
+          await save.run();
+        },
+        onDone: save.done,
+      });
+      return;
+    }
 
     if (otherPick && isDoubleWeekOn(gw) && otherPick.fixture_id === fixture.id) {
       checkSameMatch([otherPick.team_id, teamId], save);
@@ -431,6 +465,46 @@ function PoolDetail({ route, navigation, onCompetition }) {
       );
     } catch (error) {
       toast.error('Couldn’t turn off the double week', { error });
+    }
+  };
+
+  // Remove pick (Michael, 2026-12-29): leave a gameweek with no pick. It's
+  // reversible, so no confirmation - the toast offers Undo (toast spec 5.6).
+  const removablePicksFor = (gw) =>
+    weekPicksFor(gw).filter((p) => p.team_id && !p.result && !fixtureStarted(p.fixture_id));
+
+  const handleRemovePicks = async () => {
+    const gw = pickGameweek;
+    const removing = removablePicksFor(gw);
+    if (!removing.length || saving) return;
+    const keeps = weekPicksFor(gw).length > removing.length;
+    setSaving(true);
+    try {
+      const result = await apiService.removeGameweekPicks(poolId, gw);
+      setSelectedTeam(null);
+      setEditPickId(null);
+      loadData();
+      toast.undo(
+        removing.length > 1 ? 'Picks removed' : 'Pick removed',
+        async () => {
+          try {
+            if (result?.double_week_off) await turnOnDoubleWeek(gw);
+            for (const p of removing) {
+              await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: p.team_id, fixture_id: p.fixture_id });
+            }
+            loadData();
+          } catch (error) {
+            loadData();
+            toast.error('Couldn’t bring back your pick', { error });
+          }
+        },
+        // A kicked-off double-week pick stays, so don't say the week is empty.
+        keeps ? {} : { detail: `Gameweek ${gw} has no pick.` }
+      );
+    } catch (error) {
+      toast.error('Couldn’t remove your pick', { error });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -638,7 +712,13 @@ function PoolDetail({ route, navigation, onCompetition }) {
     barSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;
     const teamName = teamsById[selectedTeam]?.name;
     const firstTeamName = barSecondPick ? teamsById[weekPicksFor(pickGameweek)[0]?.team_id]?.name : null;
-    barLabel = isEditMode
+    // A pick that moves here from another gameweek (design review 2026-12-29).
+    const movesPick =
+      (userPicks.filter((p) => p.team_id === selectedTeam).length >= (pool?.max_picks_per_team || 2)) &&
+      movablePicksFor(selectedTeam, pickGameweek).length > 0;
+    barLabel = movesPick
+      ? `Move pick: ${teamName}`
+      : isEditMode
       ? `Change pick to ${teamName}`
       : barSecondPick
         ? `Confirm picks: ${firstTeamName} and ${teamName}`
@@ -726,6 +806,9 @@ function PoolDetail({ route, navigation, onCompetition }) {
   } else if (tab === 'pick') {
     content = (
       <PickTab
+        movablePicksFor={movablePicksFor}
+        removablePicks={removablePicksFor(pickGameweek)}
+        onRemovePicks={handleRemovePicks}
         pool={pool}
         out={out}
         userPicks={userPicks}

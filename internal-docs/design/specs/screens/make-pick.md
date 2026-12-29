@@ -40,7 +40,9 @@ A row, full content width, height 52, no container (sits on `bg`):
 - Left: `IconButton` `CaretLeftIcon` regular 24 `textPrimary`, label "Previous gameweek". Disabled (`textDisabled`) at the current gameweek, as today.
 - Centre: "Gameweek 15" in `headline` tabular `textPrimary`; under it `caption` `textSecondary`: "This gameweek" for the current one, "Starts Fri 19 Dec" for a future one (first kick-off).
 - Right: `IconButton` `CaretRightIcon`, label "Next gameweek". Disabled at gameweek 38 (the competition's last).
-- `space.lg` below.
+- `space.lg` below; `space.xs` when the Remove pick row follows.
+
+**Remove pick** (Michael, 2026-12-29): `Button` `text` `small` (`brandText`, not `danger`: it can be undone), centred under the stepper, `space.sm` below it. Label "Remove pick", or "Remove picks" when a double week has two removable picks. Shown only for the current or a future gameweek, outside the double-week draft, when the gameweek has picks whose match hasn't kicked off. Disabled while saving. Accessibility hint "Leaves Gameweek 19 with no pick". Placed under the stepper rather than in the double-week card because survivor pools have no card. Tapping removes at once, no confirm sheet; the toast offers Undo (section 3). If the gameweek ends up empty, the server also turns its double week off and Undo turns it back on.
 
 #### C. Double-week card (points pools with an allowance only) - TO BE DESIGNED WITH MICHAEL
 
@@ -79,11 +81,12 @@ One `ListGroup` per day, separated by `space.xxl`. Group header: the day in `foo
   - Away: mirrored. Text column right-aligned, crest 24 at the right edge.
   - Line 1: `team.name` in `subhead` semibold `textPrimary`, 1 line, tail truncation.
   - Line 2 (only when there is something to say), `caption`:
-    - Team used before: "1 left" in `textSecondary` (remaining = limit − times used).
+    - Team used before: "1 left" in `textSecondary` (remaining = limit − times used). If it is also picked for other gameweeks that haven't kicked off: "1 left · GW31" (Michael, 2026-12-29), the saved gameweeks as in the next-but-two item.
     - Never used: no line 2; line 1 centres vertically.
     - Your current pick: `CheckCircleIcon` fill 16 `winText` + "Your pick" `captionStrong` `winText`.
     - Selected (not yet confirmed): "Selected" `captionStrong` `brandText`.
     - Used up: "None left" in `textTertiary`.
+    - Used up, but one of its picks in another gameweek hasn't kicked off or been graded (Michael, 2026-12-29): "GW28" in `textSecondary`, pressable; several are listed earliest first, "GW24, GW31", and more than two as "GW24, GW28 +1". Picking it moves the furthest-ahead pick here after a confirm sheet (section 4). Not offered while the double-week toggle draft is on (the cell shows "None left"). "GW28" is the voice guide's space-forced exception: a half-width cell on SE at default text size has room for about 13 caption characters, and "In Gameweek 28" truncates to "In Gamewee…", losing the number. Keep line 2 within 13 characters: "1 left · GW31" fits exactly.
     - Double week, same match as your first pick: "Same match" in `textTertiary` (today's rule).
 - **Centre column** (64 wide, centred text):
   - Not started: kick-off "15:00" in `subhead` tabular `textSecondary`.
@@ -94,7 +97,7 @@ One `ListGroup` per day, separated by `space.xxl`. Group header: the day in `foo
   - Pressed: `pressed` overlay, `motion.fast`.
   - Selected: fill `brandSubtle`, 2pt `brandText` border inside the cell (no layout shift: the 2pt border is always there, `transparent` at rest).
   - Your current pick: no fill; marked by its line 2. When you select a different team, your current pick keeps "Your pick" until the new one is confirmed.
-  - Disabled (used up, same match, or locked): name `textDisabled`, crest opacity 0.4 (the one allowed opacity use), line 2 `textTertiary`, not pressable. No faded brand colours.
+  - Disabled (used up with nothing to move, same match, or locked): name `textDisabled`, crest opacity 0.4 (the one allowed opacity use), line 2 `textTertiary`, not pressable. No faded brand colours.
 - **Kicked off group** (last, header "Kicked off"): matches that have started or finished this gameweek. Both cells disabled with no line 2, except your own pick if it is in there ("Your pick" stays in `winText`). Centre shows Live or the score.
 
 #### E. Locked notice (only when your pick's match has kicked off)
@@ -115,6 +118,8 @@ No separate notice (Michael, 2026-12-20: the boxed notice was too big and wordy)
 |---|---|
 | **No pick yet** | No "Your pick" anywhere. Pick tab dot shows (grey, or orange under 24h). |
 | **Picked, can change** (default) | Newcastle cell shows "Your pick". Tapping another available team selects it and shows the bar "Change pick to …". |
+| **Moving a pick** | Tapping a "GW28" cell selects it as usual; the bar reads "Move pick: Liverpool". Pressing it opens the confirm sheet (section 4). Confirm saves; cancel keeps the selection. Gameweek 28 is left without a pick. |
+| **Removing a pick** | Tap "Remove pick": the gameweek's picks that haven't kicked off are removed at once. Toast undo "Pick removed" (two: "Picks removed") / "Gameweek 19 has no pick." / Undo. If a kicked-off double-week pick stays, no detail. Undo puts the picks (and the double week) back; failure: toast error "Couldn’t bring back your pick". Remove failure: toast error "Couldn’t remove your pick" + mapped detail. |
 | **Saving** | Button spinner. |
 | **Saved** | Bar slides away. Toast success: first pick "Pick saved" / "Bournemouth for Gameweek 15."; change "Pick changed" / "Bournemouth for Gameweek 15."; second double-week pick "Double week saved" / "Newcastle and Brighton for Gameweek 15." Cells update. |
 | **Save failed** | Toast error "Couldn't save your pick" with the mapped reason from `voice.md` 6.2 as detail, e.g. "That match has already kicked off. Pick another team." or "Check your connection and try again." Selection and bar stay so the user can retry. |
@@ -136,12 +141,17 @@ No separate notice (Michael, 2026-12-20: the boxed notice was too big and wordy)
 | Subheading | You can pick each team up to 2 times. |
 | Stepper | Gameweek 15 / This gameweek / Starts Fri 19 Dec |
 | Day headers | Saturday 12 December / Sunday 13 December / Monday 14 December / Kicked off |
-| Cell line 2 | 1 left / None left / Your pick / Selected / Same match |
+| Cell line 2 | 1 left / 1 left · GW31 / None left / GW28 / GW24, GW31 / GW24, GW28 +1 / Your pick / Selected / Same match |
+| Remove button | Remove pick / Remove picks |
+| Remove toast | "Pick removed" (or "Picks removed") / "Gameweek 19 has no pick." / Undo. Errors "Couldn’t remove your pick", "Couldn’t bring back your pick" |
 | Centre | 15:00 / Live / 1–0 / Full time |
 | Locked | Your pick has kicked off and can’t be changed. (subtitle, `warningText`) |
 | Bar, first pick | Confirm pick: Bournemouth |
 | Bar, change | Change pick to Bournemouth |
 | Bar, second double-week pick | Confirm second pick: Brighton |
+| Bar, moving a pick | Move pick: Liverpool |
+| Move confirm sheet | `primary` variant. Title "Move Liverpool to Gameweek 19?" Body "You’ve picked them for Gameweek 28. Moving them leaves Gameweek 28 without a pick." (several: "You’ve picked them for Gameweeks 24 and 31. Moving one here leaves Gameweek 31 without a pick.") Confirm "Move pick", cancel "Cancel". Inline error prefix "Couldn’t move your pick." |
+| Move toast | "Pick moved" / "Liverpool for Gameweek 19. Gameweek 28 needs a new pick." |
 | Toasts | Pick saved / Pick changed / Double week saved, details as in section 3 |
 | Error toast | Couldn't save your pick + mapped detail |
 | Missed | You missed Gameweek 15 / A missed week counts as a loss. / A missed week costs a life. |
@@ -152,7 +162,7 @@ No separate notice (Michael, 2026-12-20: the boxed notice was too big and wordy)
 Removed: "Select Your Team", "Choose wisely - …", "Current"/"Future", "YOUR PICK", "STARTED", "1/2", "Confirm Pick Edit", "⚡ Confirm Second Pick".
 
 Accessibility:
-- Team cell: "Bournemouth, away at Arsenal, Saturday 17:30, 1 pick left" (+ ", selected" / ", your pick" / ", not available, none left" / ", not available, kicked off"). Role `button`, `accessibilityState` `selected` / `disabled`.
+- Team cell: "Bournemouth, away at Arsenal, Saturday 17:30, 1 pick left" (+ ", selected" / ", your pick" / ", not available, none left" / ", not available, kicked off" / for a movable team, no "picks left" part and ", none left, picked for Gameweeks 24 and 31, can move here"; a team with picks left that is saved elsewhere adds ", picked for Gameweek 31"). Role `button`, `accessibilityState` `selected` / `disabled`.
 - Confirm button: its visible label.
 - Live centre: "Live, Manchester City 1, Chelsea 0".
 
