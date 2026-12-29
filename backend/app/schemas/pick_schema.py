@@ -17,7 +17,10 @@ class PickBase(BaseModel):
 
 class PickCreate(PickBase):
     """Used when creating a new pick — only requires IDs."""
-    pass
+    # Moving a pick (Michael, 2026-12-29): with no picks of this team left,
+    # true frees the team's furthest-ahead pick that hasn't kicked off, in
+    # another gameweek, and uses it here. Apps before 1.3.0 never send it.
+    move_future_pick: bool = False
 
 class PickRead(PickBase):
     """Returned when reading picks from DB."""
@@ -38,6 +41,7 @@ class PickRead(PickBase):
 class PickUpdate(BaseModel):
     team_id: Optional[int] = None
     fixture_id: Optional[int] = None
+    move_future_pick: bool = False  # as PickCreate
 
 
 class AdminPickEntry(BaseModel):

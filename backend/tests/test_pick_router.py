@@ -224,3 +224,172 @@ class TestGetUserPoolsHasLives:
         by_pool_id = {row["pool_id"]: row["has_lives"] for row in resp.json()}
         assert by_pool_id[survivor_pool.id] is True
         assert by_pool_id[league_pool.id] is False
+
+
+class TestMoveFuturePick:
+    """Moving a pick (Michael, 2026-12-29): with Liverpool's last pick saved
+    for Gameweek 28, picking them for Gameweek 19 can take that pick over
+    instead of being refused, once the player confirms in the app. Only a
+    pick that isn't graded and hasn't kicked off can move."""
+
+    async def _pool_with_saved_pick(self, client, db_session, user, comp, teams, *, saved_gw=28, limit=1):
+        home, away = teams
+        pool = await _seed_pool(db_session, comp.id, has_lives=True, total_lives=3, max_picks_per_team=limit)
+        await _join_pool(db_session, pool.id, user.id, lives_left=3)
+        later = await _future_fixture(db_session, comp.id, home.id, away.id, gameweek=saved_gw)
+        resp = await client.post("/picks/", headers=_auth_headers(user), json={
+            "pool_id": pool.id, "user_id": user.id, "fixture_id": later.id, "team_id": away.id,
+        })
+        assert resp.status_code == 201, resp.text
+        return pool, resp.json()["id"]
+
+    async def _picks(self, db_session, pool_id):
+        from sqlalchemy import select
+        # The API wrote these in its own session: reload, don't trust the cache.
+        return (await db_session.execute(
+            select(Pick).where(Pick.pool_id == pool_id).execution_options(populate_existing=True)
+        )).scalars().all()
+
+    @pytest.mark.asyncio
+    async def test_new_pick_takes_over_the_future_one(self, client, db_session, test_user, test_competition, test_teams):
+        home, away = test_teams
+        pool, saved_id = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        now_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+
+        resp = await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": away.id,
+            "move_future_pick": True,
+        })
+        assert resp.status_code == 201, resp.text
+        picks = await self._picks(db_session, pool.id)
+        assert [(p.fixture_id, p.team_id) for p in picks] == [(now_fixture.id, away.id)]
+        assert saved_id not in [p.id for p in picks]
+
+    @pytest.mark.asyncio
+    async def test_without_the_flag_it_is_refused_as_before(self, client, db_session, test_user, test_competition, test_teams):
+        # Apps before 1.3.0 don't send the flag and keep today's rule.
+        home, away = test_teams
+        pool, _ = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        now_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+
+        resp = await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": away.id,
+        })
+        assert resp.status_code == 400
+        assert len(await self._picks(db_session, pool.id)) == 1
+
+    @pytest.mark.asyncio
+    async def test_a_played_or_kicked_off_pick_never_moves(self, client, db_session, test_user, test_competition, test_teams):
+        home, away = test_teams
+        pool, saved_id = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        saved = next(p for p in await self._picks(db_session, pool.id) if p.id == saved_id)
+        fixture = await db_session.get(Fixture, saved.fixture_id)
+        fixture.kickoff_time = datetime.now(timezone.utc) - timedelta(minutes=5)  # kicked off, not graded
+        await db_session.commit()
+        now_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+
+        resp = await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": away.id,
+            "move_future_pick": True,
+        })
+        assert resp.status_code == 400
+        assert [p.id for p in await self._picks(db_session, pool.id)] == [saved_id]
+
+        saved = next(p for p in await self._picks(db_session, pool.id) if p.id == saved_id)
+        fixture = await db_session.get(Fixture, saved.fixture_id)
+        fixture.kickoff_time = datetime.now(timezone.utc) + timedelta(days=3)
+        saved.result = PickResultEnum.WIN  # graded
+        await db_session.commit()
+        resp = await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": away.id,
+            "move_future_pick": True,
+        })
+        assert resp.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_the_furthest_ahead_pick_moves(self, client, db_session, test_user, test_competition, test_teams):
+        home, away = test_teams
+        pool, gw28 = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams, limit=2)
+        gw25_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=25)
+        gw25 = (await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": gw25_fixture.id, "team_id": away.id,
+        })).json()["id"]
+        now_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+
+        resp = await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": away.id,
+            "move_future_pick": True,
+        })
+        assert resp.status_code == 201, resp.text
+        ids = {p.id for p in await self._picks(db_session, pool.id)}
+        assert gw25 in ids and gw28 not in ids
+
+    @pytest.mark.asyncio
+    async def test_changing_a_pick_can_take_over_the_future_one(self, client, db_session, test_user, test_competition, test_teams):
+        # Gameweek 19 already has a pick (Man United); change it to Liverpool.
+        home, away = test_teams
+        pool, saved_id = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        now_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+        current = (await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": home.id,
+        })).json()["id"]
+
+        refused = await client.put(f"/picks/{current}", headers=_auth_headers(test_user),
+                                   json={"team_id": away.id, "fixture_id": now_fixture.id})
+        assert refused.status_code == 400
+
+        resp = await client.put(f"/picks/{current}", headers=_auth_headers(test_user),
+                                json={"team_id": away.id, "fixture_id": now_fixture.id, "move_future_pick": True})
+        assert resp.status_code == 200, resp.text
+        picks = await self._picks(db_session, pool.id)
+        assert [(p.id, p.team_id) for p in picks] == [(current, away.id)]
+
+    @pytest.mark.asyncio
+    async def test_a_failed_save_keeps_the_future_pick(self, client, db_session, test_user, test_competition, test_teams):
+        # Gameweek 19 is already picked (no double week), so the new pick is
+        # refused - and the Gameweek 28 pick must still be there.
+        home, away = test_teams
+        pool, saved_id = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        now_fixture = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+        await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": home.id,
+        })
+        resp = await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": now_fixture.id, "team_id": away.id,
+            "move_future_pick": True,
+        })
+        assert resp.status_code == 400
+        assert saved_id in [p.id for p in await self._picks(db_session, pool.id)]
+
+    @pytest.mark.asyncio
+    async def test_a_refused_change_keeps_the_future_pick(self, client, db_session, test_user, test_competition, test_teams):
+        # The move is chosen, then the change is refused for another reason
+        # (Gameweek 20 already has a pick): the Gameweek 28 pick stays.
+        home, away = test_teams
+        pool, saved_id = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        gw19 = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+        gw20 = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=20)
+        current = (await client.post("/picks/", headers=_auth_headers(test_user), json={
+            "pool_id": pool.id, "user_id": test_user.id, "fixture_id": gw19.id, "team_id": home.id,
+        })).json()["id"]
+        # Gameweek 20's pick, put in directly (the team limit would refuse it).
+        db_session.add(Pick(pool_id=pool.id, user_id=test_user.id, team_id=home.id, fixture_id=gw20.id,
+                            competition_id=test_competition.id))
+        await db_session.commit()
+
+        resp = await client.put(f"/picks/{current}", headers=_auth_headers(test_user),
+                                json={"team_id": away.id, "fixture_id": gw20.id, "move_future_pick": True})
+        assert resp.status_code == 400
+        assert saved_id in [p.id for p in await self._picks(db_session, pool.id)]
+
+    @pytest.mark.asyncio
+    async def test_a_pick_never_moves_onto_itself(self, client, db_session, test_user, test_competition, test_teams):
+        # Moving the Gameweek 28 pick itself to Gameweek 19 is a plain change.
+        home, away = test_teams
+        pool, saved_id = await self._pool_with_saved_pick(client, db_session, test_user, test_competition, test_teams)
+        gw19 = await _future_fixture(db_session, test_competition.id, home.id, away.id, gameweek=19)
+        resp = await client.put(f"/picks/{saved_id}", headers=_auth_headers(test_user),
+                                json={"team_id": away.id, "fixture_id": gw19.id, "move_future_pick": True})
+        assert resp.status_code == 200, resp.text
+        picks = await self._picks(db_session, pool.id)
+        assert [(p.id, p.fixture_id) for p in picks] == [(saved_id, gw19.id)]

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List
+from typing import List, Optional
 from datetime import timezone, datetime
 from sqlalchemy import select
 from app.models.competiton_data import Fixture
@@ -28,6 +28,28 @@ def _kickoff_has_passed(kickoff_time: datetime) -> bool:
     if kickoff_time.tzinfo is None:
         kickoff_time = kickoff_time.replace(tzinfo=timezone.utc)
     return kickoff_time <= datetime.now(timezone.utc)
+
+
+async def _movable_pick(db: AsyncSession, team_picks: List[Pick], gameweek: int) -> Optional[Pick]:
+    """Of a player's picks of one team, the one a new pick in `gameweek` can
+    take over (Michael, 2026-12-29): in another gameweek, not graded and not
+    kicked off. If there are several, the furthest ahead. The app names the
+    same one in its "Move your pick?" check."""
+    if not team_picks:
+        return None
+    fixtures = {
+        f.id: f for f in (await db.execute(
+            select(Fixture).where(Fixture.id.in_([p.fixture_id for p in team_picks]))
+        )).scalars().all()
+    }
+    movable = [
+        p for p in team_picks
+        if p.result is None
+        and p.fixture_id in fixtures
+        and fixtures[p.fixture_id].gameweek != gameweek
+        and not _kickoff_has_passed(fixtures[p.fixture_id].kickoff_time)
+    ]
+    return max(movable, key=lambda p: (fixtures[p.fixture_id].gameweek, p.id), default=None)
 
 
 # --- Create a Pick ---
@@ -118,10 +140,14 @@ async def create_pick_route(pick: PickCreate, db: AsyncSession = Depends(get_db)
     )).scalars().all()
 
     if len(previous_team_picks) >= pool.max_picks_per_team:
-        raise HTTPException(
-            status_code=400,
-            detail=f"You've already picked this team the maximum of {pool.max_picks_per_team} times in this pool."
-        )
+        moving = await _movable_pick(db, previous_team_picks, fixture.gameweek) if pick.move_future_pick else None
+        if moving is None:
+            raise HTTPException(
+                status_code=400,
+                detail=f"You've already picked this team the maximum of {pool.max_picks_per_team} times in this pool."
+            )
+        # Freed in the same commit as the new pick is saved.
+        await db.delete(moving)
 
     # 🔟 Save pick
     try:
@@ -173,6 +199,7 @@ async def update_pick_route(
 
     # 3️⃣ Build update dictionary
     updates = {}
+    moving_pick = None  # a pick this one takes over, see _movable_pick
 
     # If they are changing fixture
     if data.fixture_id:
@@ -207,15 +234,19 @@ async def update_pick_route(
             select(Pick).filter(
                 Pick.pool_id == pick.pool_id,
                 Pick.user_id == pick.user_id,
-                Pick.team_id == data.team_id
+                Pick.team_id == data.team_id,
+                Pick.id != pick_id,  # this pick doesn't count against itself
             )
         )).scalars().all()
 
         if len(previous_team_picks) >= pool.max_picks_per_team:
-            raise HTTPException(
-                status_code=400,
-                detail=f"You've already picked this team {pool.max_picks_per_team} times."
-            )
+            moving = await _movable_pick(db, previous_team_picks, fixture.gameweek) if data.move_future_pick else None
+            if moving is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"You've already picked this team {pool.max_picks_per_team} times."
+                )
+            moving_pick = moving
 
     # 4️⃣ Prevent multiple picks in one gameweek (two with a double week on)
     other_gameweek_picks = (await db.execute(
@@ -243,7 +274,9 @@ async def update_pick_route(
                 detail="You've already picked that team this gameweek."
             )
 
-    # 5️⃣ Perform update
+    # 5️⃣ Perform update (freeing a moved pick in the same commit)
+    if moving_pick is not None:
+        await db.delete(moving_pick)
     updated_pick = await update_pick(db, pick_id, updates)
     return updated_pick
 
