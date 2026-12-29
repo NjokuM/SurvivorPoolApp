@@ -75,6 +75,25 @@ SECOND_HALF_GUESS = timedelta(minutes=62)
 # Set from the response headers when the minute's allowance runs out.
 _paused_until: Optional[datetime] = None
 
+# Grading at full time (Michael, 2026-12-26). When the feed says a match has
+# finished, we ask for the usual API-Football sync for its league instead of
+# waiting up to 30 minutes for the smart-sync tick. API-Football (100
+# requests a day, free) usually marks "FT" a few minutes after the whistle,
+# so: first try a little after the feed's full time, so matches ending
+# together share one request; then retry a few times; then leave it to the
+# smart-sync tick. Results still only ever come from API-Football.
+SETTLE_FIRST_DELAY = timedelta(minutes=2)
+SETTLE_RETRY_DELAY = timedelta(minutes=5)
+SETTLE_MAX_ATTEMPTS = 3
+# competition id -> {"due": when to try, "attempts": tries so far}
+_settle: Dict[int, dict] = {}
+_settle_task: Optional["asyncio.Task"] = None
+
+
+def full_time_sync_enabled() -> bool:
+    """FULL_TIME_SYNC=off turns it off (int, to save the shared quota)."""
+    return os.getenv("FULL_TIME_SYNC", "on").lower() != "off"
+
 
 def api_key() -> Optional[str]:
     return os.getenv("FOOTBALL_DATA_API_KEY")
@@ -266,7 +285,7 @@ async def update_live_scores(db: AsyncSession, now: Optional[datetime] = None) -
     team_ids = {f.home_team_id for f in fixtures} | {f.away_team_id for f in fixtures}
     teams = {t.id: t for t in (await db.execute(select(Team).where(Team.id.in_(team_ids)))).scalars().all()}
 
-    updated, unmatched = 0, 0
+    updated, unmatched, finished = 0, 0, set()
     for match in matches:
         if match.get("status") not in LIVE_STATUSES:
             continue
@@ -274,24 +293,97 @@ async def update_live_scores(db: AsyncSession, now: Optional[datetime] = None) -
         if fixture is None:
             unmatched += 1
             continue
+        was_finished = fixture.live_status == "FINISHED"
         if apply_match(fixture, match, now):
             updated += 1
+            if fixture.live_status == "FINISHED" and not was_finished:
+                finished.add(fixture.competition_id)
     await db.commit()
-    return {"status": "ok", "in_play": len(fixtures), "updated": updated, "unmatched": unmatched}
+    return {"status": "ok", "in_play": len(fixtures), "updated": updated, "unmatched": unmatched,
+            "finished_competitions": sorted(finished)}
+
+
+# ---------------------------------------------------------------------------
+# Full time: ask API-Football for the result
+
+def schedule_settle(competition_ids, now: datetime) -> None:
+    """A match in these leagues just finished on the feed. A league already
+    waiting keeps its time, so matches ending together share one request."""
+    for comp_id in competition_ids:
+        _settle.setdefault(comp_id, {"due": now + SETTLE_FIRST_DELAY, "attempts": 0})
+
+
+async def _awaiting_result(db: AsyncSession, comp_id: int, now: datetime) -> bool:
+    """A match the feed has finished that API-Football hasn't yet."""
+    rows = await db.execute(
+        select(Fixture.status).where(
+            Fixture.competition_id == comp_id,
+            Fixture.live_status == "FINISHED",
+            Fixture.kickoff_time >= now - LIVE_WINDOW,
+        )
+    )
+    return any((status or "") not in NOT_PLAYING for status in rows.scalars().all())
+
+
+async def settle_due(db: AsyncSession, now: Optional[datetime] = None) -> List[int]:
+    """Sync and grade each league whose full-time check is due. Returns the
+    leagues synced."""
+    from app.services.scheduler import sync_and_process_competition
+
+    now = now or datetime.now(timezone.utc)
+    synced = []
+    for comp_id in [c for c, job in _settle.items() if job["due"] <= now]:
+        job = _settle[comp_id]
+        job["attempts"] += 1
+        # Book the next try (or give up) *before* trying, so an error can't
+        # leave the job due and spend a request on every loop.
+        if job["attempts"] >= SETTLE_MAX_ATTEMPTS:
+            del _settle[comp_id]  # over to the smart-sync tick
+        else:
+            job["due"] = now + SETTLE_RETRY_DELAY
+        try:
+            await sync_and_process_competition(db, comp_id)
+            synced.append(comp_id)
+            if not await _awaiting_result(db, comp_id, now):
+                _settle.pop(comp_id, None)  # graded
+        except Exception as e:
+            await db.rollback()
+            print(f"✗ Full-time sync for competition {comp_id} failed: {e!r}")
+    return synced
+
+
+async def _settle_in_background():
+    from app.database import async_session
+
+    try:
+        async with async_session() as db:
+            synced = await settle_due(db)
+        if synced:
+            print(f"Full-time sync: {synced}")
+    except Exception as e:
+        print(f"✗ Full-time sync failed: {e!r}")
 
 
 # ---------------------------------------------------------------------------
 # Background loop (started in app.main when the key is set)
 
 async def run_forever():
+    global _settle_task
     from app.database import async_session
 
     while True:
+        result: Dict = {}
         try:
             async with async_session() as db:
                 result = await update_live_scores(db)
                 if result.get("status") == "ok":
                     print(f"Live scores: {result}")
+            if full_time_sync_enabled():
+                schedule_settle(result.get("finished_competitions", []), datetime.now(timezone.utc))
+                # In its own task, so a sync (up to 30s fetching, then
+                # grading) doesn't hold up live scores.
+                if _settle and (_settle_task is None or _settle_task.done()):
+                    _settle_task = asyncio.create_task(_settle_in_background())
         except Exception as e:  # never let the loop die
-            print(f"✗ Live scores failed: {e}")
+            print(f"✗ Live scores failed: {e!r}")
         await asyncio.sleep(POLL_SECONDS)

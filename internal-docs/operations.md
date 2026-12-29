@@ -142,24 +142,25 @@ wrong and fixed.
 - No dashboard exists yet — health is checked manually via `curl` against
   `/docs` (cheap, doesn't touch the DB) and `/competitions/leagues` (touches
   the DB, so a stronger signal that things actually work end-to-end).
-- **Open question, needs verifying:** is anything actually calling
-  `POST /external/football/scheduler/smart-sync` on a schedule? The
-  `railway.toml` comments list options (Railway Cron Service, an external
-  cron like cron-job.org, a GitHub Actions scheduled workflow) but none is
-  confirmed configured. If nothing is calling it, fixture results and
-  missed-pick life loss will never process automatically — someone has to
-  manually hit the endpoint after every gameweek. This is the single most
-  important thing to confirm before relying on the app for a real pool.
-- **Now more urgent:** as of 2026-08-29, `/external/football/scheduler/*`
-  and `/admin/process-results/*` require an `x-cron-secret` header matching
-  the `CRON_SECRET` env var (previously fully open). If something *was*
-  quietly calling these on a schedule, it will start getting 401s after
-  this deploys unless it's updated to send that header — check whatever
-  answers the question above before/right after deploying, not after.
-- RapidAPI quota isn't being tracked anywhere. Worth checking the plan's
-  daily/monthly limits before running a full season sync (5-11 leagues ×
-  3 calls each), and before the smart-sync cron (if configured) starts
-  making frequent calls during live gameweeks.
+- **How results get graded.** An external cron calls
+  `POST /external/football/scheduler/smart-sync` (with `x-cron-secret`)
+  every 30 min on prod and every 15 min on int - seen in the Railway logs,
+  2026-12-26; there's no Railway cron service. Each call that finds a match
+  due fetches that league's whole season from API-Football (1 request,
+  keeps reschedules current) and processes every finished gameweek. On top
+  of that, the live-scores loop asks for the same sync about 2 min after
+  the live feed says a match has finished, retrying every 5 min (max 3)
+  until API-Football says "FT" - so results land a few minutes after the
+  whistle, not up to 30 (or, after a failed sync, 60+). `FULL_TIME_SYNC=off`
+  turns that part off; it's off on int.
+- **API-Football quota: 100 requests a day (RapidAPI free plan), shared by
+  int and prod**, resetting around 17:00 UK time. To save it, smart-sync
+  skips matches the live feed shows in play (updated in the last 5 min) -
+  there's no result to fetch until full time. Matches the feed isn't
+  showing (delayed kick-off, Irish leagues, feed down) sync every tick as
+  before. Rough cost: a few requests per kick-off slot per league. The
+  usage is in the `x-ratelimit-requests-remaining` header of any
+  API-Football response (RapidAPI has no free status call).
 
 ---
 
@@ -167,6 +168,11 @@ wrong and fixed.
 
 Keep this short — just enough to not repeat a mistake.
 
+- **2026-12-26 — results graded an hour late.** The 15:00 PL matches
+  finished ~16:55; the 17:00 smart-sync timed out fetching the season from
+  API-Football (httpx's 5s default; logged as a blank error) and picks were
+  graded at 18:00. Fixed with a 30s timeout and a sync at full time from the
+  live feed (see "How results get graded" above).
 - **2026-12-19 — no live scores on prod.** Live scores (shipped 2026-12-16)
   asked football-data.org for `dateFrom=dateTo=<today>`; its `dateTo` is
   exclusive, so every request returned no matches. The app showed "Live"
