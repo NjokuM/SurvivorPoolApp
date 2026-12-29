@@ -394,3 +394,24 @@ export const picksLeftByTeam = ({ teams, picks, limit, currentGameweek = null })
   return left;
 };
 
+
+// ---- Moving a pick (Michael, 2026-12-29) ----
+
+// With no picks of a team left, a pick in `gameweek` can take over one of
+// that team's picks in another gameweek, if it isn't graded and hasn't
+// kicked off; the furthest ahead if there are several (the server moves the
+// same one). Returns that pick or null.
+export const movablePick = ({ picks, teamId, gameweek, fixturesById, now = new Date() }) => {
+  const movable = picks.filter(
+    (p) =>
+      p.team_id === teamId &&
+      !p.result &&
+      p.gameweek !== gameweek &&
+      fixturesById[p.fixture_id] &&
+      !hasKickedOff(fixturesById[p.fixture_id], now)
+  );
+  return movable.reduce(
+    (best, p) => (!best || p.gameweek > best.gameweek || (p.gameweek === best.gameweek && p.id > best.id) ? p : best),
+    null
+  );
+};

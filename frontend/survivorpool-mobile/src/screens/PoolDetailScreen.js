@@ -35,6 +35,7 @@ import {
   isOut,
   liveStandings,
   liveTeamStandings,
+  movablePick,
   pickScore,
   placesMoved,
   playerRanksAfter,
@@ -232,6 +233,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
 
   // ---- Picks (behaviour unchanged; `saving` drives the button spinner) ----
   const weekPicksFor = (gw) => userPicks.filter((p) => p.gameweek === gw).sort((a, b) => a.id - b.id);
+  const movablePickFor = (teamId, gw) => movablePick({ picks: userPicks, teamId, gameweek: gw, fixturesById, now });
   const isDoubleWeekOn = (gw) => (doubleWeeks.active_gameweeks || []).includes(gw);
   const fixtureStarted = (fixtureId) => {
     const f = fixturesById[fixtureId];
@@ -341,16 +343,27 @@ function PoolDetail({ route, navigation, onCompetition }) {
     // The week's other pick, if this one lands in a double week
     const otherPick = existingPick ? weekPicks.find((p) => p.id !== existingPick.id) : firstPick;
 
+    // No picks of this team left: one in another gameweek can move here
+    // (Michael, 2026-12-29). The server moves the same one.
+    const limit = pool?.max_picks_per_team || 2;
+    const used = userPicks.filter((p) => p.team_id === teamId).length;
+    const moving = used >= limit ? movablePickFor(teamId, gw) : null;
+    const move = moving ? { move_future_pick: true } : {};
+
     const save = {
       run: async () => {
         if (existingPick) {
-          await apiService.updatePick(existingPick.id, { team_id: teamId, fixture_id: fixture.id });
+          await apiService.updatePick(existingPick.id, { team_id: teamId, fixture_id: fixture.id, ...move });
         } else {
-          await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: teamId, fixture_id: fixture.id });
+          await apiService.createPick({ pool_id: poolId, user_id: userId, team_id: teamId, fixture_id: fixture.id, ...move });
         }
       },
       done: () => {
-        if (existingPick) {
+        if (moving) {
+          toast.success('Pick moved', {
+            detail: `${teamFullName(teamId)} for Gameweek ${gw}. Gameweek ${moving.gameweek} needs a new pick.`,
+          });
+        } else if (existingPick) {
           toast.success('Pick changed', { detail: `${teamFullName(teamId)} for Gameweek ${gw}.` });
         } else if (isSecondPick) {
           toast.success('Double week saved', {
@@ -363,6 +376,22 @@ function PoolDetail({ route, navigation, onCompetition }) {
         loadData();
       },
     };
+
+    if (moving) {
+      const name = teamFullName(teamId);
+      confirm({
+        variant: 'primary',
+        title: `Move ${name} to Gameweek ${gw}?`,
+        body: `You’ve picked them for Gameweek ${moving.gameweek}. Moving them leaves Gameweek ${moving.gameweek} without a pick.`,
+        confirmLabel: 'Move pick',
+        errorTitle: 'Couldn’t move your pick.',
+        onConfirm: async () => {
+          await save.run();
+        },
+        onDone: save.done,
+      });
+      return;
+    }
 
     if (otherPick && isDoubleWeekOn(gw) && otherPick.fixture_id === fixture.id) {
       checkSameMatch([otherPick.team_id, teamId], save);
@@ -638,7 +667,13 @@ function PoolDetail({ route, navigation, onCompetition }) {
     barSecondPick = !isEditMode && weekPicksFor(pickGameweek).length > 0;
     const teamName = teamsById[selectedTeam]?.name;
     const firstTeamName = barSecondPick ? teamsById[weekPicksFor(pickGameweek)[0]?.team_id]?.name : null;
-    barLabel = isEditMode
+    // A pick that moves here from another gameweek (design review 2026-12-29).
+    const movesPick =
+      (userPicks.filter((p) => p.team_id === selectedTeam).length >= (pool?.max_picks_per_team || 2)) &&
+      !!movablePickFor(selectedTeam, pickGameweek);
+    barLabel = movesPick
+      ? `Move pick: ${teamName}`
+      : isEditMode
       ? `Change pick to ${teamName}`
       : barSecondPick
         ? `Confirm picks: ${firstTeamName} and ${teamName}`
@@ -726,6 +761,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
   } else if (tab === 'pick') {
     content = (
       <PickTab
+        movablePickFor={movablePickFor}
         pool={pool}
         out={out}
         userPicks={userPicks}

@@ -5,7 +5,9 @@
 // PoolDetailScreen, outside the scroll view.
 //
 // Pick rules: the times-per-team limit, no changes after your pick's match
-// kicks off, and future gameweeks are pickable. A double week's two picks
+// kicks off, and future gameweeks are pickable. A team with none left can
+// still be picked if one of its picks in another gameweek hasn't kicked off:
+// the pick moves here, after a check (Michael, 2026-12-29). A double week's two picks
 // may come from the same match (Michael, 2026-12-16): the app checks it was
 // meant before saving.
 //
@@ -56,6 +58,7 @@ export default function PickTab({
   doubleSelection = [],
   onToggleDoubleWeek,
   onViewTable,
+  movablePickFor = () => null,
   now,
 }) {
   const styles = useStyles();
@@ -92,8 +95,11 @@ export default function PickTab({
     const team = teamsById[teamId] ?? { id: teamId, name: nameOf(teamId) };
     const isSelected = doubleDraft ? doubleSelection.includes(teamId) : selectedTeam === teamId;
     const usedCount = usedTeamIds.filter((id) => id === teamId).length;
-    const isMaxed = usedCount >= limit;
     const isUserPick = weekPicks.some((p) => p.team_id === teamId);
+    // None left, but a pick elsewhere can move here (not in a double-week
+    // draft, which saves its picks together).
+    const moving = usedCount >= limit && !doubleDraft && !isUserPick ? movablePickFor(teamId, gameweek) : null;
+    const isMaxed = usedCount >= limit && !moving;
     const matchStarted = hasKickedOff(fixture, now);
     const blocked = isMaxed || matchStarted || (currentPickStarted && !isUserPick) || isUserPick;
     // While saving, nothing is pressable, but nothing greys out either.
@@ -113,6 +119,9 @@ export default function PickTab({
     } else if (isMaxed) {
       line2 = { text: 'None left', tone: 'muted' };
       spokenState = 'not available, none left';
+    } else if (moving) {
+      line2 = { text: `In GW${moving.gameweek}`, tone: 'default' };
+      spokenState = `none left, your Gameweek ${moving.gameweek} pick can move here`;
     } else if (currentPickStarted) {
       spokenState = 'not available';
     } else if (usedCount > 0) {
@@ -124,7 +133,7 @@ export default function PickTab({
       team.name,
       versusSpoken(fixture, teamId, nameOf),
       formatDayTimeLong(fixture.kickoff_time),
-      !isMaxed && !isUserPick ? `${plural(left, 'pick', 'picks')} left` : null,
+      !isMaxed && !isUserPick && !moving ? `${plural(left, 'pick', 'picks')} left` : null,
       spokenState,
     ]
       .filter(Boolean)
