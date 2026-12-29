@@ -35,18 +35,6 @@ _Last updated: 2026-09-04_
   the test fails. Not a real security issue (the actual verification logic
   is correct), just a bad choice of which character to flip. Quick fix:
   flip a character from the middle of the signature instead.
-- **Scheduler cron status unconfirmed - now more urgent.** See operations.md
-  — if nothing is actually calling `/scheduler/smart-sync` on a timer,
-  results processing and missed-pick penalties never run automatically.
-  As of the endpoint-security pass (2026-08-29), that endpoint (and every
-  other `/external/football/*` and `/admin/process-results/*` route) now
-  *requires* an `x-cron-secret` header matching the `CRON_SECRET` env var —
-  previously these had no auth at all. **Action needed:** confirm
-  `CRON_SECRET` is set in Railway for int/prod, and that whatever calls
-  these endpoints (cron job, Railway scheduled service, or a manual ops
-  script) sends that header - otherwise those calls will start failing
-  with 401 after this deploys, silently breaking automation that may have
-  been working (however unauthenticated) before.
 
 ### Fixed this session (2026-08)
 
