@@ -453,8 +453,45 @@ class TestRemoveGameweekPicks:
         db_session.add(DoubleWeek(pool_id=pool.id, user_id=test_user.id, gameweek=19))
         await db_session.commit()
         resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(test_user))
+        assert resp.status_code == 200, resp.text
         assert resp.json()["double_week_off"] is True
         rows = (await db_session.execute(
             select(DoubleWeek).where(DoubleWeek.pool_id == pool.id).execution_options(populate_existing=True)
         )).scalars().all()
         assert rows == []
+
+    @pytest.mark.asyncio
+    async def test_a_double_week_with_a_played_pick_stays_on(self, client, db_session, test_user, test_competition, test_teams):
+        # One pick has kicked off, the other hasn't: only the unplayed one
+        # goes, and the double week stays on (a second pick can still be added).
+        from app.models.pool import DoubleWeek
+        from sqlalchemy import select
+        home, away = test_teams
+        pool, fixture, played_id = await self._setup(client, db_session, test_user, test_competition, test_teams, has_lives=False)
+        db_session.add(DoubleWeek(pool_id=pool.id, user_id=test_user.id, gameweek=19))
+        later = await _future_fixture(db_session, test_competition.id, away.id, home.id, gameweek=19)
+        db_session.add(Pick(pool_id=pool.id, user_id=test_user.id, team_id=away.id, fixture_id=later.id,
+                            competition_id=test_competition.id))
+        fixture.kickoff_time = datetime.now(timezone.utc) - timedelta(minutes=10)
+        await db_session.commit()
+
+        resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(test_user))
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["double_week_off"] is False
+        assert await self._pick_ids(db_session, pool.id) == [played_id]
+        rows = (await db_session.execute(
+            select(DoubleWeek).where(DoubleWeek.pool_id == pool.id).execution_options(populate_existing=True)
+        )).scalars().all()
+        assert len(rows) == 1
+
+    @pytest.mark.asyncio
+    async def test_non_members_are_refused(self, client, db_session, test_user, test_competition, test_teams):
+        from app.models.user import User
+        pool, _, pick_id = await self._setup(client, db_session, test_user, test_competition, test_teams)
+        outsider = User(userName="outsider", email="outsider@example.com", firstName="O", lastName="T", password="x")
+        db_session.add(outsider)
+        await db_session.commit()
+        resp = await client.delete(f"/picks/pool/{pool.id}/gameweek/19", headers=_auth_headers(outsider))
+        assert resp.status_code == 400
+        assert "not a member" in resp.json()["detail"]
+        assert await self._pick_ids(db_session, pool.id) == [pick_id]
