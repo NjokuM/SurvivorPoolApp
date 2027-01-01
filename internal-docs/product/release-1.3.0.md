@@ -71,16 +71,17 @@ only look.
 - [ ] Light mode: a white logo-style picture keeps a visible edge.
 
 ### Pinning
-- [ ] With more than three pools, pin one from All pools (pin button): it
-      shows first on Home with a small pin by its name.
+- [ ] With more than three pools, pin one from All pools (pin button): the
+      row stays where it is, and the pool shows first on Home with a small
+      pin by its name.
 - [ ] Pin four: all four show on Home.
 - [ ] Hold a Home card: pins / unpins, with a toast.
 - [ ] Pins survive signing out and in (they're stored on the server).
 - [ ] VoiceOver: the All pools row and the Home card offer Pin / Unpin.
 
 ### Reporting
-- [ ] As a member of a pool with a picture, Info tab: Report picture, then
-      Report in the sheet: "Report sent" toast.
+- [ ] As a member of a pool with a picture, Info tab: Report pool picture
+      (above Leave pool), then Report in the sheet: "Report sent" toast.
 - [ ] Hold another player's photo in the Info tab's player list: Report
       photo, then Report.
 - [ ] No Report option on your own photo.
@@ -91,6 +92,7 @@ only look.
 - [ ] Full backend suite and app tests pass on `main` after the merges.
 - [ ] Set `REPORTS_NOTIFY_USER_ID` on prod (Michael's user id) so reports
       reach his phone.
-- [ ] App Review notes: mention that members can report pool pictures and
-      profile photos, and that reports are reviewed (guideline 1.2).
+- [ ] App Review notes: "Members can report content: Info tab > Report pool
+      picture; Info tab > hold a player's photo > Report photo. Reports are
+      reviewed within a day." (guideline 1.2)
 - [ ] After approval: set `APP_IOS_LATEST=1.3.0` on prod.

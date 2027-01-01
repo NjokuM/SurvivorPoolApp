@@ -348,6 +348,8 @@ Semantic name is what screens pass to `<Icon name=... />`. Component is the `pho
 | `qrCode` | `QrCodeIcon` | regular; Info "Show QR code" row |
 | `share` | `ExportIcon` (iOS) / `ShareNetworkIcon` (Android) | regular |
 | `copy` | `CopyIcon` | regular |
+| `pin` | `PushPinIcon` | regular `textSecondary` as the All pools toggle, fill `brandText` when pinned; fill `textTertiary` at `xs` as the pinned marker on a Home card |
+| `report` | `FlagIcon` | regular; Info "Report pool picture" row (neutral `TintIcon`), "Report photo" in the avatar viewer (`onBrand`) |
 | `survivor` | `HeartbeatIcon` | Survivor format; `lives` |
 | `competition` (fallback when no crest) | `SoccerBallIcon` | regular |
 | `players` | `UsersThreeIcon` | regular |
@@ -750,7 +752,7 @@ Full build spec in `specs/toast-and-confirm-sheet.md`. Summary:
 ### 7.10 ConfirmSheet
 
 Full build spec in `specs/toast-and-confirm-sheet.md`. Summary:
-- **Use:** only before destructive or irreversible actions: leave pool, delete pool, delete account, and an admin action that removes data. Not for normal actions, which are made reversible instead.
+- **Use:** only before destructive or irreversible actions: leave pool, delete pool, delete account, and an admin action that removes data. Not for normal actions, which are made reversible instead. The few agreed non-destructive confirmations (move a pick, both teams from one match, report a picture) use `variant: 'primary'`: `primary` button instead of `destructive` (voice.md section 8).
 - **Anatomy:** scrim, bottom sheet on `surfaceRaised`, top corners `radius.lg`. Content: title `title3`, body `body` `textSecondary`, optional "what you lose" rows, optional type-to-confirm field, inline error, then stacked buttons: `destructive` large, `secondary` large "Cancel".
 - **States:**
   - Default.
@@ -831,6 +833,7 @@ Fixes the everywhere-identical big-number-over-tiny-caps tile (T4).
   - One fill colour for everyone. No rainbow of per-user colours.
 - **States:** loading is a `skeleton` circle.
 - **Hold to view** (`HoldToViewAvatar` in `AvatarViewer.js`, Michael 2026-12-18): on Profile, holding your photo opens a full-screen viewer: the photo grows into a large circle (screen width − 64, max 320) over `overlayStrong`; a tap anywhere closes it (not release, which iOS can cancel). Without a photo it's a plain Avatar. Reduce motion: fade only. Profile's top row (photo, name) is not a link; Edit profile is its own row.
+- **Report photo** (App Store guideline 1.2, Michael 2027-01-01): where the viewer opens on another player's photo (Info tab player list), a text button sits `space.xl` under the name: `report` icon `xs` + "Report photo" `subhead`, both `onBrand`, 44pt tall. It closes the viewer and opens the report sheet (voice.md section 8). Never on your own photo. With the button the backdrop isn't one "Close photo" element; VoiceOver closes it with the escape gesture.
 - **Pools are never circles.** A pool's picture is a `PoolMark` rounded square (7.21), so a pool never reads as a person.
 - **Accessibility:** decorative next to a visible name; otherwise `accessibilityRole="image"` with the username.
 
@@ -915,6 +918,7 @@ Ships in the same build as the 2026-12-18 fixes.
 - Player count appears once, in the players section heading ("8 players"), not again in the rules or a subtitle.
 - Delete pool (admin) and Leave pool (others) are destructive `ListRow`s with `TintIcon tone="danger"` (`deleteAccount` / `signOut` glyphs) and `dangerText` titles, each opening a `ConfirmSheet`.
 - **Pool picture (admin only, Michael 2027-01-01):** a `ListGroup` "Pool picture" after Double weeks and before Invite code, with one row: leading `PoolMark` at 32 (the picture, or the format glyph at 26 to match the other rows' `TintIcon`), title "Add picture" / "Change picture", chevron. While uploading or removing, the chevron is replaced by a small `ActivityIndicator` (`textTertiary`) and the row isn't pressable; the title keeps its colour. Footer: "Everyone in the pool sees it next to the pool’s name." Tapping opens the photo chooser titled "Pool picture": Take photo / Choose photo / Remove picture (destructive, only with a picture) / Cancel. System action sheet on iOS, `OptionsSheet` on Android. No confirmation before Remove: it is undone by choosing a picture again. Toasts in voice.md section 5.
+- **Report pool picture (members, not the admin, only when the pool has a picture; Michael 2027-01-01, App Store guideline 1.2):** one `ListRow` in the last group, directly above Leave pool: `TintIcon` `report` (neutral), title "Report pool picture" in `textPrimary`, no chevron (it opens a sheet). Not its own "Pool picture" group: a section whose only job is reporting makes every pool picture look suspect. Opens the primary `ConfirmSheet` in voice.md section 8; on success the toast "Report sent".
 
 ### 7.21 PoolMark
 
@@ -925,6 +929,18 @@ Ships in the same build as the 2026-12-18 fixes.
 - **Sizes in use:** Home pool card 36 (40 large), All pools rows 32, Finished pools rows 24, Info tab row 32, Join screen 56. The glyph fallback draws at the same size, except in a `ListRow` next to other icons, where it matches `TintIcon` (26 in a 32 box).
 - **Accessibility:** decorative; the pool name is always next to it.
 - **Not yet:** the pool screen header (`ScreenHeader`) shows the name only. See 9.
+
+---
+
+### 7.22 Pinned pools (Michael, 2027-01-01)
+
+"So they always show on my screen without me having to dig deeper." Pins are stored on the server per user.
+- **Order:** pinned pools first, oldest pin first; then pools needing a pick, soonest deadline first; then the rest in server order (`orderPools`). Home shows every pinned pool, even past three; "See all" shows while any pool is hidden.
+- **All pools row:** trailing `IconButton` `pin` (`sm`, `inline`) between the status pill and the chevron. Unpinned: regular, `textSecondary`. Pinned: fill, `brandText` (the same on-state rule as tabs). Label "Pin {pool} to Home" / "Unpin {pool} from Home". The list does not re-sort while the screen is open: a tapped row stays under the finger, and the new order shows on the next load (pull to refresh or coming back). No toast here; the icon's fill is the feedback. Footer under the group: "Pinned pools show first on Home. You can also hold a pool on Home to pin or unpin it."
+- **Home card:** a pinned card shows `pin` fill `xs` `textTertiary` before the subtitle, `space.xxs` gap. Holding the card (400 ms) pins or unpins it and shows a success toast (voice.md section 5), because the card moves or leaves Home.
+- **Accessibility:** both offer a custom action "Pin to Home" / "Unpin from Home"; the label adds "pinned".
+- **Errors:** the change shows straight away and is put back on failure, with the error toast "Couldn’t pin the pool" / "Couldn’t unpin the pool" and the mapped reason.
+- **Small screens:** on iPhone SE the pill, pin and chevron leave the name about 90pt; names truncate with an ellipsis on one line, the pin never wraps or shrinks.
 
 ---
 
