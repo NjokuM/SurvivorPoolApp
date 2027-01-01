@@ -114,7 +114,7 @@ export default function AllPoolsScreen({ route, navigation }) {
     );
   } else {
     body = (
-      <ListGroup footer="Pinned pools show first on Home. You can also hold a pool on Home to pin or unpin it.">
+      <ListGroup footer="Pinned pools show first on Home. You can also hold a pool on Home for its options.">
         {pools.map((pool) => {
           const status = poolStatus(pool, now);
           const pill = pillFor(status, pickUrgent(pool, now), pool.preview?.pickedTone);

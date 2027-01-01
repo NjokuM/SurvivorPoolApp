@@ -14,7 +14,8 @@
 //   large     show the preview
 //   index     position in the list, for the staggered entrance
 //   onPress
-//   onTogglePin  pin / unpin to Home (hold the card, or the VoiceOver action)
+//   onOptions    hold the card: opens the pool's options (usePoolOptions)
+//   onTogglePin  pin / unpin to Home (the VoiceOver action, named already)
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import useReduceMotion from '../hooks/useReduceMotion';
@@ -40,7 +41,7 @@ const PILLS = {
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
-export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, onTogglePin, now = new Date() }) {
+export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, onOptions, onTogglePin, now = new Date() }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
@@ -106,7 +107,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
     >
       <Pressable
         onPress={onPress}
-        onLongPress={onTogglePin ? () => onTogglePin(pool) : undefined}
+        onLongPress={onOptions ? () => onOptions(pool) : undefined}
         delayLongPress={400}
         onPressIn={() => pressTo(0.98)}
         onPressOut={() => pressTo(1)}

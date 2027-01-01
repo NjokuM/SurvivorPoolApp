@@ -17,6 +17,7 @@ import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PoolCard from '../components/PoolCard';
 import usePinPool from '../hooks/usePinPool';
+import usePoolOptions from '../hooks/usePoolOptions';
 import { Skeleton } from '../components/Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { pickUrgent, poolStatus } from '../utils/myPools';
@@ -32,8 +33,9 @@ export default function MyPoolsScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [user, setUser] = useState(null);
   const [pools, setPools] = useState([]);
-  // Hold a card to pin or unpin it (Michael, 2027-01-01).
+  // Hold a card for its options, e.g. Pin to Home (Michael, 2027-01-01).
   const togglePin = usePinPool(setPools, { announce: true });
+  const poolOptions = usePoolOptions({ onTogglePin: togglePin });
   const [loadError, setLoadError] = useState(null);
 
   const loadData = useCallback(
@@ -197,6 +199,7 @@ export default function MyPoolsScreen({ route, navigation }) {
                 index={index}
                 now={now}
                 onPress={() => openPool(pool)}
+                onOptions={poolOptions.open}
                 onTogglePin={togglePin}
               />
             );
@@ -218,6 +221,7 @@ export default function MyPoolsScreen({ route, navigation }) {
         {header}
         {body}
       </ScrollView>
+      {poolOptions.sheet}
     </View>
   );
 }
