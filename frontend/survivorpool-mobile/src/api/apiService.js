@@ -322,14 +322,78 @@ export const removeAvatar = async () => {
   }
 };
 
-// Full URL of a user's (or leaderboard row's) photo, or undefined. The URL
-// is signed by the server and changes with every new photo, so it can be
-// cached; it needs no auth header.
-export const avatarUri = (userOrEntry) => {
-  const path = userOrEntry?.avatar_url;
+// Full URL for a signed image path from the server, or undefined.
+const imageUri = (path) => {
   if (!path) return undefined;
   return /^https?:/.test(path) ? path : `${API.defaults.baseURL.replace(/\/$/, '')}${path}`;
 };
+
+// Full URL of a user's (or leaderboard row's) photo, or undefined. The URL
+// is signed by the server and changes with every new photo, so it can be
+// cached; it needs no auth header.
+export const avatarUri = (userOrEntry) => imageUri(userOrEntry?.avatar_url);
+
+// ==================== POOL PICTURE ====================
+// Michael, 2027-01-01. The pool's admin sets a picture that replaces the
+// format icon. Same square JPEG as profile photos; both calls resolve to
+// { image_url } (null after removing).
+export const uploadPoolImage = async (poolId, base64Jpeg) => {
+  try {
+    const res = await API.put(`/pools/${poolId}/image`, { image: base64Jpeg });
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+export const removePoolImage = async (poolId) => {
+  try {
+    const res = await API.delete(`/pools/${poolId}/image`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// ==================== PIN TO HOME ====================
+// Michael, 2027-01-01. Pinned pools always show on Home, first. Both resolve
+// to { pool_id, pinned_at } (null after unpinning).
+export const pinPool = async (poolId) => {
+  try {
+    const res = await API.put(`/pools/${poolId}/pin`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+export const unpinPool = async (poolId) => {
+  try {
+    const res = await API.delete(`/pools/${poolId}/pin`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// ==================== REPORTS ====================
+// Michael, 2027-01-01 (App Store guideline 1.2). kind 'pool_image' with
+// poolId, or 'avatar' with userId (the player whose photo it is).
+export const reportPicture = async ({ kind, poolId, userId, reason }) => {
+  try {
+    const body = { kind };
+    if (poolId != null) body.pool_id = poolId;
+    if (userId != null) body.user_id = userId;
+    if (reason) body.reason = reason;
+    const res = await API.post('/reports', body);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// Full URL of a pool's (or invite preview's) picture, or undefined.
+export const poolImageUri = (poolOrInvite) => imageUri(poolOrInvite?.image_url);
 
 export const updateProfile = async (updates) => {
   try {
@@ -452,6 +516,8 @@ export const getUserPoolsWithDetails = async (userId) => {
             eliminated_gameweek: stats.eliminated_gameweek,
             rank: userRank,
           },
+          // When you pinned it to Home, or null (Michael, 2027-01-01).
+          pinned_at: stats.pinned_at ?? null,
           currentGameweek,
           earliestKickoff,
           hasCurrentPick: !!userCurrentPick,
@@ -1041,7 +1107,20 @@ export const getHomeScreenData = async (userId, poolId) => {
   };
 };
 
+// Latest and minimum app versions per platform, for the "Update
+// available" prompt (Michael, 2026-12-22). Null on any failure: the prompt
+// just doesn't show.
+export const getAppVersion = async () => {
+  try {
+    const res = await API.get('/app-version');
+    return res.data;
+  } catch (e) {
+    return null;
+  }
+};
+
 export default {
+  getAppVersion,
   login,
   signup,
   loginWithGoogle,
@@ -1061,6 +1140,12 @@ export default {
   uploadAvatar,
   removeAvatar,
   avatarUri,
+  uploadPoolImage,
+  removePoolImage,
+  poolImageUri,
+  pinPool,
+  unpinPool,
+  reportPicture,
   joinPool,
   joinPoolByCode,
   getInvite,

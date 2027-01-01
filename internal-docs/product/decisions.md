@@ -2,7 +2,7 @@
 
 Every product decision, newest first. Never delete a decided entry: if one is reversed, mark it "Superseded by YYYY-MM-DD" and add the new one above it.
 
-_Last updated: 2026-12-13_
+_Last updated: 2027-01-01_
 
 ---
 
@@ -12,28 +12,34 @@ Most blocking first.
 
 | # | Question | Options | Recommendation | Asked | Blocks |
 |---|---|---|---|---|---|
-| W10 | When and how to decide whether the redesign ships (go / no-go) | (a) Decide once the core screens (Pool summary, Make Pick, Table, Sign in, Create Pool) are rebuilt on the branch and tested on his phone, target 2027-04-15, latest 2027-04-30 / (b) decide later and let the August 2027 launch slip / (c) drop the redesign and launch on today's design | (a), product-manager: after 2027-04-30 the merge, store release and the 14-day Play closed test no longer fit before 2027-08-01 | Raised by product-manager 2026-12-13 | Any merge to `main`, every store release, the Play closed test on the new build, the August 2027 launch |
-| W11 | Approve the five prototypes (with his review applied) and the foundation behaviour seen in the combined phone build | Approve / ask for changes. The phone build shows: toasts and sheets instead of system alerts, inline form errors, one-sheet delete account with type-to-confirm, double week turning on and off straight away with an Undo toast (toast spec 5.6), Terms hidden until the hosted page exists | Approve after the phone test, product-manager. Feedback was given 2026-12-13 but an explicit sign-off is not recorded, and screen rebuilds wait on it (design before build) | Raised by product-manager 2026-12-13 | Phase 3a screen rebuilds |
-| W12 | Does the no-merge rule cover an urgent fix to the live app or backend | (a) No exceptions / (b) urgent production fixes may go to `main` one at a time with his OK | (b), product-manager: friends' pools run on prod all season, and `main` is the only route to prod | Raised by product-manager 2026-12-13 | Nothing today; matters the first time prod breaks |
-| W13 | Old app signup gap: the backend's 8-character signup rule went live on 2026-12-13 (merged before the no-merge rule), but the app fix stays on a branch, so 1.1.0 still lets people type 6-7 characters and then shows "Request failed with status code 400" | (a) Accept until the next store release / (b) revert the backend check / (c) release the password app fix on its own | (a), product-manager: friends' pools rarely sign up new people and it does not crash; 1.1.0 already shows the same text for "Email already in use" | Raised by product-manager 2026-12-13 | Nothing; a new friend signing up with a short password sees a poor message |
+| W14 | Build blocking another user before the public launch (App Store guideline 1.2 asks for reporting and blocking of user content; 1.3.0 only reports pictures) | (a) Schedule it, with usernames and pool names counted as user content too, before the launch build / (b) launch with reporting only | (a), product-manager: cheaper than a rejection on the launch build. Needs a design first | Raised 2027-01-01 (from the reporting review) | Launch build submission (target 2027-07-16) |
 | W6 | Which "Irish league" is the launch target | League of Ireland (season runs Feb-Nov, so the 2027 season starts before the redesign is ready) / NIFL Premiership (Aug-May, same calendar as the Premier League) | Treat August 2027 as the launch for both; Irish pools join when their next season starts. Not urgent | Raised by product-manager 2026-12-12 | Which competitions are curated for launch (CP3), store listing wording |
 
 ---
 
 ## Decided
 
+### 2027-01-01
+
+- **Pool pictures.** The pool's admin can choose a picture that replaces the format icon (heart / table) wherever the pool appears. Built, reviewed and design-reviewed on `feat/pool-picture`; waiting for Michael's phone test. Ships in 1.3.0. Affects: Home, All pools, Finished pools, invite Join screen, Info tab.
+- **Pin pools to Home.** Michael: "my pools is showing the ones I pin, or the most relevant to me... so they always show on my screen without me having to dig deeper." Pinned pools show first on Home and always show, even past three; pin from All pools or from the Home card's hold menu. Built on `feat/pin-pools`; ships in 1.3.0.
+- **A hold never acts on its own.** Holding a Home card opens named options instead of pinning straight away: "a lot of people are oblivious to things like that". Only Pin / Unpin today; more pool actions go in the same sheet later. General rule for every hidden gesture (`design-system.md` 7.22). Built on `feat/report-pictures` (`902fbf7`).
+- **Members can report a pool picture or another player's photo** (App Store guideline 1.2). Reviewed through `/admin/reports` with the cron secret (`operations.md`, "Reviewing reported pictures"). Built on `feat/report-pictures`; ships in 1.3.0. Still open for the public launch: blocking users (W14), usernames and pool names as user content, and `GET /pools` exposing every pool (`backlog.md`).
+- **A maintained list of everything in a release and what to test.** Michael: "it's important to remember what will need to be tested". For 1.3.0 it is `internal-docs/product/release-1.3.0.md` (on `feat/report-pictures` until merged); keep it current as work lands.
+- **Open questions closed as stale:** W10 (redesign go / no-go), W11 (prototype sign-off), W12 (urgent fixes under the no-merge rule) and W13 (old-app signup gap) were settled by the 2026-12-18 merge and the 1.2.0 release.
+
 ### 2026-12-18
 
 - **Pool members can see each other's picks before kickoff - intended.** Michael: "the app is exactly how it intends to be." Don't hide picks until kickoff. Affects: Summary, privacy policy wording ("other players can see your picks").
 - **Legal pages live on GitHub Pages** (`docs/`): privacy policy and support updated, terms of use added and shown in Profile (2026-12-18). Move them with the domain later.
-- **Redesign merged to `main` and shipped to TestFlight as 1.2.0 (10)** (merge `b8e1478`, build bump `db561f8`). Michael: "If everything is good by your standards, then let's get this merged and start the test flight build." Ends the 2026-12-13 no-merge rule. Includes the Expo SDK 58 upgrade so App Store builds use Xcode 27 (Apple's ITMS-90725 warning, deadline April 2027).
+- **Redesign merged to `main` and shipped to TestFlight as 1.2.0 (10)** (merge `b8e1478`, build bump `db561f8`). Michael: "If everything is good by your standards, then let's get this merged and start the test flight build." Ends the 2026-12-13 no-merge rule, which is superseded by 2026-12-18. Includes the Expo SDK 58 upgrade so App Store builds use Xcode 27 (Apple's ITMS-90725 warning, deadline April 2027).
 - **Icons: no tinted tiles anywhere.** Michael: the tiles "give a bit of an AI vibe". Icons are drawn on their own in their colour; list-row icons are 80% of the old tile size, pool-card format icons full size. Affects: Home, All pools, Profile, Info, New pool.
 - **Survivor pools use the red heart (heartbeat) icon; points pools use the podium with a ball** (option I from the icon options page, chosen for points pools, not competitions). The competition icon stays the plain ball for now.
 - **List rows fade to 70% on press** (the original Profile behaviour) instead of a grey overlay; the shared pressed overlay is 12% light / 16% dark so buttons visibly respond (accessibility).
 
 ### 2026-12-13
 
-- **Standing rule: commit to branches, merge nothing to `main` until Michael says otherwise.** Michael: "you can commit work, but do not merge anything to main. This project could be complete bust, and we are just trying to see if a redesign is the solution." All redesign work stays on branches: `feat/redesign-foundation`, the password app fix (`fix/password-rule-app`) and the new app icon (`feat/app-icon-ball-in-pool`). The icon branch was merged into `feat/redesign-foundation` (`a36dc22`), not into `main`; `main` stays at `187e069`. Because merging to `main` deploys int and prod, nothing reaches prod or the stores until he decides the redesign is worth shipping (W10). Affects: the whole roadmap (Phase 2 no longer ships to the friends' pools; Phase 3 and 4 dates now hang on the go/no-go), the `/ship` and `/release` workflows, the August 2027 launch.
+- **Superseded by 2026-12-18. Standing rule: commit to branches, merge nothing to `main` until Michael says otherwise.** Michael: "you can commit work, but do not merge anything to main. This project could be complete bust, and we are just trying to see if a redesign is the solution." All redesign work stays on branches: `feat/redesign-foundation`, the password app fix (`fix/password-rule-app`) and the new app icon (`feat/app-icon-ball-in-pool`). The icon branch was merged into `feat/redesign-foundation` (`a36dc22`), not into `main`; `main` stays at `187e069`. Because merging to `main` deploys int and prod, nothing reaches prod or the stores until he decides the redesign is worth shipping (W10). Affects: the whole roadmap (Phase 2 no longer ships to the friends' pools; Phase 3 and 4 dates now hang on the go/no-go), the `/ship` and `/release` workflows, the August 2027 launch.
   - Already live before the rule: the backend 8-character signup check (`f49236f`) and the goals-scored tiebreak (`5ed0fe0`), both merged to `main` 2026-12-13. Consequence for the old app: W13.
 - **Prototype review (https://claude.ai/artifact/B5dj62GkUtoLHkAAjvyYCw), feedback applied to the prototype and the screen specs** (`internal-docs/design/specs/screens/`, commits `f4fd724`, `cff457f` on `feat/redesign-foundation`):
   - Rank shows the position only: "1st", not "1st of 8". Affects: Pool summary, Table.

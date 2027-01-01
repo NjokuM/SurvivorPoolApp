@@ -39,6 +39,7 @@ Version 1, 2026-12-12. Updated 2026-12-18 (format names, middle-dot metadata, em
 | Help | Help & FAQ, FAQ | |
 | Terms of use | Terms of Service | Links to the hosted page. |
 | Try again | Retry, Please try again | |
+| picture (a pool's), photo (a person's) | pool image, logo, icon, avatar, pool photo | "Pool picture" for the image that stands for a pool (Michael, 2027-01-01); "Profile photo" for a person. The sources in the chooser stay "Take photo" / "Choose photo" for both; the remove option names the thing: "Remove picture" / "Remove photo". Rows and buttons: "Add picture" / "Change picture", matching "Add photo" / "Change photo". |
 
 Team names: shown exactly as they are today (Michael, 2026-12-12). Full names stay full names, 3-letter codes stay codes. In sentences (toasts, push, email) use the full name from the API.
 
@@ -94,6 +95,14 @@ Examples:
 | Pool deleted | PL Pool deleted | - | - |
 | Profile saved | Profile saved | - | - |
 | Password changed | Password changed | - | - |
+| Profile photo set or removed | Profile photo updated / Profile photo removed | - | - |
+| Profile photo failed | Couldn’t save your photo / Couldn’t remove your photo | (mapped reason) | - |
+| Pool picture set or removed (admin) | Pool picture updated / Pool picture removed | - | - |
+| Pool picture failed (admin) | Couldn’t save the picture / Couldn’t remove the picture | (mapped reason) | - |
+| Camera or library couldn't open | Couldn’t open your photos | Allow camera access for Survivor Pool in Settings. (only our own messages, never a library error) | - |
+| Pool pinned or unpinned (holding a Home card) | PL Pool pinned / PL Pool unpinned | - | - |
+| Pin failed | Couldn’t pin the pool / Couldn’t unpin the pool | (mapped reason) | - |
+| Picture or photo reported | Report sent | Thanks for letting us know. | - |
 | Notification setting failed | Couldn't update notifications | Check your connection and try again. | - |
 | Pick failed, offline | Couldn't save your pick | Check your connection and try again. | - |
 | Admin saved a pick | Pick saved for nosa | nosa now has 37 points. | - |
@@ -219,7 +228,7 @@ The Table has no empty state (Michael, 2026-12-18): before any results the Playe
 
 Only before destructive or irreversible actions. Normal actions (picking, a double week) are not confirmed; they are made reversible.
 
-One agreed exception (Michael, 2026-12-29): moving a pick from another gameweek, because it leaves that gameweek empty. It uses the primary (not destructive) sheet.
+Agreed exceptions, all on the primary (not destructive) sheet: moving a pick from another gameweek, because it leaves that gameweek empty (Michael, 2026-12-29); picking both teams from one match; reporting a picture or photo, because it goes to a person (2027-01-01).
 
 **Structure:**
 - Title: the question as a short statement, "Leave PL Pool?"
@@ -233,6 +242,8 @@ One agreed exception (Michael, 2026-12-29): moving a pick from another gameweek,
 | Delete pool (admin) | Delete PL Pool? | This removes the pool for all 8 players, with every pick and result. It can't be undone. | Delete pool | |
 | Delete account | Delete your account? | This deletes your account, every pool you're admin of, and all your picks and stats. It can't be undone. | Delete account | Type-to-confirm: label "Type {username} to confirm". One sheet, no second confirmation. |
 | Move a pick | Move Liverpool to Gameweek 19? | You’ve picked them for Gameweek 28. Moving them leaves Gameweek 28 without a pick. | Move pick | Primary sheet. Error: "Couldn’t move your pick." |
+| Report a pool picture | Report this picture? | We’ll look at it and take it down if it’s offensive. The admin won’t know who reported it. | Report | Primary sheet (nothing of the user's is lost, but it sends a report to a person, so it is confirmed). Error: "Couldn’t send the report." |
+| Report a player's photo | Report nosa’s photo? | We’ll look at it and take it down if it’s offensive. They won’t know who reported it. | Report | As above. |
 | Admin: replace a double-week pick | Replace both picks for Gameweek 15? | Saving changes nosa's points for the whole season. | Save picks | Only if the admin flow still needs it after the double-week branch merges. |
 
 Error inside a sheet (shown above the buttons): "Couldn't leave the pool. Check your connection and try again."

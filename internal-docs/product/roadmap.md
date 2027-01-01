@@ -2,15 +2,24 @@
 
 Goal: strangers can find, install and run a pool on iOS and Android for the start of the 2027-28 season, and the app looks professional "but not over the top" (decisions 2026-12-12).
 
-_Last updated: 2026-12-13_
+_Last updated: 2027-01-01. Phases 1-3 below still describe the plan from before the redesign merged on 2026-12-18 and need a full refresh._
 
-**Standing rule (2026-12-13): commit to branches, merge nothing to `main`.** Michael: "you can commit work, but do not merge anything to main. This project could be complete bust, and we are just trying to see if a redesign is the solution." Merging to `main` deploys int and prod, so nothing reaches prod, the friends' pools or the stores until Michael decides the redesign is worth shipping (go / no-go, `decisions.md` W10). `main` is at `187e069`. All redesign work lives on `feat/redesign-foundation` (which now includes `fix/password-rule-app` and `feat/app-icon-ball-in-pool`) or on branches off it, and is tested through phone builds only.
+**Current state (2027-01-01).** The no-merge rule ended 2026-12-18: the redesign merged to `main` and went out as 1.2.0 (iOS build 13, submitted 2026-12-21). Small changes merge straight away; multi-screen work waits on its branch for Michael's review (CLAUDE.md, 2026-12-18).
 
-**What this means for August 2027**
-- The launch now hangs on one decision: go / no-go on the redesign. Working back from the store dates below, the latest go is **2027-04-30**. Target **2027-04-15**, once the core screens are rebuilt on the branch and tested on his phone.
-- The quick wins (toasts, sheets, copy, password fix, new icon) no longer reach the friends' pools this season, so there is no real-pool feedback before launch; only Michael's phone tests.
-- Going live becomes one large merge of months of work rather than many small ones. It needs a full backend-change review and an old-app compatibility check, and is planned as its own item in Phase 4.
-- If the answer is no-go, the branches stay unmerged and the August launch would be on today's design (or not at all). That is a new decision at that point.
+## Release 1.3.0 (next store build)
+
+What's in it and what to test: `internal-docs/product/release-1.3.0.md` (on `feat/report-pictures` until merged). Merge order: OTA -> rating -> pool pictures -> pinning -> reporting. Needs a new build (new native modules), so ask before starting it and say which of the month's 15 it is.
+
+| Item | Status | Owner | Size | Depends on | Link |
+|---|---|---|---|---|---|
+| Apple Developer Program: the App Store listing disappeared in all countries on 2027-01-01, most likely a lapsed membership (unconfirmed). Michael is renewing. Confirm the listing is back before submitting | Blocked (blocks the 1.3.0 submission) | Michael | S | Renewal | - |
+| Move a pick, Remove pick, saved-gameweek labels | Shipped to `main` (server live); app reaches players in 1.3.0 | frontend-engineer, backend | - | - | `main` |
+| EAS Update and "Update available" prompt | Done on branch | frontend-engineer, backend | M | - | `feat/ota-updates-and-update-prompt` |
+| Rating prompt after a win; slower live-chip pulse | Done on branch | frontend-engineer | S | OTA branch | `feat/rating-prompt` |
+| Pool pictures (admin picks one; replaces the format icon) | Waiting on Michael: phone test. Reviewed and design-reviewed | frontend-engineer, backend | M | - | `feat/pool-picture` |
+| Pin pools to Home (pinned first, always shown; hold a Home card for named options) | Done on branch, design-reviewed; phone test with the build | frontend-engineer, backend | M | Pool pictures | `feat/pin-pools`, hold menu on `feat/report-pictures` |
+| Report a pool picture or a player's photo (guideline 1.2), reviewed via `/admin/reports` | Done on branch; phone test with the build. Set `REPORTS_NOTIFY_USER_ID` on prod before submitting | frontend-engineer, backend | M | Pinning | `feat/report-pictures` |
+| Phone build, test list ticked, merges, submit | Not started | main session, Michael | S | All above, Apple membership | `release-1.3.0.md` |
 
 **Key dates**
 - Premier League 2027-28 starts mid-August 2027 (exact fixture date not published yet; check when the fixture list comes out in June 2027).
@@ -37,7 +46,6 @@ Goal: Michael approves how the app will look before anything visual is built. Ah
 | `design-system.md` 4.6 updated to the new app icon and login mark (W8, W9) | Done on branch 2026-12-13 (`9943ac1`); the design system page itself still to update | product-designer | S | - | `feat/redesign-foundation` |
 | Five screen specs: Pool summary, Make Pick, Table + Player picks, Sign in, Create Pool | Done on branch 2026-12-13 (`2049597`), review applied (`f4fd724`, `cff457f`) | product-designer | L | - | `internal-docs/design/specs/screens/` on `feat/redesign-foundation` |
 | Prototypes of the five screens | Reviewed by Michael 2026-12-13; feedback applied (position-only rank, fixed column grids, 28pt icon slot, row padding; crests are stand-ins). Decided: Make Pick list, Points default, no "=" for teams | product-designer | L | - | https://claude.ai/artifact/B5dj62GkUtoLHkAAjvyYCw |
-| Michael signs off the prototypes and the foundation behaviour | Waiting on Michael (W11), with the combined phone build | Michael | S | Combined phone build | `decisions.md` W11 |
 | Double-week player flow (Make Pick section 2.3.C) | Not started: to be designed with Michael; parked since 2026-12-12 (W4) | product-designer, Michael | M | A conversation about the intended behaviour | `backlog.md`, `specs/screens/make-pick.md` 2.3.C |
 
 ## Phase 2 - Foundation on the redesign branch (done on branch 2026-12-13; not shipped)
@@ -67,7 +75,6 @@ Goal: the five prototyped screens rebuilt from shared components on `feat/redesi
 | Table + Player picks + Team picks: players show the backend rank with "=1"; teams show plain positions, never "=" | Not started | frontend-engineer | M | Components, W11; backend tiebreak is already live | P9, S2, T5, L6, E5 |
 | Sign in, signup, forgot password; login mark is the app icon artwork (W9) | Not started | frontend-engineer | M | Components, W11 | S5, P8, T8, L3, C12 |
 | Create Pool (chooser, Join, 3 steps starting on Points, share-invite success) | Not started | frontend-engineer | L | Components, W11 | CP1-CP13 |
-| Go / no-go: Michael decides whether the redesign ships | Waiting on Michael (W10); target 2027-04-15, latest 2027-04-30 | Michael | S | Core screens on his phone | `decisions.md` W10 |
 
 ## Phase 3b - Remaining screens (target 2027-06-15, only after a "go")
 
@@ -83,14 +90,13 @@ Goal: the five prototyped screens rebuilt from shared components on `feat/redesi
 | Item | Status | Owner | Size | Depends on | Link |
 |---|---|---|---|---|---|
 | Recruit 12+ Android testers (friends/family, tester-exchange communities; avoid paid services) | Not started, should start now (no merge needed) | Michael | M | - | memory: Android release status |
-| Merge the redesign to `main`: full test suite, backend-change-reviewer, old-app (1.1.0) compatibility check, confirm int and prod come up. By 2027-05-15 | Not started; Blocked on W10 | main session, Michael | M | W10 = go | `feat/redesign-foundation` |
-| First store release of the redesign (iOS App Store, Android to the closed test track). By 2027-05-31 | Not started; Blocked on W10 | main session, Michael | S | Merge | `/release` |
 | Play closed test: 12+ testers for 14 days, start by 2027-06-01 | Not started | Michael, main session | M | Testers, release | - |
 | Play production application, store listing, Data safety form, content rating | Not started | Michael, main session | M | Closed test complete | - |
 | Domain + email provider (e.g. Resend) for forgot-password; branded reset email | Not started | backend, Michael (buy domain) | M | Domain | C18, backlog "Forgot password" |
 | Hosted Terms of Service page (and app links to it) | Done 2026-12-18 on GitHub Pages (`docs/terms.html`); move with the other pages when the domain exists | main session | S | - | C5 |
 | Store screenshots and listing copy for the new design (both stores) | Not started | product-designer, main session | M | Phase 3b done | - |
 | Final design audit pass on the release build | Not started | product-designer | M | Phase 3b done | new `audit-*.md` |
+| Blocking users and other user content (usernames, pool names) for guideline 1.2 | Waiting on Michael (W14) | product-designer, then frontend-engineer, backend | M | W14 | `backlog.md` |
 | Launch build submitted to the App Store by 2027-07-16 | Not started | main session | S | All above | `/release` |
 
 ---
@@ -99,6 +105,7 @@ Goal: the five prototyped screens rebuilt from shared components on `feat/redesi
 
 | Date | What | Version |
 |---|---|---|
+| 2026-12-18 | Redesign merged to `main` (`b8e1478`), Expo SDK 58; 1.2.0 build 13 submitted 2026-12-21 with live matchday, light/dark pass and QR invites | 1.2.0 |
 | 2026-12-13 | Leaderboard tiebreak on goals scored after goal difference (`5ed0fe0`, merged `6676059`); live on prod, the shipped app shows the new order but not "=1" | backend |
 | 2026-12-13 | Signup requires at least 8 characters (`f49236f`, merged `187e069`); live on prod. Old app gap: `decisions.md` W13 | backend |
 | 2026-12-13 | Design system, voice guide, Toast/ConfirmSheet spec, app icon brief merged to `main` | docs |

@@ -14,11 +14,19 @@ _Last updated: 2026-09-04_
 
 ### Open
 
-- **The backend suite sometimes hangs with `-q`.** Seen several times on
-  2026-12-26/29: `pytest -q` sat at 0% CPU for 15+ minutes, while the same
-  suite with `-v` finished in ~3.5 minutes. Cause unknown (maybe a
-  background task or a pipe through `grep`). Workaround: run with `-v` to a
-  log file.
+- **`GET /pools` returns every pool to any signed-in user** - names,
+  invite codes and (since pool pictures) each picture's signed link, not
+  just the caller's pools (backend review, 2027-01-01). Older apps still
+  call it (`getAllPools` in apiService.js), so it can't just go: scope it
+  to the caller's pools, or stop returning codes and pictures for pools
+  they're not in, before the public launch. `GET /pools/{id}` is the same
+  for non-members.
+- **Backend pytest runs often don't exit after finishing.** Seen many
+  times 2026-12-26 to 2027-01-01, with `-q` and `-v`: the summary line is
+  printed, then the process sits at 0% CPU for good (some were left for
+  days). Cause unknown (likely a background task or an unclosed async
+  engine keeping the loop alive). Workaround: run to a log file, read the
+  summary line, and kill the process.
 - **Team↔Competition can't represent a team in two competitions at once.**
   `Team.competition_id` is a single foreign key. Leagues that share clubs
   with another competition in the same season (e.g. a domestic cup drawing
@@ -180,6 +188,24 @@ _Last updated: 2026-09-04_
   +1"); plural error titles for two picks; say when a double week is given
   back; in survivor pools, removing the current gameweek's pick risks a
   missed week (a life) - consider a nudge if it bites.
+- **Pool pictures (Michael, 2027-01-01)** - the pool's admin picks a
+  picture (Info tab, "Pool picture") that replaces the heart / table icon
+  on Home, All pools, Finished pools and the invite screen (`PoolMark`).
+  Stored like profile photos: `pool_images` table, signed `image_url` on
+  pools and the invite preview, `PUT`/`DELETE /pools/{id}/image` (admin
+  only). On `feat/pool-picture`, waiting for Michael's review and a phone
+  test; app ships in 1.3.0.
+- **Pin pools to Home (Michael, 2027-01-01)** - pin from All pools or by
+  holding a Home card; pinned pools show first and always show. Stored per
+  member (`pool_user_stats.pinned_at`, `PUT`/`DELETE /pools/{id}/pin`). On
+  `feat/pin-pools`; ships in 1.3.0.
+- **Reporting pictures (Michael, 2027-01-01)** - members report a pool
+  picture (Info tab) or another player's photo (hold it in the player
+  list); reviewed via `/admin/reports` (operations.md). On
+  `feat/report-pictures`; ships in 1.3.0. Still open for the public launch
+  (guideline 1.2): blocking another user, and usernames / pool names are
+  user content too.
+- **1.3.0 test list:** `internal-docs/product/release-1.3.0.md`.
 - **Sign in with Apple** — backend (`POST /auth/apple`) done and tested.
   Frontend button built. Blocked on: enabling the "Sign In with Apple"
   capability on the Apple Developer Portal App ID, an EAS dev-client build,

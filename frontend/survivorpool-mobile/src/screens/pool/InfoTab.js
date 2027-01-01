@@ -2,9 +2,8 @@
 // components (the full Info redesign is a separate piece of work). Copy
 // follows voice.md C9 and C10 where a label changed.
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import apiService from '../../api/apiService';
-import Avatar from '../../components/Avatar';
 import TintIcon from '../../components/TintIcon';
 import Button from '../../components/Button';
 import IconButton from '../../components/IconButton';
@@ -13,8 +12,12 @@ import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
+import PoolMark from '../../components/PoolMark';
+import usePoolPicture from '../../hooks/usePoolPicture';
+import useReportPicture from '../../hooks/useReportPicture';
+import { HoldToViewAvatar } from '../../components/AvatarViewer';
 import StepperRow from '../../components/StepperRow';
-import { makeStyles, fontScale, tabular } from '../../theme';
+import { makeStyles, fontScale, tabular, iconSize, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
 import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
 
@@ -27,12 +30,16 @@ const POINTS_RULES_INFO =
 const SURVIVOR_RULES_INFO = `Pick one team each gameweek. ${LIVES_INFO}\n\n${TIMES_PER_TEAM_INFO}`;
 
 const MAX_DOUBLE_WEEKS = 5; // today's stepper limit
+// The fallback glyph in the Pool picture row matches the TintIcon glyphs
+// below it (26 in a 32 box); a picture fills the 32.
+const POOL_GLYPH = 26;
 
 export default function InfoTab({
   pool,
   leaderboard,
   doubleWeeks,
   isPoolCreator,
+  userId,
   adminDoubleWeeks,
   onChangeAdminDoubleWeeks,
   onSaveDoubleWeeks,
@@ -40,12 +47,17 @@ export default function InfoTab({
   onEditPicks,
   onLeave,
   onDelete,
+  onPoolImage,
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const [qrOpen, setQrOpen] = useState(false);
   const isPointsPool = pool?.has_lives === false;
   const limit = pool?.max_picks_per_team || 2;
   const savedDoubleWeeks = pool?.double_weeks ?? 0;
+  const picture = usePoolPicture(pool, (imageUrl) => onPoolImage?.(imageUrl));
+  const hasPicture = Boolean(pool?.image_url);
+  const report = useReportPicture();
 
   return (
     <>
@@ -96,6 +108,26 @@ export default function InfoTab({
         </ListGroup>
       ) : null}
 
+      {/* Admin only (Michael, 2027-01-01): the picture that stands for the
+          pool on Home and in lists, instead of the format icon. */}
+      {isPoolCreator && onPoolImage ? (
+        <ListGroup header="Pool picture" style={styles.gap} footer="Everyone in the pool sees it next to the pool’s name.">
+          {/* The picture options float under this row (ContextMenu). */}
+          <View ref={picture.anchorRef} collapsable={false}>
+            <ListRow
+              leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} glyphSize={POOL_GLYPH} />}
+              title={hasPicture ? 'Change picture' : 'Add picture'}
+              onPress={picture.choose}
+              chevron={!picture.busy}
+              trailing={picture.busy ? <ActivityIndicator color={colors.textTertiary} /> : undefined}
+              accessibilityLabel={picture.busy ? 'Pool picture, saving' : undefined}
+              divider={false}
+            />
+          </View>
+        </ListGroup>
+      ) : null}
+      {picture.sheet}
+
       <ListGroup
         header="Invite code"
         style={styles.gap}
@@ -130,7 +162,19 @@ export default function InfoTab({
               key={entry.user_id}
               title={entry.username}
               titleLines={1}
-              leading={<Avatar name={entry.username} uri={apiService.avatarUri(entry)} size="sm" />}
+              leading={
+                // Hold to see the photo; other players' photos can be reported from there.
+                <HoldToViewAvatar
+                  name={entry.username}
+                  uri={apiService.avatarUri(entry)}
+                  size="sm"
+                  onReport={
+                    entry.user_id !== userId
+                      ? () => report({ kind: 'avatar', userId: entry.user_id, name: entry.username })
+                      : undefined
+                  }
+                />
+              }
               accessibilityLabel={`${entry.username}${admin ? ', admin' : ''}`}
               trailing={
                 <>
@@ -155,7 +199,18 @@ export default function InfoTab({
         {isPoolCreator ? (
           <ListRow leading={<TintIcon name="deleteAccount" tone="danger" />} title="Delete pool" destructive onPress={onDelete} />
         ) : (
-          <ListRow leading={<TintIcon name="signOut" tone="danger" />} title="Leave pool" destructive onPress={onLeave} />
+          <>
+            {/* Members can report the pool's picture (App Store guideline 1.2,
+                2027-01-01), next to Leave pool, as group-info screens do. */}
+            {hasPicture ? (
+              <ListRow
+                leading={<TintIcon name="report" />}
+                title="Report pool picture"
+                onPress={() => report({ kind: 'pool_image', poolId: pool.id })}
+              />
+            ) : null}
+            <ListRow leading={<TintIcon name="signOut" tone="danger" />} title="Leave pool" destructive onPress={onLeave} />
+          </>
         )}
       </ListGroup>
     </>

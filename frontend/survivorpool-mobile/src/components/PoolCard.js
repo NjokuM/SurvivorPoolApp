@@ -14,11 +14,16 @@
 //   large     show the preview
 //   index     position in the list, for the staggered entrance
 //   onPress
+//   onOptions    hold the card: onOptions(pool, rect) opens its ContextMenu
+//   animateIn    default true; false for the copy drawn in the ContextMenu
+//   onTogglePin  pin / unpin to Home (the VoiceOver action, named already)
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import useReduceMotion from '../hooks/useReduceMotion';
 import Icon from './Icon';
 import Pill from './Pill';
+import PoolMark from './PoolMark';
+import apiService from '../api/apiService';
 import { LivesHearts } from './StatBlock';
 import { TeamCrest } from './TeamLabel';
 import TeamResultChip from './TeamResultChip';
@@ -37,16 +42,17 @@ const PILLS = {
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
-export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, now = new Date() }) {
+export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, onOptions, onTogglePin, animateIn = true, now = new Date() }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
 
   // Entrance: fade up, a little later for each card. Press: settle to 98%.
-  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const enter = useRef(new Animated.Value(reduceMotion || !animateIn ? 1 : 0)).current;
+  const cardRef = useRef(null);
   const press = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animateIn) {
       enter.setValue(1);
       return;
     }
@@ -57,7 +63,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [enter, index, reduceMotion]);
+  }, [enter, index, reduceMotion, animateIn]);
   const pressTo = (value) =>
     reduceMotion ? null : Animated.spring(press, { toValue: value, speed: 40, bounciness: 0, useNativeDriver: true }).start();
 
@@ -76,8 +82,11 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const trail = large ? pool.preview?.trail ?? [] : [];
   const pickTeams = status === 'picked' ? pool.preview?.currentPicks ?? [] : [];
 
+  const pinned = Boolean(pool.pinned_at);
+  const pinLabel = pinned ? 'Unpin from Home' : 'Pin to Home';
   const spoken = [
     pool.name,
+    pinned ? 'pinned' : null,
     pill?.label,
     survivor ? `${plural(livesLeft, 'life', 'lives')} left` : plural(stats.total_points ?? 0, 'point', 'points'),
     rank ? `rank ${rank}` : null,
@@ -93,6 +102,8 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
 
   return (
     <Animated.View
+      ref={cardRef}
+      collapsable={false}
       style={{
         opacity: enter,
         transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { scale: press }],
@@ -100,23 +111,36 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
     >
       <Pressable
         onPress={onPress}
+        onLongPress={
+          onOptions
+            ? () => cardRef.current?.measureInWindow((x, y, width, height) => onOptions(pool, { x, y, width, height }))
+            : undefined
+        }
+        delayLongPress={400}
         onPressIn={() => pressTo(0.98)}
         onPressOut={() => pressTo(1)}
         accessibilityRole="button"
         accessibilityLabel={spoken}
+        accessibilityActions={onTogglePin ? [{ name: 'togglePin', label: pinLabel }] : undefined}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'togglePin' && onTogglePin?.(pool)}
         style={[styles.card, status === 'out' && styles.cardMuted]}
       >
         <View style={styles.top}>
           {/* No tile behind the format icon (Michael, 2026-12-18: the tinted tiles
-              felt AI-made) - just the glyph, drawn at the tile's size. */}
-          <Icon name={survivor ? 'survivor' : 'points'} size={large ? 40 : 36} color={survivor ? 'lives' : 'brandText'} />
+              felt AI-made) - just the glyph, drawn at the tile's size. The
+              pool's picture replaces it when the admin has set one. */}
+          <PoolMark survivor={survivor} uri={apiService.poolImageUri(pool)} size={large ? 40 : 36} />
           <View style={styles.titleCol}>
             <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={large ? styles.nameLarge : styles.name}>
               {pool.name}
             </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
-              {subtitle}
-            </Text>
+            <View style={styles.subtitleRow}>
+              {/* Pinned to Home (Michael, 2027-01-01) */}
+              {pinned ? <Icon name="pin" weight="fill" size="xs" color="textTertiary" style={styles.pinGlyph} /> : null}
+              <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
+                {subtitle}
+              </Text>
+            </View>
           </View>
           {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
         </View>
@@ -249,7 +273,9 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   titleCol: { flex: 1, minWidth: 0 },
   name: { ...type.headline, color: colors.textPrimary },
   nameLarge: { ...type.title3, color: colors.textPrimary },
-  subtitle: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.xxs },
+  pinGlyph: { marginRight: space.xxs },
+  subtitle: { ...type.footnote, color: colors.textSecondary, flexShrink: 1 },
   pill: { alignSelf: 'center' },
   strip: {
     flexDirection: 'row',

@@ -138,15 +138,18 @@ export default function EditProfileScreen({ route, navigation }) {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.avatar}>
             <Avatar name={firstName || username || '?'} uri={apiService.avatarUri(user)} size={88} />
-            <Button
-              variant="text"
-              size="small"
-              label={user?.avatar_url ? 'Change photo' : 'Add photo'}
-              onPress={photo.choose}
-              loading={photo.busy}
-              disabled={!user}
-              style={styles.photoButton}
-            />
+            {/* The photo options float under this button (ContextMenu). */}
+            <View ref={photo.anchorRef} collapsable={false}>
+              <Button
+                variant="text"
+                size="small"
+                label={user?.avatar_url ? 'Change photo' : 'Add photo'}
+                onPress={photo.choose}
+                loading={photo.busy}
+                disabled={!user}
+                style={styles.photoButton}
+              />
+            </View>
           </View>
           {photo.sheet}
           <View style={styles.nameRow}>

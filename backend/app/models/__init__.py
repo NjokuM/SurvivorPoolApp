@@ -5,6 +5,7 @@ from .pool import Pool, PoolUserStats, DoubleWeek
 from .user import User
 from .pick import Pick
 from .notification import PushToken, NotificationLog
+from .report import ContentReport
 
 __all__ = [
     "Base",
@@ -18,4 +19,5 @@ __all__ = [
     "Fixture",
     "PushToken",
     "NotificationLog",
+    "ContentReport",
 ]

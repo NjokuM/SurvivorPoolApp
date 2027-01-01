@@ -27,6 +27,8 @@
 //                row to 70%, as the original Profile rows did (Michael,
 //                2026-12-18: the instant grey block looked poor)
 //   disabled     title and icon textDisabled, not pressable
+//   accessibilityActions / onAccessibilityAction  for a button inside the
+//                row (the row is one element to VoiceOver, so it can't reach it)
 //   divider      hairline at the bottom, inset to the title (ListGroup
 //                turns it off on the last row)
 //   accessibilityLabel  defaults to title, subtitle, value, state
@@ -61,6 +63,8 @@ export default function ListRow({
   divider = true,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityActions,
+  onAccessibilityAction,
   style,
   testID,
 }) {
@@ -120,6 +124,8 @@ export default function ListRow({
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       accessibilityState={{
         disabled: disabled || undefined,
         selected: selected || undefined,

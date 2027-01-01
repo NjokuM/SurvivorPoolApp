@@ -875,12 +875,14 @@ function PoolDetail({ route, navigation, onCompetition }) {
     content = (
       <InfoTab
         pool={pool}
+        userId={userId}
         leaderboard={leaderboard}
         doubleWeeks={doubleWeeks}
         isPoolCreator={isPoolCreator}
         adminDoubleWeeks={adminDoubleWeeks}
         onChangeAdminDoubleWeeks={setAdminDoubleWeeks}
         onSaveDoubleWeeks={handleSaveDoubleWeekAllowance}
+        onPoolImage={(imageUrl) => setPool((p) => (p ? { ...p, image_url: imageUrl } : p))}
         onCopyCode={handleCopyCode}
         onEditPicks={(entry) =>
           navigation.navigate('AdminEditPicks', {

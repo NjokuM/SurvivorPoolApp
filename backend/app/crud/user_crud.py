@@ -3,7 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from app.models.user import User, UserAvatar
 from app.models.pick import Pick
-from app.models.pool import Pool, PoolUserStats, DoubleWeek
+from app.models.pool import Pool, PoolUserStats, DoubleWeek, PoolImage
+from app.models.report import ContentReport
 from app.models.notification import PushToken, NotificationLog
 from app.schemas.user_schema import UserCreate
 from datetime import datetime
@@ -49,6 +50,8 @@ async def delete_user_account(db: AsyncSession, user_id: int) -> None:
         await db.execute(delete(PoolUserStats).where(PoolUserStats.pool_id == pool_id))
         await db.execute(delete(NotificationLog).where(NotificationLog.pool_id == pool_id))
         await db.execute(delete(DoubleWeek).where(DoubleWeek.pool_id == pool_id))
+        await db.execute(delete(PoolImage).where(PoolImage.pool_id == pool_id))
+        await db.execute(delete(ContentReport).where(ContentReport.pool_id == pool_id))
         await db.execute(delete(Pool).where(Pool.id == pool_id))
 
     # Membership in pools they didn't create (rows for owned pools above are
@@ -59,6 +62,9 @@ async def delete_user_account(db: AsyncSession, user_id: int) -> None:
     await db.execute(delete(PushToken).where(PushToken.user_id == user_id))
     await db.execute(delete(DoubleWeek).where(DoubleWeek.user_id == user_id))
     await db.execute(delete(UserAvatar).where(UserAvatar.user_id == user_id))
+    # Reports they made, and reports about their photo.
+    await db.execute(delete(ContentReport).where(ContentReport.reporter_id == user_id))
+    await db.execute(delete(ContentReport).where(ContentReport.user_id == user_id))
 
     await db.execute(delete(User).where(User.id == user_id))
     await db.commit()

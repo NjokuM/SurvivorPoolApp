@@ -25,8 +25,9 @@ const load = () => {
 };
 
 // source: 'camera' | 'library'. Resolves to a base64 JPEG, or null when the
-// user cancels.
-export async function pickProfilePhoto(source) {
+// user cancels. `front` picks the selfie camera (profile photos); pool
+// pictures use the back one.
+export async function pickProfilePhoto(source, { front = true } = {}) {
   const { picker, manipulator } = load();
   const options = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 };
 
@@ -36,7 +37,7 @@ export async function pickProfilePhoto(source) {
     if (!permission.granted) {
       throw new PhotoError('permission', 'Allow camera access for Survivor Pool in Settings.');
     }
-    result = await picker.launchCameraAsync({ ...options, cameraType: picker.CameraType?.front });
+    result = await picker.launchCameraAsync({ ...options, cameraType: front ? picker.CameraType?.front : picker.CameraType?.back });
   } else {
     result = await picker.launchImageLibraryAsync(options);
   }

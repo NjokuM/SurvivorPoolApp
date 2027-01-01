@@ -28,9 +28,20 @@ class PoolResponse(PoolBase):
     session_code: str
     participant_count: int
     created_by: Optional[int] = None
+    # Signed link to the pool's picture, or null for the format icon.
+    image_url: Optional[str] = None
 
     class Config:
         orm_mode = True  # allows returning SQLAlchemy objects directly
+
+class PoolImageUpload(BaseModel):
+    """A square picture the app has already resized, base64-encoded."""
+    image: str
+
+
+class PoolImageOut(BaseModel):
+    image_url: Optional[str] = None
+
 
 class PoolUserStatsBase(BaseModel):
     pool_id: int
@@ -60,6 +71,18 @@ class PoolUserStatsResponse(PoolUserStatsBase):
 
     class Config:
         orm_mode = True
+
+
+class MyPoolStatsResponse(PoolUserStatsResponse):
+    """GET /users/{user_id}/pools only (the caller's own rows): adds when
+    the caller pinned the pool to their Home screen, or null. Kept off
+    PoolUserStatsResponse so other members' pins never show."""
+    pinned_at: Optional[datetime] = None
+
+
+class PoolPinOut(BaseModel):
+    pool_id: int
+    pinned_at: Optional[datetime] = None
 
 class PoolWithUsers(PoolResponse):
     users_stats: List[PoolUserStatsResponse] = []

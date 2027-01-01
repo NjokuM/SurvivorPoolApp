@@ -57,6 +57,8 @@ export default function ConfirmSheet({ request, onClosed }) {
     // isn't destructive (e.g. both double-week picks from one match);
     // 'info' shows the text with a single "Got it" button (InfoButton).
     variant = 'destructive',
+    // e.g. "Not now" for the update prompt (2026-12-22).
+    cancelLabel = 'Cancel',
     onConfirm,
   } = request;
   const info = variant === 'info';
@@ -232,7 +234,7 @@ export default function ConfirmSheet({ request, onClosed }) {
                   disabled={!matches || !opened}
                   accessibilityHint={permanent ? PERMANENT_HINT : undefined}
                 />
-                <Button variant="secondary" label="Cancel" onPress={cancel} disabled={loading} />
+                <Button variant="secondary" label={cancelLabel} onPress={cancel} disabled={loading} />
               </>
             )}
           </View>

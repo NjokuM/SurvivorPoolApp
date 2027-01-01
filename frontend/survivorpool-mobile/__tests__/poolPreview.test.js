@@ -109,6 +109,13 @@ describe('homeLayout', () => {
     expect(homeLayout(3)).toEqual({ large: false, shown: 3, seeAll: false });
     expect(homeLayout(5)).toEqual({ large: false, shown: 3, seeAll: true });
   });
+
+  // Michael, 2027-01-01: pinned pools always show on Home.
+  it('shows every pinned pool, even past three', () => {
+    expect(homeLayout(6, 2)).toEqual({ large: false, shown: 3, seeAll: true });
+    expect(homeLayout(6, 4)).toEqual({ large: false, shown: 4, seeAll: true });
+    expect(homeLayout(4, 4)).toEqual({ large: false, shown: 4, seeAll: false });
+  });
 });
 
 describe('orderPools', () => {
@@ -120,6 +127,19 @@ describe('orderPools', () => {
       { id: 'd', status: null },
     ];
     expect(orderPools(pools, (p) => p.status).map((p) => p.id)).toEqual(['c', 'b', 'a', 'd']);
+  });
+
+  // Michael, 2027-01-01: "so they always show on my screen without me
+  // having to dig deeper".
+  it('puts pinned pools first, in the order they were pinned, then the usual order', () => {
+    const pools = [
+      { id: 'a', status: 'picked' },
+      { id: 'b', status: 'pickNeeded', earliestKickoff: '2026-12-20T15:00:00Z' },
+      { id: 'c', status: 'picked', pinned_at: '2027-01-01T12:05:00Z' },
+      { id: 'd', status: null, pinned_at: '2027-01-01T12:00:00Z' },
+      { id: 'e', status: 'pickNeeded', earliestKickoff: '2026-12-19T15:00:00Z' },
+    ];
+    expect(orderPools(pools, (p) => p.status).map((p) => p.id)).toEqual(['d', 'c', 'e', 'b', 'a']);
   });
 });
 

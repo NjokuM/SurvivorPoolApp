@@ -48,3 +48,5 @@ Uploading doesn't submit for review. They need to:
 ## 7. Afterwards
 
 Note the release in `internal-docs/bugfixes-and-features.md` (version, date, what's in it).
+
+Once Apple approves it, set `APP_IOS_LATEST` to the new version in Railway (prod) so older apps show "Update available" (and `APP_IOS_MINIMUM` only if old versions must stop working). If the change is code-only, it didn't need a release: publish an EAS Update instead (`npm run update:prod`, see `internal-docs/operations.md`).

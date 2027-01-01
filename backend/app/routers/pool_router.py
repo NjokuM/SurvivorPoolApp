@@ -1,12 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from app.utils.rate_limit import client_ip, invite_misses
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from datetime import datetime, timezone
 from app.database import get_db
 from app.models.user import User
+from app.models.pool import Pool, PoolImage, PoolUserStats
+from app.dependencies.admin import require_pool_admin
+from app.utils.avatars import ImageRejected, decode_upload, pool_image_token_matches
 from app.dependencies.security import get_current_user
 from app.schemas.pool_schema import (
+    PoolImageUpload,
+    PoolImageOut,
+    PoolPinOut,
+    MyPoolStatsResponse,
     PoolCreate,
     PoolResponse,
     PoolWithUsers,
@@ -17,7 +24,7 @@ from app.schemas.pool_schema import (
     TeamLeaderboardEntry,
     TeamPicksResponse,
 )
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from app.models.competiton_data import Competition, Fixture, Team
 from app.crud import pool_crud, competition_crud
 from app.services import leaderboard
@@ -147,7 +154,7 @@ async def get_users_in_pool(pool_id: int, db: AsyncSession = Depends(get_db), cu
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/users/{user_id}/pools", response_model=List[PoolUserStatsResponse])
+@router.get("/users/{user_id}/pools", response_model=List[MyPoolStatsResponse])
 async def get_user_pools(user_id: int, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Get all pools that a given user is in - only that user themselves may view this."""
     if user_id != current_user.id:
@@ -155,7 +162,7 @@ async def get_user_pools(user_id: int, db: AsyncSession = Depends(get_db), curre
     try:
         pools = await pool_crud.get_user_pools(db, user_id)
         return [
-            PoolUserStatsResponse(
+            MyPoolStatsResponse(
                 id=p.id,
                 pool_id=p.pool_id,
                 user_id=p.user_id,
@@ -165,6 +172,7 @@ async def get_user_pools(user_id: int, db: AsyncSession = Depends(get_db), curre
                 created_at=p.created_at,
                 updated_at=p.updated_at,
                 has_lives=p.pool.has_lives if p.pool else True,
+                pinned_at=p.pinned_at,
             )
             for p in pools
         ]
@@ -200,6 +208,95 @@ async def get_pool_team_picks(pool_id: int, team_id: int, db: AsyncSession = Dep
         raise HTTPException(status_code=404, detail="Team not found in this pool's league")
     picks = await leaderboard.get_team_picks(db, pool, team)
     return TeamPicksResponse(team_id=team.id, team_name=team.name, logo=team.logo, picks=picks)
+
+
+# --------------------- POOL PICTURE --------------------- #
+# Michael, 2027-01-01: the admin can give the pool a picture, shown instead
+# of the format icon. Stored and served like profile photos: the app crops
+# and resizes it to a small square JPEG, the URL is signed and changes with
+# every new picture.
+
+@router.put("/pools/{pool_id}/image", response_model=PoolImageOut)
+async def upload_pool_image(
+    body: PoolImageUpload,
+    pool: Pool = Depends(require_pool_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        data, content_type = decode_upload(body.image)
+    except ImageRejected as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    now = datetime.now(timezone.utc)
+    existing = await db.get(PoolImage, pool.id)
+    if existing:
+        existing.image = data
+        existing.content_type = content_type
+        existing.updated_at = now
+    else:
+        db.add(PoolImage(pool_id=pool.id, image=data, content_type=content_type, updated_at=now))
+    pool.image_updated_at = now
+    await db.commit()
+    return PoolImageOut(image_url=pool.image_url)
+
+
+@router.delete("/pools/{pool_id}/image", response_model=PoolImageOut)
+async def remove_pool_image(
+    pool: Pool = Depends(require_pool_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    await db.execute(delete(PoolImage).where(PoolImage.pool_id == pool.id))
+    pool.image_updated_at = None
+    await db.commit()
+    return PoolImageOut(image_url=None)
+
+
+@router.get("/pools/{pool_id}/image/{token}")
+async def get_pool_image(pool_id: int, token: str, db: AsyncSession = Depends(get_db)):
+    """No auth header: the signed token in the URL is the permission. A
+    stale token (the picture has since changed) is a 404."""
+    pool = await db.get(Pool, pool_id)
+    if not pool or not pool_image_token_matches(pool_id, pool.image_updated_at, token):
+        raise HTTPException(status_code=404, detail="Not found")
+    image = await db.get(PoolImage, pool_id)
+    if not image:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(
+        content=image.image,
+        media_type=image.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+# --------------------- PIN TO HOME --------------------- #
+# Michael, 2027-01-01: pinned pools always show on the Home screen, first.
+# Per member, stored on their pool_user_stats row.
+
+async def _membership(db: AsyncSession, pool_id: int, user_id: int) -> PoolUserStats:
+    row = (
+        await db.execute(
+            select(PoolUserStats).where(PoolUserStats.pool_id == pool_id, PoolUserStats.user_id == user_id)
+        )
+    ).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="You're not in this pool")
+    return row
+
+
+@router.put("/pools/{pool_id}/pin", response_model=PoolPinOut)
+async def pin_pool(pool_id: int, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    row = await _membership(db, pool_id, current_user.id)
+    if row.pinned_at is None:  # pinning again keeps its place
+        row.pinned_at = datetime.now(timezone.utc)
+        await db.commit()
+    return PoolPinOut(pool_id=pool_id, pinned_at=row.pinned_at)
+
+
+@router.delete("/pools/{pool_id}/pin", response_model=PoolPinOut)
+async def unpin_pool(pool_id: int, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    row = await _membership(db, pool_id, current_user.id)
+    row.pinned_at = None
+    await db.commit()
+    return PoolPinOut(pool_id=pool_id, pinned_at=None)
 
 
 # --------------------- DELETE POOL --------------------- #

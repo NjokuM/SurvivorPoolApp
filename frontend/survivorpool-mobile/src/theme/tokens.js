@@ -18,6 +18,9 @@ export const light = {
   bg: nl[25],
   surface: nl[0],
   surfaceRaised: nl[0],
+  // ContextMenu panel (design review 2027-01-01): a step brighter than
+  // surfaceRaised in dark so it doesn't read as part of the lifted card.
+  surfaceMenu: nl[0],
   surfaceSunken: nl[50],
   // Insets that sit on a card - pills, stat strips, chips. Raised (not
   // sunken) in dark mode so they don't read as holes (design review 2026-12-18).
@@ -117,6 +120,7 @@ export const dark = {
   bg: nd[50],
   surface: nd[100],
   surfaceRaised: nd[150],
+  surfaceMenu: nd[200],
   surfaceSunken: nd[0],
   fillMuted: nd[150],
   border: nd[200],
@@ -338,6 +342,10 @@ export const motion = {
   sheetOut: 200,
   skeletonHalf: 800, // skeleton pulse half-cycle (7.17)
   livePulse: 1500, // live dot ring (7.18)
+  // Live pick chips: a slower pulse (Michael, 2026-12-26: 1.5s felt too
+  // fast), and with Reduce Motion a slower, softer fade instead of none.
+  liveChipPulse: 2400,
+  liveChipFade: 4000,
 };
 
 // Icon sizes (4.2)

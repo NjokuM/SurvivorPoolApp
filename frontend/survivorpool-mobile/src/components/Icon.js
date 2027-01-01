@@ -11,6 +11,7 @@ import { useTheme } from '../theme';
 import { AlarmIcon } from 'phosphor-react-native/src/icons/Alarm';
 import { AppleLogoIcon } from 'phosphor-react-native/src/icons/AppleLogo';
 import { ArchiveIcon } from 'phosphor-react-native/src/icons/Archive';
+import { ArrowCircleUpIcon } from 'phosphor-react-native/src/icons/ArrowCircleUp';
 import { ArrowCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 import { BellIcon } from 'phosphor-react-native/src/icons/Bell';
 import { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
@@ -47,6 +48,11 @@ import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
 import { PlusCircleIcon } from 'phosphor-react-native/src/icons/PlusCircle';
 import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
 import { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
+import { PushPinIcon } from 'phosphor-react-native/src/icons/PushPin';
+import { PushPinSlashIcon } from 'phosphor-react-native/src/icons/PushPinSlash';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
+import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
+import { FlagIcon } from 'phosphor-react-native/src/icons/Flag';
 import { QrCodeIcon } from 'phosphor-react-native/src/icons/QrCode';
 import { RankingIcon } from 'phosphor-react-native/src/icons/Ranking';
 import { RepeatIcon } from 'phosphor-react-native/src/icons/Repeat';
@@ -98,6 +104,12 @@ const ICONS = {
   qrCode: { component: QrCodeIcon, color: NEUTRAL }, // pool invite QR (2026-12-18)
   share: { component: Platform.OS === 'ios' ? ExportIcon : ShareNetworkIcon, color: NEUTRAL },
   copy: { component: CopyIcon, color: NEUTRAL },
+  pin: { component: PushPinIcon, color: NEUTRAL }, // pin a pool to Home (2027-01-01); fill when pinned
+  report: { component: FlagIcon, color: NEUTRAL }, // report a picture or photo (2027-01-01)
+  unpin: { component: PushPinSlashIcon, color: NEUTRAL }, // ContextMenu "Unpin from Home"
+  camera: { component: CameraIcon, color: NEUTRAL }, // photo chooser "Take photo"
+  photo: { component: ImageIcon, color: NEUTRAL }, // photo chooser "Choose photo"
+  removePhoto: { component: TrashIcon, color: NEUTRAL }, // photo chooser "Remove picture/photo"
   survivor: { component: HeartbeatIcon, color: 'lives', duotone: 'lives' }, // a heart that's still beating (Michael, 2026-12-16)
   competition: { component: SoccerBallIcon, color: NEUTRAL },
   players: { component: UsersThreeIcon, color: NEUTRAL },
@@ -136,6 +148,7 @@ const ICONS = {
   undo: { component: ArrowCounterClockwiseIcon, color: NEUTRAL },
   warning: { component: WarningIcon, color: 'warning', duotone: 'warning' },
   offline: { component: WifiSlashIcon, color: NEUTRAL },
+  appUpdate: { component: ArrowCircleUpIcon, color: 'brandText', duotone: 'brand' }, // "Update available" (2026-12-22)
   errorState: { component: WarningCircleIcon, color: NEUTRAL, duotone: 'warning' },
 
   // Controls

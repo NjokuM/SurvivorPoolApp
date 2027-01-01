@@ -12,9 +12,11 @@ import EmptyState from '../components/EmptyState';
 import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
 import Pill from '../components/Pill';
+import IconButton from '../components/IconButton';
+import usePinPool from '../hooks/usePinPool';
 import ScreenHeader from '../components/ScreenHeader';
 import Skeleton from '../components/Skeleton';
-import Icon from '../components/Icon';
+import PoolMark from '../components/PoolMark';
 import { useTheme, makeStyles } from '../theme';
 import { pickDeadline, pickUrgent, poolStatus, poolSubtitle } from '../utils/myPools';
 import { orderPools } from '../utils/poolPreview';
@@ -37,6 +39,7 @@ export default function AllPoolsScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [pools, setPools] = useState([]);
   const [loadError, setLoadError] = useState(null);
+  const togglePin = usePinPool(setPools);
 
   const loadData = useCallback(
     async (pull = false) => {
@@ -45,7 +48,10 @@ export default function AllPoolsScreen({ route, navigation }) {
         const userPools = await apiService.getUserPoolsWithDetails(userId);
         // Pools whose season has ended (or, for a lives pool, is already
         // decided) move to the archive in the Profile tab.
-        setPools(userPools.filter((pool) => pool.is_active !== false));
+        // Ordered once per load, not on every render, so pinning a row
+        // doesn't send it away from your finger (design review 2027-01-01).
+        const now = new Date();
+        setPools(orderPools(userPools.filter((pool) => pool.is_active !== false), (p) => poolStatus(p, now)));
         setLoadError(null);
         // Look up each pool's league now so its colours show on the first frame.
         [...new Set(userPools.map((p) => p.competition_id).filter(Boolean))].forEach((id) =>
@@ -108,8 +114,8 @@ export default function AllPoolsScreen({ route, navigation }) {
     );
   } else {
     body = (
-      <ListGroup>
-        {orderPools(pools, (p) => poolStatus(p, now)).map((pool) => {
+      <ListGroup footer="Pinned pools show first on Home. You can also hold a pool on Home for its options.">
+        {pools.map((pool) => {
           const status = poolStatus(pool, now);
           const pill = pillFor(status, pickUrgent(pool, now), pool.preview?.pickedTone);
           const subtitle = [poolSubtitle(pool), status === 'pickNeeded' ? pickDeadline(pool) : null]
@@ -119,15 +125,31 @@ export default function AllPoolsScreen({ route, navigation }) {
             <ListRow
               key={pool.pool_id || pool.id}
               leading={
-                pool.has_lives === false ? <Icon name="points" size={32} color="brandText" /> : <Icon name="survivor" size={32} color="lives" />
+                <PoolMark survivor={pool.has_lives !== false} uri={apiService.poolImageUri(pool)} size={32} />
               }
               title={pool.name}
               titleLines={1}
               subtitle={subtitle}
               muted={status === 'out'}
-              trailing={pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
+              trailing={
+                <>
+                  {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
+                  {/* Pin to Home (Michael, 2027-01-01): pinned pools always show there, first. */}
+                  <IconButton
+                    icon="pin"
+                    size="sm"
+                    placement="inline"
+                    weight={pool.pinned_at ? 'fill' : 'regular'}
+                    color={pool.pinned_at ? 'brandText' : undefined}
+                    label={pool.pinned_at ? `Unpin ${pool.name} from Home` : `Pin ${pool.name} to Home`}
+                    onPress={() => togglePin(pool)}
+                  />
+                </>
+              }
               chevron
-              accessibilityLabel={[pool.name, subtitle.replace('\n', ', '), pill?.label].filter(Boolean).join(', ')}
+              accessibilityLabel={[pool.name, pool.pinned_at ? 'pinned' : null, subtitle.replace('\n', ', '), pill?.label].filter(Boolean).join(', ')}
+              accessibilityActions={[{ name: 'togglePin', label: pool.pinned_at ? 'Unpin from Home' : 'Pin to Home' }]}
+              onAccessibilityAction={(e) => e.nativeEvent.actionName === 'togglePin' && togglePin(pool)}
               onPress={() =>
                 navigation.navigate('PoolDetail', {
                   poolId: pool.pool_id || pool.id,

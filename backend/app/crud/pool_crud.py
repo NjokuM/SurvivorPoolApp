@@ -6,7 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException
 from sqlalchemy.orm import selectinload
 from datetime import datetime
-from app.models.pool import Pool, PoolUserStats, DoubleWeek
+from app.models.pool import Pool, PoolUserStats, DoubleWeek, PoolImage
+from app.models.report import ContentReport
 from app.schemas.pool_schema import PoolCreate
 
 # --------------------------
@@ -236,6 +237,9 @@ async def delete_pool(db: AsyncSession, pool_id: int, user_id: int):
         delete(DoubleWeek).where(DoubleWeek.pool_id == pool_id)
     )
 
+    await db.execute(delete(PoolImage).where(PoolImage.pool_id == pool_id))
+    await db.execute(delete(ContentReport).where(ContentReport.pool_id == pool_id))
+
     # Delete the pool
     await db.execute(
         delete(Pool).where(Pool.id == pool_id)
@@ -274,6 +278,11 @@ async def leave_pool(db: AsyncSession, pool_id: int, user_id: int):
         delete(Pick).where(Pick.pool_id == pool_id, Pick.user_id == user_id)
     )
     
+    # Their reports about this pool's picture go with them.
+    await db.execute(
+        delete(ContentReport).where(ContentReport.pool_id == pool_id, ContentReport.reporter_id == user_id)
+    )
+
     # Delete user stats
     await db.execute(
         delete(PoolUserStats).where(PoolUserStats.pool_id == pool_id, PoolUserStats.user_id == user_id)

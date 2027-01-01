@@ -16,10 +16,13 @@ import Avatar from '../components/Avatar';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PoolCard from '../components/PoolCard';
+import usePinPool from '../hooks/usePinPool';
+import usePoolOptions from '../hooks/usePoolOptions';
 import { Skeleton } from '../components/Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { pickUrgent, poolStatus } from '../utils/myPools';
 import { greeting, homeLayout, orderPools } from '../utils/poolPreview';
+import useReviewPrompt from '../utils/useReviewPrompt';
 
 export default function MyPoolsScreen({ route, navigation }) {
   const { userId } = route.params;
@@ -31,6 +34,25 @@ export default function MyPoolsScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [user, setUser] = useState(null);
   const [pools, setPools] = useState([]);
+  // Hold a card for its options, e.g. Pin to Home (Michael, 2027-01-01).
+  const togglePin = usePinPool(setPools, { announce: true });
+  // The held card is drawn again over the dimmed screen, exactly as on Home.
+  const poolOptions = usePoolOptions({
+    onTogglePin: togglePin,
+    renderPreview: (pool) => {
+      const status = statusOf(pool);
+      return (
+        <PoolCard
+          pool={pool}
+          status={status}
+          urgent={status === 'pickNeeded' && pickUrgent(pool, now)}
+          large={layout.large}
+          now={now}
+          animateIn={false}
+        />
+      );
+    },
+  });
   const [loadError, setLoadError] = useState(null);
 
   const loadData = useCallback(
@@ -63,6 +85,9 @@ export default function MyPoolsScreen({ route, navigation }) {
     loadData();
   }, [loadData]);
 
+  // A rating prompt after a win, now and then (Michael, 2026-12-22).
+  useReviewPrompt(pools, !loading && !loadError);
+
   // Refresh on return (after making a pick, creating or joining a pool).
   useFocusEffect(
     useCallback(() => {
@@ -74,7 +99,7 @@ export default function MyPoolsScreen({ route, navigation }) {
   const now = new Date();
   const statusOf = (pool) => poolStatus(pool, now);
   const ordered = orderPools(pools, statusOf);
-  const layout = homeLayout(ordered.length);
+  const layout = homeLayout(ordered.length, ordered.filter((p) => p.pinned_at).length);
   const picksNeeded = pools.filter((p) => statusOf(p) === 'pickNeeded').length;
   const name = user?.firstName || user?.userName || '';
 
@@ -194,6 +219,8 @@ export default function MyPoolsScreen({ route, navigation }) {
                 index={index}
                 now={now}
                 onPress={() => openPool(pool)}
+                onOptions={poolOptions.open}
+                onTogglePin={togglePin}
               />
             );
           })}
@@ -214,6 +241,7 @@ export default function MyPoolsScreen({ route, navigation }) {
         {header}
         {body}
       </ScrollView>
+      {poolOptions.renderMenu()}
     </View>
   );
 }
