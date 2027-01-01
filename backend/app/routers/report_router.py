@@ -12,7 +12,7 @@ import os
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,21 +55,30 @@ async def _share_a_pool(db: AsyncSession, a: int, b: int) -> bool:
     return row.first() is not None
 
 
-async def _notify(db: AsyncSession, kind: str) -> None:
-    """Push to the reviewer's account, if one is set. Never fails the report."""
+async def _notify(db: AsyncSession, kind: str, background: BackgroundTasks) -> None:
+    """Push to the reviewer's account, if one is set. Never fails or holds up
+    the report: the token lookup is guarded, and the push itself runs after
+    the response has gone."""
     raw = (os.getenv("REPORTS_NOTIFY_USER_ID") or "").strip()
     if not raw.isdigit():
         return
-    token = (await db.execute(select(PushToken.token).where(PushToken.user_id == int(raw)))).scalar_one_or_none()
+    try:
+        token = (
+            await db.execute(select(PushToken.token).where(PushToken.user_id == int(raw)))
+        ).scalar_one_or_none()
+    except Exception as e:  # the report is already saved
+        print(f"Report push skipped: {e!r}")
+        return
     if not token:
         return
     what = "A pool picture" if kind == "pool_image" else "A profile photo"
-    await send_push_notification(token, "New report", f"{what} was reported. Review it in the admin reports.")
+    background.add_task(send_push_notification, token, "New report", f"{what} was reported. Review it in the admin reports.")
 
 
 @router.post("/reports", response_model=ReportReceived, status_code=status.HTTP_201_CREATED)
 async def report_picture(
     body: ReportCreate,
+    background: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -114,7 +123,7 @@ async def report_picture(
     db.add(report)
     await db.commit()
     print(f"CONTENT REPORT {report.id}: {body.kind} pool={target['pool_id']} user={target['user_id']} by user {current_user.id}")
-    await _notify(db, body.kind)
+    await _notify(db, body.kind, background)
     return ReportReceived(id=report.id)
 
 

@@ -1,3 +1,4 @@
+import hmac
 import os
 from fastapi import Request, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -14,8 +15,10 @@ load_dotenv()
 CRON_SECRET = os.getenv("CRON_SECRET")
 
 async def verify_cron(request: Request):
+    # With CRON_SECRET unset, a request with no header used to pass (None ==
+    # None). It now guards moderation too (/admin/reports), so refuse.
     header = request.headers.get("x-cron-secret")
-    if header != CRON_SECRET:
+    if not CRON_SECRET or not header or not hmac.compare_digest(header.encode(), CRON_SECRET.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 

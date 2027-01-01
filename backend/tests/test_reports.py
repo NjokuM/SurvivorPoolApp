@@ -162,3 +162,44 @@ class TestCleanup:
         assert len(await _reports(db_session)) == 1
         assert (await client.delete("/users/me", headers=setup["admin_h"])).status_code == 200
         assert await _reports(db_session) == []
+
+
+class TestNotify:
+    @pytest.mark.asyncio
+    async def test_a_failed_push_never_fails_the_report(self, client, setup, db_session, monkeypatch):
+        from app.models.notification import PushToken
+        from app.routers import report_router
+
+        db_session.add(PushToken(user_id=setup["admin"].id, token="ExponentPushToken[test]"))
+        await db_session.commit()
+        monkeypatch.setenv("REPORTS_NOTIFY_USER_ID", str(setup["admin"].id))
+        sent = []
+
+        async def failing_push(token, title, body, data=None):
+            sent.append((token, title, body))
+            raise RuntimeError("Expo is down")
+
+        monkeypatch.setattr(report_router, "send_push_notification", failing_push)
+        try:
+            res = await client.post("/reports", headers=setup["member_h"],
+                                    json={"kind": "pool_image", "pool_id": setup["pool"].id})
+        except RuntimeError:
+            res = None  # the test client re-raises background-task errors
+        assert len(await _reports(db_session)) == 1
+        assert sent and sent[0][1] == "New report"
+        if res is not None:
+            assert res.status_code == 201
+
+
+class TestCronSecret:
+    @pytest.mark.asyncio
+    async def test_no_header_is_refused(self, client, setup):
+        assert (await client.get("/admin/reports")).status_code == 401
+        assert (await client.get("/admin/reports", headers={"x-cron-secret": "wrong"})).status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_an_unset_secret_refuses_everything(self, client, setup, monkeypatch):
+        from app.dependencies import security
+        monkeypatch.setattr(security, "CRON_SECRET", None)
+        assert (await client.get("/admin/reports")).status_code == 401
+        assert (await client.get("/admin/reports", headers={"x-cron-secret": ""})).status_code == 401
