@@ -2,26 +2,28 @@
 // photos (useProfilePhoto) and pool pictures (usePoolPicture).
 //
 // const { busy, choose, sheet } = usePhotoChooser({
-//   title,        'Profile photo' - the options sheet's title
 //   hasPhoto,     offer Remove
 //   removeLabel,  'Remove photo'
 //   front,        selfie camera (profile photos) or the back one
+//   align,        'center' when the anchor is a centred button
 //   upload,       async (base64) => void
 //   remove,       async () => void
 //   messages: { saved, removed, saveFailed, removeFailed },
 // });
-//   choose()  opens the options: the system action sheet on iOS, an
-//             in-app OptionsSheet on Android (render `sheet` somewhere)
-//   busy      true while uploading or removing
-import { useState } from 'react';
-import { ActionSheetIOS, Platform } from 'react-native';
-import OptionsSheet from '../components/OptionsSheet';
+//   choose()   opens the options in a floating ContextMenu under the element
+//              holding `anchorRef` (Michael, 2027-01-01: no system action
+//              sheets - they read as alerts). Render `sheet` somewhere.
+//   anchorRef  attach to the row or button the menu should float under
+//   busy       true while uploading or removing
+import { useRef, useState } from 'react';
+import ContextMenu from '../components/ContextMenu';
 import { toast } from '../components/feedback/toast';
 import { PhotoError, pickProfilePhoto } from '../utils/profilePhoto';
 
-export default function usePhotoChooser({ title, hasPhoto, removeLabel, front = true, upload, remove, messages }) {
+export default function usePhotoChooser({ hasPhoto, removeLabel, front = true, align = 'left', upload, remove, messages }) {
   const [busy, setBusy] = useState(false);
-  const [androidOptions, setAndroidOptions] = useState(null);
+  const [anchor, setAnchor] = useState(null);
+  const anchorRef = useRef(null);
 
   const save = async (source) => {
     let base64;
@@ -58,36 +60,22 @@ export default function usePhotoChooser({ title, hasPhoto, removeLabel, front = 
     }
   };
 
+  const options = [
+    { label: 'Take photo', icon: 'camera', onPress: () => save('camera') },
+    { label: 'Choose photo', icon: 'photo', onPress: () => save('library') },
+    ...(hasPhoto ? [{ label: removeLabel, icon: 'removePhoto', onPress: runRemove, destructive: true }] : []),
+  ];
+
   const choose = () => {
     if (busy) return;
-    const options = [
-      { label: 'Take photo', run: () => save('camera') },
-      { label: 'Choose photo', run: () => save('library') },
-      ...(hasPhoto ? [{ label: removeLabel, run: runRemove, destructive: true }] : []),
-    ];
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: [...options.map((o) => o.label), 'Cancel'],
-          cancelButtonIndex: options.length,
-          destructiveButtonIndex: hasPhoto ? options.length - 1 : undefined,
-          title,
-        },
-        (index) => options[index]?.run()
-      );
-    } else {
-      setAndroidOptions(options);
-    }
+    const node = anchorRef.current;
+    if (!node?.measureInWindow) return;
+    node.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }));
   };
 
   const sheet = (
-    <OptionsSheet
-      visible={Boolean(androidOptions)}
-      onClose={() => setAndroidOptions(null)}
-      title={title}
-      options={(androidOptions ?? []).map((o) => ({ label: o.label, onPress: o.run, destructive: o.destructive }))}
-    />
+    <ContextMenu visible={Boolean(anchor)} anchor={anchor} actions={options} align={align} onClose={() => setAnchor(null)} />
   );
 
-  return { busy, choose, sheet };
+  return { busy, choose, sheet, anchorRef };
 }

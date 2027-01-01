@@ -8,10 +8,10 @@ import usePhotoChooser from './usePhotoChooser';
 
 export default function useProfilePhoto(user, onUser) {
   return usePhotoChooser({
-    title: 'Profile photo',
     hasPhoto: Boolean(user?.avatar_url),
     removeLabel: 'Remove photo',
     front: true,
+    align: 'center', // under the centred Add / Change photo button
     upload: async (base64) => onUser(await apiService.uploadAvatar(base64)),
     remove: async () => onUser(await apiService.removeAvatar()),
     messages: {

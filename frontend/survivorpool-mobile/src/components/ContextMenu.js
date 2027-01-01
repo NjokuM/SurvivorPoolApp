@@ -7,11 +7,14 @@
 // Props:
 //   visible
 //   anchor    { x, y, width, height } of the held item, from measureInWindow
-//   preview   the held item drawn again (non-interactive), laid over its place
+//   preview   the held item drawn again (non-interactive), laid over its
+//             place; leave it out for a menu under a button or row
 //   actions   [{ label, icon, onPress, destructive }]
 //   onClose
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
+//   align     'left' (default, lines up with the item) | 'center' (under a
+//             centred button)
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from './Icon';
 import useReduceMotion from '../hooks/useReduceMotion';
@@ -20,8 +23,9 @@ import { menuPosition } from '../utils/contextMenu';
 
 const ROW_HEIGHT = 48;
 const MENU_WIDTH = 240;
+const LIFT = 1.02;
 
-export default function ContextMenu({ visible, anchor, preview, actions = [], onClose }) {
+export default function ContextMenu({ visible, anchor, preview, actions = [], onClose, align = 'left' }) {
   const styles = useStyles();
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -37,10 +41,31 @@ export default function ContextMenu({ visible, anchor, preview, actions = [], on
     anim.start();
   }, [visible, reduceMotion, progress]);
 
+  // The action runs only once the Modal has really gone. iOS presents a
+  // system screen (the photo library, the camera) on top of whatever is up,
+  // so opening one while the Modal is still closing takes both down and
+  // leaves the app on a dead screen. Android has no such problem, and
+  // doesn't reliably send onDismiss.
+  const [open, setOpen] = useState(true);
+  const closing = useRef(false);
+  const pending = useRef(null);
+
+  const finish = () => {
+    const action = pending.current;
+    pending.current = null;
+    closing.current = false;
+    onClose();
+    setOpen(true); // ready for the next time it's shown
+    action?.();
+  };
+
   const close = (then) => {
+    if (closing.current) return; // a second tap while it closes
+    closing.current = true;
+    pending.current = then ?? null;
     Animated.timing(progress, { toValue: 0, duration: 120, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
-      onClose();
-      then?.();
+      if (Platform.OS === 'ios') setOpen(false);
+      else finish();
     });
   };
 
@@ -49,15 +74,22 @@ export default function ContextMenu({ visible, anchor, preview, actions = [], on
   const menuWidth = Math.min(MENU_WIDTH, window.width - 2 * space.lg);
   const menuHeight = actions.length * ROW_HEIGHT;
   const { top, left, above } = menuPosition({
-    anchor, menuHeight, menuWidth, window, insets, gutter: space.lg, gap: space.sm,
+    anchor, menuHeight, menuWidth, window, insets, gutter: space.lg, gap: space.sm, scale: reduceMotion || !preview ? 1 : LIFT, align,
   });
 
-  const lift = reduceMotion ? 1 : progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] });
+  const lift = reduceMotion ? 1 : progress.interpolate({ inputRange: [0, 1], outputRange: [1, LIFT] });
   const menuScale = reduceMotion ? 1 : progress.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
   const menuShift = reduceMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [above ? 8 : -8, 0] });
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => close()}>
+    <Modal
+      visible={open}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={() => close()}
+      onDismiss={finish}
+    >
       <Pressable
         style={styles.fill}
         onPress={() => close()}
@@ -115,8 +147,10 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   preview: { position: 'absolute' },
   menu: {
     position: 'absolute',
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surfaceMenu,
     borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
     ...elevation.raised,
   },
@@ -127,7 +161,7 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderStrong },
   rowPressed: { backgroundColor: colors.pressed },
   label: { ...type.body, color: colors.textPrimary, flexShrink: 1, marginRight: space.md },
   destructive: { color: colors.danger },

@@ -15,7 +15,7 @@ export default function usePoolOptions({ onTogglePin, renderPreview }) {
   const [held, setHeld] = useState(null); // { pool, rect }
 
   const actionsFor = (pool) => [
-    { label: pool.pinned_at ? 'Unpin from Home' : 'Pin to Home', icon: 'pin', onPress: () => onTogglePin(pool) },
+    { label: pool.pinned_at ? 'Unpin from Home' : 'Pin to Home', icon: pool.pinned_at ? 'unpin' : 'pin', onPress: () => onTogglePin(pool) },
   ];
 
   const renderMenu = () => (

@@ -9,7 +9,6 @@ import usePhotoChooser from './usePhotoChooser';
 
 export default function usePoolPicture(pool, onImageUrl) {
   return usePhotoChooser({
-    title: 'Pool picture',
     hasPhoto: Boolean(pool?.image_url),
     removeLabel: 'Remove picture',
     front: false,

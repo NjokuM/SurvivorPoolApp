@@ -112,14 +112,18 @@ export default function InfoTab({
           pool on Home and in lists, instead of the format icon. */}
       {isPoolCreator && onPoolImage ? (
         <ListGroup header="Pool picture" style={styles.gap} footer="Everyone in the pool sees it next to the pool’s name.">
-          <ListRow
-            leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} glyphSize={POOL_GLYPH} />}
-            title={hasPicture ? 'Change picture' : 'Add picture'}
-            onPress={picture.choose}
-            chevron={!picture.busy}
-            trailing={picture.busy ? <ActivityIndicator color={colors.textTertiary} /> : undefined}
-            accessibilityLabel={picture.busy ? 'Pool picture, saving' : undefined}
-          />
+          {/* The picture options float under this row (ContextMenu). */}
+          <View ref={picture.anchorRef} collapsable={false}>
+            <ListRow
+              leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} glyphSize={POOL_GLYPH} />}
+              title={hasPicture ? 'Change picture' : 'Add picture'}
+              onPress={picture.choose}
+              chevron={!picture.busy}
+              trailing={picture.busy ? <ActivityIndicator color={colors.textTertiary} /> : undefined}
+              accessibilityLabel={picture.busy ? 'Pool picture, saving' : undefined}
+              divider={false}
+            />
+          </View>
         </ListGroup>
       ) : null}
       {picture.sheet}

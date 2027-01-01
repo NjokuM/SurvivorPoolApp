@@ -48,6 +48,9 @@ import { PlusCircleIcon } from 'phosphor-react-native/src/icons/PlusCircle';
 import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
 import { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
 import { PushPinIcon } from 'phosphor-react-native/src/icons/PushPin';
+import { PushPinSlashIcon } from 'phosphor-react-native/src/icons/PushPinSlash';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
+import { ImageIcon } from 'phosphor-react-native/src/icons/Image';
 import { FlagIcon } from 'phosphor-react-native/src/icons/Flag';
 import { QrCodeIcon } from 'phosphor-react-native/src/icons/QrCode';
 import { RankingIcon } from 'phosphor-react-native/src/icons/Ranking';
@@ -102,6 +105,10 @@ const ICONS = {
   copy: { component: CopyIcon, color: NEUTRAL },
   pin: { component: PushPinIcon, color: NEUTRAL }, // pin a pool to Home (2027-01-01); fill when pinned
   report: { component: FlagIcon, color: NEUTRAL }, // report a picture or photo (2027-01-01)
+  unpin: { component: PushPinSlashIcon, color: NEUTRAL }, // ContextMenu "Unpin from Home"
+  camera: { component: CameraIcon, color: NEUTRAL }, // photo chooser "Take photo"
+  photo: { component: ImageIcon, color: NEUTRAL }, // photo chooser "Choose photo"
+  removePhoto: { component: TrashIcon, color: NEUTRAL }, // photo chooser "Remove picture/photo"
   survivor: { component: HeartbeatIcon, color: 'lives', duotone: 'lives' }, // a heart that's still beating (Michael, 2026-12-16)
   competition: { component: SoccerBallIcon, color: NEUTRAL },
   players: { component: UsersThreeIcon, color: NEUTRAL },
