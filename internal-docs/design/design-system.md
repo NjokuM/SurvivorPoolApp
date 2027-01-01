@@ -831,6 +831,7 @@ Fixes the everywhere-identical big-number-over-tiny-caps tile (T4).
   - One fill colour for everyone. No rainbow of per-user colours.
 - **States:** loading is a `skeleton` circle.
 - **Hold to view** (`HoldToViewAvatar` in `AvatarViewer.js`, Michael 2026-12-18): on Profile, holding your photo opens a full-screen viewer: the photo grows into a large circle (screen width − 64, max 320) over `overlayStrong`; a tap anywhere closes it (not release, which iOS can cancel). Without a photo it's a plain Avatar. Reduce motion: fade only. Profile's top row (photo, name) is not a link; Edit profile is its own row.
+- **Pools are never circles.** A pool's picture is a `PoolMark` rounded square (7.21), so a pool never reads as a person.
 - **Accessibility:** decorative next to a visible name; otherwise `accessibilityRole="image"` with the username.
 
 ### 7.15 Pill
@@ -913,6 +914,17 @@ Ships in the same build as the 2026-12-18 fixes.
 
 - Player count appears once, in the players section heading ("8 players"), not again in the rules or a subtitle.
 - Delete pool (admin) and Leave pool (others) are destructive `ListRow`s with `TintIcon tone="danger"` (`deleteAccount` / `signOut` glyphs) and `dangerText` titles, each opening a `ConfirmSheet`.
+- **Pool picture (admin only, Michael 2027-01-01):** a `ListGroup` "Pool picture" after Double weeks and before Invite code, with one row: leading `PoolMark` at 32 (the picture, or the format glyph at 26 to match the other rows' `TintIcon`), title "Add picture" / "Change picture", chevron. While uploading or removing, the chevron is replaced by a small `ActivityIndicator` (`textTertiary`) and the row isn't pressable; the title keeps its colour. Footer: "Everyone in the pool sees it next to the pool’s name." Tapping opens the photo chooser titled "Pool picture": Take photo / Choose photo / Remove picture (destructive, only with a picture) / Cancel. System action sheet on iOS, `OptionsSheet` on Android. No confirmation before Remove: it is undone by choosing a picture again. Toasts in voice.md section 5.
+
+### 7.21 PoolMark
+
+- **What:** the one thing that stands for a pool in lists and headers. The admin's picture when set, else the format glyph (Survivor `survivor` in `lives`, Points `points` in `brandText`), bare, no tile.
+- **Shape:** a rounded square, never a circle (people are circles, 7.14). Corner by size so it reads as the same shape at every size (about a quarter of the side): 24 or less `radius.sm`, 25 to 40 `radius.md`, above 40 `radius.lg`.
+- **Edge:** a hairline (`StyleSheet.hairlineWidth`) in `border`, drawn on top of the picture with the same corner, in both modes. Without it a white logo disappears on a light card and a dark photo on a dark one (same reason as the login mark, 4.6).
+- **Fill while loading:** `brandSubtle`, like Avatar.
+- **Sizes in use:** Home pool card 36 (40 large), All pools rows 32, Finished pools rows 24, Info tab row 32, Join screen 56. The glyph fallback draws at the same size, except in a `ListRow` next to other icons, where it matches `TintIcon` (26 in a 32 box).
+- **Accessibility:** decorative; the pool name is always next to it.
+- **Not yet:** the pool screen header (`ScreenHeader`) shows the name only. See 9.
 
 ---
 
@@ -927,4 +939,5 @@ Ships in the same build as the 2026-12-18 fixes.
 
 - **Ties in the table:** "=1" is the proposed display (P9). Confirm the tiebreak rule with Michael.
 - **Password rule:** signup accepts 6 characters, reset and change need 8, and change also needs upper case, lower case and a number. One rule is needed before the TextField copy is final; recommendation in voice.md.
+- **Pool picture in the pool header:** the pool screen header shows the name and format only. Adding a 24 `PoolMark` before the title is the obvious next place for the picture; it needs a check on iPhone SE with long names before it is specced.
 - **Dark mode screenshots** have still not been captured (K7). Capture them once the tokens land, before sign-off.

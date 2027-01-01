@@ -39,6 +39,7 @@ Version 1, 2026-12-12. Updated 2026-12-18 (format names, middle-dot metadata, em
 | Help | Help & FAQ, FAQ | |
 | Terms of use | Terms of Service | Links to the hosted page. |
 | Try again | Retry, Please try again | |
+| picture (a pool's), photo (a person's) | pool image, logo, icon, avatar, pool photo | "Pool picture" for the image that stands for a pool (Michael, 2027-01-01); "Profile photo" for a person. The sources in the chooser stay "Take photo" / "Choose photo" for both; the remove option names the thing: "Remove picture" / "Remove photo". Rows and buttons: "Add picture" / "Change picture", matching "Add photo" / "Change photo". |
 
 Team names: shown exactly as they are today (Michael, 2026-12-12). Full names stay full names, 3-letter codes stay codes. In sentences (toasts, push, email) use the full name from the API.
 
@@ -94,6 +95,11 @@ Examples:
 | Pool deleted | PL Pool deleted | - | - |
 | Profile saved | Profile saved | - | - |
 | Password changed | Password changed | - | - |
+| Profile photo set or removed | Profile photo updated / Profile photo removed | - | - |
+| Profile photo failed | Couldn’t save your photo / Couldn’t remove your photo | (mapped reason) | - |
+| Pool picture set or removed (admin) | Pool picture updated / Pool picture removed | - | - |
+| Pool picture failed (admin) | Couldn’t save the picture / Couldn’t remove the picture | (mapped reason) | - |
+| Camera or library couldn't open | Couldn’t open your photos | Allow camera access for Survivor Pool in Settings. (only our own messages, never a library error) | - |
 | Notification setting failed | Couldn't update notifications | Check your connection and try again. | - |
 | Pick failed, offline | Couldn't save your pick | Check your connection and try again. | - |
 | Admin saved a pick | Pick saved for nosa | nosa now has 37 points. | - |
