@@ -53,3 +53,16 @@ describe('poolImageUri', () => {
     expect(poolImageUri({ image_url: 'https://cdn.example.com/p.jpg' })).toBe('https://cdn.example.com/p.jpg');
   });
 });
+
+describe('poolMarkCorner', () => {
+  // design review 2027-01-01: a 10pt corner on a 24pt box reads as a circle
+  // (a person); pools stay squares at every size.
+  const { poolMarkCorner } = require('../src/utils/poolMark');
+  const radius = { sm: 6, md: 10, lg: 14 };
+  it('uses a smaller corner on small marks', () => {
+    expect(poolMarkCorner(24, radius)).toBe(6);
+    expect(poolMarkCorner(32, radius)).toBe(10);
+    expect(poolMarkCorner(40, radius)).toBe(10);
+    expect(poolMarkCorner(56, radius)).toBe(14);
+  });
+});

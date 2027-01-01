@@ -2,7 +2,7 @@
 // components (the full Info redesign is a separate piece of work). Copy
 // follows voice.md C9 and C10 where a label changed.
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import apiService from '../../api/apiService';
 import Avatar from '../../components/Avatar';
 import TintIcon from '../../components/TintIcon';
@@ -16,7 +16,7 @@ import Pill from '../../components/Pill';
 import PoolMark from '../../components/PoolMark';
 import usePoolPicture from '../../hooks/usePoolPicture';
 import StepperRow from '../../components/StepperRow';
-import { makeStyles, fontScale, tabular, iconSize } from '../../theme';
+import { makeStyles, fontScale, tabular, iconSize, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
 import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
 
@@ -29,6 +29,9 @@ const POINTS_RULES_INFO =
 const SURVIVOR_RULES_INFO = `Pick one team each gameweek. ${LIVES_INFO}\n\n${TIMES_PER_TEAM_INFO}`;
 
 const MAX_DOUBLE_WEEKS = 5; // today's stepper limit
+// The fallback glyph in the Pool picture row matches the TintIcon glyphs
+// below it (26 in a 32 box); a picture fills the 32.
+const POOL_GLYPH = 26;
 
 export default function InfoTab({
   pool,
@@ -45,6 +48,7 @@ export default function InfoTab({
   onPoolImage,
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const [qrOpen, setQrOpen] = useState(false);
   const isPointsPool = pool?.has_lives === false;
   const limit = pool?.max_picks_per_team || 2;
@@ -106,11 +110,12 @@ export default function InfoTab({
       {isPoolCreator && onPoolImage ? (
         <ListGroup header="Pool picture" style={styles.gap} footer="Everyone in the pool sees it next to the pool’s name.">
           <ListRow
-            leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} />}
-            title={hasPicture ? 'Change picture' : 'Add a picture'}
+            leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} glyphSize={POOL_GLYPH} />}
+            title={hasPicture ? 'Change picture' : 'Add picture'}
             onPress={picture.choose}
-            disabled={picture.busy}
-            chevron
+            chevron={!picture.busy}
+            trailing={picture.busy ? <ActivityIndicator color={colors.textTertiary} /> : undefined}
+            accessibilityLabel={picture.busy ? 'Pool picture, saving' : undefined}
           />
         </ListGroup>
       ) : null}
