@@ -57,7 +57,8 @@ The app brand is pitch green `#0B3D27` (`#0A2C1C` in dark). The primary green is
 |---|---|---|---|
 | `bg` | `#F6F8F7` | `#0E0E10` | Screen background |
 | `surface` | `#FFFFFF` | `#161618` | Grouped lists, cards, tab bars |
-| `surfaceRaised` | `#FFFFFF` | `#1D1D20` | Sheets, menus (with `elevation.raised`) |
+| `surfaceRaised` | `#FFFFFF` | `#1D1D20` | Sheets, toasts (with `elevation.raised`) |
+| `surfaceMenu` | `#FFFFFF` (nl 0) | `#29292C` (nd 200) | ContextMenu panel (7.23). One step above `surfaceRaised` in dark, because a floating menu sits over a dimmed card whose stat strip is already `#1D1D20`; at `surfaceRaised` it read as another strip (review 2027-01-01) |
 | `surfaceSunken` | `#EEF2F0` | `#08080A` | Segmented track, things set into the screen background |
 | `fillMuted` | `#EEF2F0` (nl 50) | `#1D1D20` (nd 150) | Insets that sit on a card: pills, stat strips, pick chips, text fields. Raised, not sunken, in dark mode so they don't read as holes (2026-12-18) |
 | `border` | `#E1E6E3` | `#29292C` | Hairline dividers, card outlines |
@@ -349,6 +350,10 @@ Semantic name is what screens pass to `<Icon name=... />`. Component is the `pho
 | `share` | `ExportIcon` (iOS) / `ShareNetworkIcon` (Android) | regular |
 | `copy` | `CopyIcon` | regular |
 | `pin` | `PushPinIcon` | regular `textSecondary` as the All pools toggle, fill `brandText` when pinned; fill `textTertiary` at `xs` as the pinned marker on a Home card |
+| `unpin` | `PushPinSlashIcon` | regular `textPrimary`; "Unpin from Home" in the Home card ContextMenu (7.23) |
+| `camera` | `CameraIcon` | regular `textPrimary`; "Take photo" in the photo chooser ContextMenu |
+| `photo` | `ImageIcon` | regular `textPrimary`; "Choose photo" in the photo chooser ContextMenu |
+| `removePhoto` | `TrashIcon` | regular `danger`; "Remove picture" / "Remove photo" in the photo chooser ContextMenu |
 | `report` | `FlagIcon` | regular; Info "Report pool picture" row (neutral `TintIcon`), "Report photo" in the avatar viewer (`onBrand`) |
 | `survivor` | `HeartbeatIcon` | Survivor format; `lives` |
 | `competition` (fallback when no crest) | `SoccerBallIcon` | regular |
@@ -917,7 +922,7 @@ Ships in the same build as the 2026-12-18 fixes.
 
 - Player count appears once, in the players section heading ("8 players"), not again in the rules or a subtitle.
 - Delete pool (admin) and Leave pool (others) are destructive `ListRow`s with `TintIcon tone="danger"` (`deleteAccount` / `signOut` glyphs) and `dangerText` titles, each opening a `ConfirmSheet`.
-- **Pool picture (admin only, Michael 2027-01-01):** a `ListGroup` "Pool picture" after Double weeks and before Invite code, with one row: leading `PoolMark` at 32 (the picture, or the format glyph at 26 to match the other rows' `TintIcon`), title "Add picture" / "Change picture", chevron. While uploading or removing, the chevron is replaced by a small `ActivityIndicator` (`textTertiary`) and the row isn't pressable; the title keeps its colour. Footer: "Everyone in the pool sees it next to the pool’s name." Tapping opens the photo chooser titled "Pool picture": Take photo / Choose photo / Remove picture (destructive, only with a picture) / Cancel. System action sheet on iOS, `OptionsSheet` on Android. No confirmation before Remove: it is undone by choosing a picture again. Toasts in voice.md section 5.
+- **Pool picture (admin only, Michael 2027-01-01):** a `ListGroup` "Pool picture" after Double weeks and before Invite code, with one row: leading `PoolMark` at 32 (the picture, or the format glyph at 26 to match the other rows' `TintIcon`), title "Add picture" / "Change picture", chevron. While uploading or removing, the chevron is replaced by a small `ActivityIndicator` (`textTertiary`) and the row isn't pressable; the title keeps its colour. Footer: "Everyone in the pool sees it next to the pool’s name." Tapping opens the photo chooser as a `ContextMenu` (7.23) under the row, no preview: "Take photo" (`camera`), "Choose photo" (`photo`), "Remove picture" (`removePhoto`, destructive, only with a picture). Same on both platforms; replaces the system action sheet and `OptionsSheet` (Michael, 2027-01-01: the action sheet looks like an alert). The profile photo chooser follows the same rule. No confirmation before Remove: it is undone by choosing a picture again. Toasts in voice.md section 5.
 - **Report pool picture (members, not the admin, only when the pool has a picture; Michael 2027-01-01, App Store guideline 1.2):** one `ListRow` in the last group, directly above Leave pool: `TintIcon` `report` (neutral), title "Report pool picture" in `textPrimary`, no chevron (it opens a sheet). Not its own "Pool picture" group: a section whose only job is reporting makes every pool picture look suspect. Opens the primary `ConfirmSheet` in voice.md section 8; on success the toast "Report sent".
 
 ### 7.21 PoolMark
@@ -937,10 +942,26 @@ Ships in the same build as the 2026-12-18 fixes.
 "So they always show on my screen without me having to dig deeper." Pins are stored on the server per user.
 - **Order:** pinned pools first, oldest pin first; then pools needing a pick, soonest deadline first; then the rest in server order (`orderPools`). Home shows every pinned pool, even past three; "See all" shows while any pool is hidden.
 - **All pools row:** trailing `IconButton` `pin` (`sm`, `inline`) between the status pill and the chevron. Unpinned: regular, `textSecondary`. Pinned: fill, `brandText` (the same on-state rule as tabs). Label "Pin {pool} to Home" / "Unpin {pool} from Home". The list does not re-sort while the screen is open: a tapped row stays under the finger, and the new order shows on the next load (pull to refresh or coming back). No toast here; the icon's fill is the feedback. Footer under the group: "Pinned pools show first on Home. You can also hold a pool on Home for its options."
-- **Home card:** a pinned card shows `pin` fill `xs` `textTertiary` before the subtitle, `space.xxs` gap. Holding the card (400 ms) opens its options, titled with the pool name: the system action sheet on iOS, `OptionsSheet` on Android (Michael, 2027-01-01: a hold never acts on its own - it shows named options, so people learn what's there). Today the only option is "Pin to Home" / "Unpin from Home", plus Cancel; new pool actions go in the same sheet. Choosing one shows a success toast (voice.md section 5), because the card moves or leaves Home. The VoiceOver action still pins directly, since it's already named.
+- **Home card:** a pinned card shows `pin` fill `xs` `textTertiary` before the subtitle, `space.xxs` gap. Holding the card (400 ms) opens its `ContextMenu` (7.23) on both platforms: the card lifts over a dimmed screen and its options float under it (Michael, 2027-01-01: the system action sheet "looks like an alert"; he wants the floating list from pinning a chat in Instagram or Snapchat. A hold never acts on its own - it shows named options, so people learn what's there). No title and no Cancel row: the lifted card says which pool, and tapping outside closes. Today the only row is "Pin to Home" (`pin`) / "Unpin from Home" (`unpin`); new pool actions go in the same menu, most used first, destructive last. Choosing one shows a success toast (voice.md section 5), because the card moves or leaves Home. The VoiceOver action still pins directly, since it's already named.
 - **Accessibility:** both offer a custom action "Pin to Home" / "Unpin from Home"; the label adds "pinned".
 - **Errors:** the change shows straight away and is put back on failure, with the error toast "Couldn’t pin the pool" / "Couldn’t unpin the pool" and the mapped reason.
 - **Small screens:** on iPhone SE the pill, pin and chevron leave the name about 90pt; names truncate with an ellipsis on one line, the pin never wraps or shrinks.
+
+### 7.23 ContextMenu (Michael, 2027-01-01)
+
+`components/ContextMenu.js`. What holding something opens, and the menu for a tapped control with a few named choices. Pattern: iOS context menu / pinning a chat in Instagram or Snapchat. Never `ActionSheetIOS` or `Alert` for a list of choices: they read as alerts.
+- **Use:** 1 to 5 named actions about one thing on screen. Not for confirmations (ConfirmSheet, 7.10) or long lists (a screen or sheet).
+- **Scrim:** `overlay`, fades with the menu. Tap anywhere outside closes; Android back closes.
+- **Held item (hold only):** redrawn at its measured rect, non-interactive, no entrance animation (`animateIn={false}`), lifts to scale 1.02 (spring; none with Reduce Motion). No extra shadow or ring: the dim does the separating. Optional: a tapped control (photo chooser) passes no preview.
+- **Panel:** `surfaceMenu`, `radius.lg` (14), `elevation.raised`, hairline (`StyleSheet.hairlineWidth`) `borderStrong` edge in both modes (dark shadows don't show on a black scrim, so the edge carries it; in light it is barely there), `overflow: hidden`. Width 240, or screen width minus 2 x `space.lg` if smaller.
+- **Position:** `space.sm` (8) below the held item's visual bottom, left edge on the item's visual left edge. "Visual" means after the lift: `x - width * (scale - 1) / 2`, `y + height + height * (scale - 1) / 2`. Above the item if it doesn't fit above the home indicator, else pinned to the bottom gutter. Clamped to `space.lg` side gutters. For a trailing control (a picture at the right of a row) right-align to the control instead.
+- **Rows:** 48pt, `space.lg` horizontal padding. Label `type.body` `textPrimary`, left, one line, ellipsis. Icon right, `sm` (20) regular, `textPrimary`; destructive rows `danger` label and icon. Every row has an icon from the set (4.4), state-specific where there is one (`pin` / `unpin`, not a filled pin for "Unpin"). Dividers between rows: hairline `borderStrong` (`border` disappears on `surfaceMenu` in dark). Pressed: `pressed` overlay on the row.
+- **Order:** most used first, destructive last. No Cancel row, no title.
+- **Motion:** spring in (scale 0.9 to 1, 8pt slide from the item, opacity), 120 ms ease-in out; the action runs after close. Reduce Motion: 150 ms fade, no scale or slide.
+- **Accessibility:** rows are `menuitem` with the label; the panel is `accessibilityViewIsModal`; escape gesture closes. Holds that open it also offer the actions as VoiceOver custom actions on the item.
+- **Haptic:** a light impact when the menu opens, once `expo-haptics` is in a build (native module, so it waits for the next build).
+
+---
 
 ---
 

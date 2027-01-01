@@ -68,6 +68,10 @@ only look.
       Finished pools and the invite Join screen (open an invite link).
 - [ ] Remove picture brings the icon back.
 - [ ] As a member (not the admin) there's no Change row.
+- [ ] Profile photo (Edit profile) uses the same floating menu: Take photo,
+      Choose photo and Remove photo all work. The camera can only be
+      checked on a phone; the menu must be gone before it opens (opening it
+      too early left the app on a dead screen, fixed 2027-01-01).
 - [ ] Light mode: a white logo-style picture keeps a visible edge.
 
 ### Pinning
@@ -75,9 +79,10 @@ only look.
       row stays where it is, and the pool shows first on Home with a small
       pin by its name.
 - [ ] Pin four: all four show on Home.
-- [ ] Hold a Home card: a menu titled with the pool's name offers Pin to
-      Home (or Unpin from Home) and Cancel; choosing it pins / unpins, with
-      a toast. Cancel does nothing.
+- [ ] Hold a Home card: the card lifts, the rest dims, and a floating menu
+      under it offers Pin to Home (or Unpin from Home); choosing it pins /
+      unpins, with a toast. Tapping outside closes it and does nothing.
+      Check light mode too.
 - [ ] Pins survive signing out and in (they're stored on the server).
 - [ ] VoiceOver: the All pools row and the Home card offer Pin / Unpin.
 
