@@ -1,6 +1,4 @@
 from datetime import datetime, timezone
-import base64
-import binascii
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, delete
@@ -8,7 +6,7 @@ from app.database import get_db
 from app.models.user import User, UserAvatar
 from app.models.notification import PushToken
 from app.schemas.user_schema import UserOut, ChangePasswordRequest, UpdateProfileRequest, AvatarUpload
-from app.utils.avatars import MAX_AVATAR_BASE64, MAX_AVATAR_BYTES, image_type, token_matches
+from app.utils.avatars import ImageRejected, decode_upload, token_matches
 from app.schemas.notification_schema import (
     PushTokenRegister,
     NotificationPreferencesUpdate,
@@ -84,18 +82,10 @@ async def upload_avatar(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    raw = body.image.split(",", 1)[-1] if body.image.startswith("data:") else body.image
-    if len(raw) > MAX_AVATAR_BASE64:
-        raise HTTPException(status_code=413, detail="That photo is too large")
     try:
-        data = base64.b64decode(raw, validate=True)
-    except (binascii.Error, ValueError):
-        raise HTTPException(status_code=400, detail="That photo couldn't be read")
-    if len(data) > MAX_AVATAR_BYTES:
-        raise HTTPException(status_code=413, detail="That photo is too large")
-    content_type = image_type(data)
-    if not content_type:
-        raise HTTPException(status_code=400, detail="Photos must be JPEG or PNG")
+        data, content_type = decode_upload(body.image)
+    except ImageRejected as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
 
     now = datetime.now(timezone.utc)
     existing = await db.get(UserAvatar, current_user.id)

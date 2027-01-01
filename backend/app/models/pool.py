@@ -1,6 +1,7 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean, UniqueConstraint, func
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean, LargeBinary, UniqueConstraint, func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
+from app.utils.avatars import pool_image_url
 
 class Pool(Base):
     __tablename__ = "pools"
@@ -20,6 +21,9 @@ class Pool(Base):
     # pick two teams and score both results. Points-only pools only (always
     # 0 for lives pools); see app.services.double_weeks.
     double_weeks = Column(Integer, nullable=False, default=0, server_default="0")
+    # When the admin last set the pool's picture (Michael, 2027-01-01); builds
+    # image_url. Null means no picture: the app shows the format icon.
+    image_updated_at = Column(DateTime(timezone=True), nullable=True)
 
     competition = relationship("Competition")
     users_stats = relationship("PoolUserStats", back_populates="pool")
@@ -29,6 +33,21 @@ class Pool(Base):
     @property
     def participant_count(self) -> int:
         return len(self.users_stats) if self.users_stats else 0
+
+    @property
+    def image_url(self):
+        return pool_image_url(self.id, self.image_updated_at)
+
+
+class PoolImage(Base):
+    """The pool's picture, already cropped and resized by the app. Its own
+    table so loading a pool never loads the image."""
+    __tablename__ = "pool_images"
+
+    pool_id = Column(Integer, ForeignKey("pools.id", ondelete="CASCADE"), primary_key=True)
+    image = Column(LargeBinary, nullable=False)
+    content_type = Column(String, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
 
 class PoolUserStats(Base):
     __tablename__ = "pool_user_stats"

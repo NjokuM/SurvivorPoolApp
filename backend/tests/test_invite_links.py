@@ -40,6 +40,7 @@ class TestPreview:
             "format": "points",
             "competition": "Premier League",
             "players": 1,
+            "image_url": None,
         }
 
     @pytest.mark.asyncio

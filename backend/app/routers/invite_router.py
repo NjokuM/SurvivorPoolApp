@@ -94,6 +94,8 @@ async def find_invite(db: AsyncSession, code: str) -> dict | None:
         "format": "survivor" if pool.has_lives else "points",
         "competition": competition,
         "players": players,
+        # The pool's picture (signed URL), or null for the format icon.
+        "image_url": pool.image_url,
     }
 
 
