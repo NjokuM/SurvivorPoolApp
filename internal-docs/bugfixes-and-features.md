@@ -180,6 +180,15 @@ _Last updated: 2026-09-04_
   +1"); plural error titles for two picks; say when a double week is given
   back; in survivor pools, removing the current gameweek's pick risks a
   missed week (a life) - consider a nudge if it bites.
+- **Pool pictures (Michael, 2027-01-01)** - the pool's admin picks a
+  picture (Info tab, "Pool picture") that replaces the heart / table icon
+  on Home, All pools, Finished pools and the invite screen (`PoolMark`).
+  Stored like profile photos: `pool_images` table, signed `image_url` on
+  pools and the invite preview, `PUT`/`DELETE /pools/{id}/image` (admin
+  only). On `feat/pool-picture`, waiting for Michael's review and a phone
+  test; app ships in 1.3.0. Open question before the public launch: App
+  Store guideline 1.2 expects a way to report objectionable user content
+  (applies to profile photos too).
 - **Sign in with Apple** — backend (`POST /auth/apple`) done and tested.
   Frontend button built. Blocked on: enabling the "Sign In with Apple"
   capability on the Apple Developer Portal App ID, an EAS dev-client build,
