@@ -14,6 +14,13 @@ _Last updated: 2026-09-04_
 
 ### Open
 
+- **`GET /pools` returns every pool to any signed-in user** - names,
+  invite codes and (since pool pictures) each picture's signed link, not
+  just the caller's pools (backend review, 2027-01-01). Older apps still
+  call it (`getAllPools` in apiService.js), so it can't just go: scope it
+  to the caller's pools, or stop returning codes and pictures for pools
+  they're not in, before the public launch. `GET /pools/{id}` is the same
+  for non-members.
 - **Backend pytest runs often don't exit after finishing.** Seen many
   times 2026-12-26 to 2027-01-01, with `-q` and `-v`: the summary line is
   printed, then the process sits at 0% CPU for good (some were left for
