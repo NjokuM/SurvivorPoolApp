@@ -14,6 +14,7 @@
 //   large     show the preview
 //   index     position in the list, for the staggered entrance
 //   onPress
+//   onTogglePin  pin / unpin to Home (hold the card, or the VoiceOver action)
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import useReduceMotion from '../hooks/useReduceMotion';
@@ -39,7 +40,7 @@ const PILLS = {
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
-export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, now = new Date() }) {
+export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, onTogglePin, now = new Date() }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
@@ -78,8 +79,11 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
   const trail = large ? pool.preview?.trail ?? [] : [];
   const pickTeams = status === 'picked' ? pool.preview?.currentPicks ?? [] : [];
 
+  const pinned = Boolean(pool.pinned_at);
+  const pinLabel = pinned ? 'Unpin from Home' : 'Pin to Home';
   const spoken = [
     pool.name,
+    pinned ? 'pinned' : null,
     pill?.label,
     survivor ? `${plural(livesLeft, 'life', 'lives')} left` : plural(stats.total_points ?? 0, 'point', 'points'),
     rank ? `rank ${rank}` : null,
@@ -102,10 +106,14 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
     >
       <Pressable
         onPress={onPress}
+        onLongPress={onTogglePin ? () => onTogglePin(pool) : undefined}
+        delayLongPress={400}
         onPressIn={() => pressTo(0.98)}
         onPressOut={() => pressTo(1)}
         accessibilityRole="button"
         accessibilityLabel={spoken}
+        accessibilityActions={onTogglePin ? [{ name: 'togglePin', label: pinLabel }] : undefined}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'togglePin' && onTogglePin?.(pool)}
         style={[styles.card, status === 'out' && styles.cardMuted]}
       >
         <View style={styles.top}>
@@ -117,9 +125,13 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
             <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={large ? styles.nameLarge : styles.name}>
               {pool.name}
             </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
-              {subtitle}
-            </Text>
+            <View style={styles.subtitleRow}>
+              {/* Pinned to Home (Michael, 2027-01-01) */}
+              {pinned ? <Icon name="pin" weight="fill" size="xs" color="textTertiary" style={styles.pinGlyph} /> : null}
+              <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={styles.subtitle}>
+                {subtitle}
+              </Text>
+            </View>
           </View>
           {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
         </View>
@@ -252,7 +264,9 @@ const useStyles = makeStyles(({ colors, space, radius, type, elevation }) => ({
   titleCol: { flex: 1, minWidth: 0 },
   name: { ...type.headline, color: colors.textPrimary },
   nameLarge: { ...type.title3, color: colors.textPrimary },
-  subtitle: { ...type.footnote, color: colors.textSecondary, marginTop: space.xxs },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.xxs },
+  pinGlyph: { marginRight: space.xxs },
+  subtitle: { ...type.footnote, color: colors.textSecondary, flexShrink: 1 },
   pill: { alignSelf: 'center' },
   strip: {
     flexDirection: 'row',

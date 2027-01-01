@@ -133,13 +133,19 @@ export const greeting = (date = new Date()) => {
   return 'Good evening';
 };
 
-// Pools needing a pick come first, soonest deadline first; then the rest in
-// the order the server sent them.
+// Pinned pools come first, in the order they were pinned (Michael,
+// 2027-01-01: "they always show on my screen without me having to dig
+// deeper"). Then pools needing a pick, soonest deadline first; then the
+// rest in the order the server sent them.
+const pinTime = (pool) => (pool.pinned_at ? new Date(pool.pinned_at).getTime() : null);
+
 export const orderPools = (pools, statusOf) => {
-  const indexed = pools.map((pool, i) => ({ pool, i, status: statusOf(pool) }));
+  const indexed = pools.map((pool, i) => ({ pool, i, status: statusOf(pool), pin: pinTime(pool) }));
   const t = (p) => (p.earliestKickoff ? new Date(p.earliestKickoff).getTime() : Infinity);
   return indexed
     .sort((a, b) => {
+      if ((a.pin != null) !== (b.pin != null)) return a.pin != null ? -1 : 1;
+      if (a.pin != null) return a.pin - b.pin || a.i - b.i;
       const na = a.status === 'pickNeeded' ? 0 : 1;
       const nb = b.status === 'pickNeeded' ? 0 : 1;
       if (na !== nb) return na - nb;
@@ -151,10 +157,14 @@ export const orderPools = (pools, statusOf) => {
 
 // How the home screen lays out the pools (Michael, 2026-12-17): one or two
 // get the large card with the preview; three get the regular cards; more
-// than three show the first three and a button to the full list.
+// than three show the first three and a button to the full list. Pinned
+// pools always show, even past three (2027-01-01).
 export const HOME_LIMIT = 3;
-export const homeLayout = (count) => ({
-  large: count > 0 && count <= 2,
-  shown: Math.min(count, HOME_LIMIT),
-  seeAll: count > HOME_LIMIT,
-});
+export const homeLayout = (count, pinned = 0) => {
+  const shown = Math.min(count, Math.max(HOME_LIMIT, pinned));
+  return {
+    large: count > 0 && count <= 2,
+    shown,
+    seeAll: count > shown,
+  };
+};

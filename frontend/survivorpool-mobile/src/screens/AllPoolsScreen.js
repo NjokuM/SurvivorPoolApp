@@ -12,6 +12,8 @@ import EmptyState from '../components/EmptyState';
 import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
 import Pill from '../components/Pill';
+import IconButton from '../components/IconButton';
+import usePinPool from '../hooks/usePinPool';
 import ScreenHeader from '../components/ScreenHeader';
 import Skeleton from '../components/Skeleton';
 import PoolMark from '../components/PoolMark';
@@ -37,6 +39,7 @@ export default function AllPoolsScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [pools, setPools] = useState([]);
   const [loadError, setLoadError] = useState(null);
+  const togglePin = usePinPool(setPools);
 
   const loadData = useCallback(
     async (pull = false) => {
@@ -125,9 +128,25 @@ export default function AllPoolsScreen({ route, navigation }) {
               titleLines={1}
               subtitle={subtitle}
               muted={status === 'out'}
-              trailing={pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
+              trailing={
+                <>
+                  {pill ? <Pill tone={pill.tone} icon={pill.icon} label={pill.label} solid style={styles.pill} /> : null}
+                  {/* Pin to Home (Michael, 2027-01-01): pinned pools always show there, first. */}
+                  <IconButton
+                    icon="pin"
+                    size="sm"
+                    placement="inline"
+                    weight={pool.pinned_at ? 'fill' : 'regular'}
+                    color={pool.pinned_at ? 'brandText' : undefined}
+                    label={pool.pinned_at ? `Unpin ${pool.name} from Home` : `Pin ${pool.name} to Home`}
+                    onPress={() => togglePin(pool)}
+                  />
+                </>
+              }
               chevron
-              accessibilityLabel={[pool.name, subtitle.replace('\n', ', '), pill?.label].filter(Boolean).join(', ')}
+              accessibilityLabel={[pool.name, pool.pinned_at ? 'pinned' : null, subtitle.replace('\n', ', '), pill?.label].filter(Boolean).join(', ')}
+              accessibilityActions={[{ name: 'togglePin', label: pool.pinned_at ? 'Unpin from Home' : 'Pin to Home' }]}
+              onAccessibilityAction={(e) => e.nativeEvent.actionName === 'togglePin' && togglePin(pool)}
               onPress={() =>
                 navigation.navigate('PoolDetail', {
                   poolId: pool.pool_id || pool.id,

@@ -47,6 +47,8 @@ import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
 import { PlusCircleIcon } from 'phosphor-react-native/src/icons/PlusCircle';
 import { ProhibitIcon } from 'phosphor-react-native/src/icons/Prohibit';
 import { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
+import { PushPinIcon } from 'phosphor-react-native/src/icons/PushPin';
+import { FlagIcon } from 'phosphor-react-native/src/icons/Flag';
 import { QrCodeIcon } from 'phosphor-react-native/src/icons/QrCode';
 import { RankingIcon } from 'phosphor-react-native/src/icons/Ranking';
 import { RepeatIcon } from 'phosphor-react-native/src/icons/Repeat';
@@ -98,6 +100,8 @@ const ICONS = {
   qrCode: { component: QrCodeIcon, color: NEUTRAL }, // pool invite QR (2026-12-18)
   share: { component: Platform.OS === 'ios' ? ExportIcon : ShareNetworkIcon, color: NEUTRAL },
   copy: { component: CopyIcon, color: NEUTRAL },
+  pin: { component: PushPinIcon, color: NEUTRAL }, // pin a pool to Home (2027-01-01); fill when pinned
+  report: { component: FlagIcon, color: NEUTRAL }, // report a picture or photo (2027-01-01)
   survivor: { component: HeartbeatIcon, color: 'lives', duotone: 'lives' }, // a heart that's still beating (Michael, 2026-12-16)
   competition: { component: SoccerBallIcon, color: NEUTRAL },
   players: { component: UsersThreeIcon, color: NEUTRAL },

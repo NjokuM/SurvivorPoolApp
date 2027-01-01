@@ -355,6 +355,27 @@ export const removePoolImage = async (poolId) => {
   }
 };
 
+// ==================== PIN TO HOME ====================
+// Michael, 2027-01-01. Pinned pools always show on Home, first. Both resolve
+// to { pool_id, pinned_at } (null after unpinning).
+export const pinPool = async (poolId) => {
+  try {
+    const res = await API.put(`/pools/${poolId}/pin`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+export const unpinPool = async (poolId) => {
+  try {
+    const res = await API.delete(`/pools/${poolId}/pin`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
 // Full URL of a pool's (or invite preview's) picture, or undefined.
 export const poolImageUri = (poolOrInvite) => imageUri(poolOrInvite?.image_url);
 
@@ -479,6 +500,8 @@ export const getUserPoolsWithDetails = async (userId) => {
             eliminated_gameweek: stats.eliminated_gameweek,
             rank: userRank,
           },
+          // When you pinned it to Home, or null (Michael, 2027-01-01).
+          pinned_at: stats.pinned_at ?? null,
           currentGameweek,
           earliestKickoff,
           hasCurrentPick: !!userCurrentPick,
@@ -1091,6 +1114,8 @@ export default {
   uploadPoolImage,
   removePoolImage,
   poolImageUri,
+  pinPool,
+  unpinPool,
   joinPool,
   joinPoolByCode,
   getInvite,

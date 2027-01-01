@@ -66,3 +66,15 @@ describe('poolMarkCorner', () => {
     expect(poolMarkCorner(56, radius)).toBe(14);
   });
 });
+
+describe('pinPool / unpinPool', () => {
+  const { pinPool, unpinPool } = require('../src/api/apiService');
+  it('pins and unpins the pool', async () => {
+    API.put.mockResolvedValue({ data: { pool_id: 7, pinned_at: '2027-01-01T12:00:00Z' } });
+    await expect(pinPool(7)).resolves.toEqual({ pool_id: 7, pinned_at: '2027-01-01T12:00:00Z' });
+    expect(API.put).toHaveBeenCalledWith('/pools/7/pin');
+    API.delete.mockResolvedValue({ data: { pool_id: 7, pinned_at: null } });
+    await expect(unpinPool(7)).resolves.toEqual({ pool_id: 7, pinned_at: null });
+    expect(API.delete).toHaveBeenCalledWith('/pools/7/pin');
+  });
+});

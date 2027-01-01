@@ -16,6 +16,7 @@ import Avatar from '../components/Avatar';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import PoolCard from '../components/PoolCard';
+import usePinPool from '../hooks/usePinPool';
 import { Skeleton } from '../components/Skeleton';
 import { useTheme, makeStyles, fontScale, tabular } from '../theme';
 import { pickUrgent, poolStatus } from '../utils/myPools';
@@ -31,6 +32,8 @@ export default function MyPoolsScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [user, setUser] = useState(null);
   const [pools, setPools] = useState([]);
+  // Hold a card to pin or unpin it (Michael, 2027-01-01).
+  const togglePin = usePinPool(setPools, { announce: true });
   const [loadError, setLoadError] = useState(null);
 
   const loadData = useCallback(
@@ -74,7 +77,7 @@ export default function MyPoolsScreen({ route, navigation }) {
   const now = new Date();
   const statusOf = (pool) => poolStatus(pool, now);
   const ordered = orderPools(pools, statusOf);
-  const layout = homeLayout(ordered.length);
+  const layout = homeLayout(ordered.length, ordered.filter((p) => p.pinned_at).length);
   const picksNeeded = pools.filter((p) => statusOf(p) === 'pickNeeded').length;
   const name = user?.firstName || user?.userName || '';
 
@@ -194,6 +197,7 @@ export default function MyPoolsScreen({ route, navigation }) {
                 index={index}
                 now={now}
                 onPress={() => openPool(pool)}
+                onTogglePin={togglePin}
               />
             );
           })}
