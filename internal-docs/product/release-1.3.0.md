@@ -75,7 +75,9 @@ only look.
       row stays where it is, and the pool shows first on Home with a small
       pin by its name.
 - [ ] Pin four: all four show on Home.
-- [ ] Hold a Home card: pins / unpins, with a toast.
+- [ ] Hold a Home card: a menu titled with the pool's name offers Pin to
+      Home (or Unpin from Home) and Cancel; choosing it pins / unpins, with
+      a toast. Cancel does nothing.
 - [ ] Pins survive signing out and in (they're stored on the server).
 - [ ] VoiceOver: the All pools row and the Home card offer Pin / Unpin.
 
