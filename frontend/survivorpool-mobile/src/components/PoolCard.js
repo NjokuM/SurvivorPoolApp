@@ -14,7 +14,8 @@
 //   large     show the preview
 //   index     position in the list, for the staggered entrance
 //   onPress
-//   onOptions    hold the card: opens the pool's options (usePoolOptions)
+//   onOptions    hold the card: onOptions(pool, rect) opens its ContextMenu
+//   animateIn    default true; false for the copy drawn in the ContextMenu
 //   onTogglePin  pin / unpin to Home (the VoiceOver action, named already)
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -41,16 +42,17 @@ const PILLS = {
   out: () => ({ tone: 'loss', icon: 'eliminated', label: 'Out' }),
 };
 
-export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, onOptions, onTogglePin, now = new Date() }) {
+export default function PoolCard({ pool, status, urgent = false, large = false, index = 0, onPress, onOptions, onTogglePin, animateIn = true, now = new Date() }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
 
   // Entrance: fade up, a little later for each card. Press: settle to 98%.
-  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const enter = useRef(new Animated.Value(reduceMotion || !animateIn ? 1 : 0)).current;
+  const cardRef = useRef(null);
   const press = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animateIn) {
       enter.setValue(1);
       return;
     }
@@ -61,7 +63,7 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [enter, index, reduceMotion]);
+  }, [enter, index, reduceMotion, animateIn]);
   const pressTo = (value) =>
     reduceMotion ? null : Animated.spring(press, { toValue: value, speed: 40, bounciness: 0, useNativeDriver: true }).start();
 
@@ -100,6 +102,8 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
 
   return (
     <Animated.View
+      ref={cardRef}
+      collapsable={false}
       style={{
         opacity: enter,
         transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { scale: press }],
@@ -107,7 +111,11 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
     >
       <Pressable
         onPress={onPress}
-        onLongPress={onOptions ? () => onOptions(pool) : undefined}
+        onLongPress={
+          onOptions
+            ? () => cardRef.current?.measureInWindow((x, y, width, height) => onOptions(pool, { x, y, width, height }))
+            : undefined
+        }
         delayLongPress={400}
         onPressIn={() => pressTo(0.98)}
         onPressOut={() => pressTo(1)}

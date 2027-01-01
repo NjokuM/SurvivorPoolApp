@@ -35,7 +35,23 @@ export default function MyPoolsScreen({ route, navigation }) {
   const [pools, setPools] = useState([]);
   // Hold a card for its options, e.g. Pin to Home (Michael, 2027-01-01).
   const togglePin = usePinPool(setPools, { announce: true });
-  const poolOptions = usePoolOptions({ onTogglePin: togglePin });
+  // The held card is drawn again over the dimmed screen, exactly as on Home.
+  const poolOptions = usePoolOptions({
+    onTogglePin: togglePin,
+    renderPreview: (pool) => {
+      const status = statusOf(pool);
+      return (
+        <PoolCard
+          pool={pool}
+          status={status}
+          urgent={status === 'pickNeeded' && pickUrgent(pool, now)}
+          large={layout.large}
+          now={now}
+          animateIn={false}
+        />
+      );
+    },
+  });
   const [loadError, setLoadError] = useState(null);
 
   const loadData = useCallback(
@@ -221,7 +237,7 @@ export default function MyPoolsScreen({ route, navigation }) {
         {header}
         {body}
       </ScrollView>
-      {poolOptions.sheet}
+      {poolOptions.renderMenu()}
     </View>
   );
 }

@@ -1,39 +1,32 @@
-// What holding a pool card on Home opens (Michael, 2027-01-01: "it should
-// give you options of what to do... a lot of people are oblivious to things
-// like that"). A menu that names each action, rather than the hold doing
-// something on its own. Only Pin / Unpin for now; more options go here.
+// What holding a pool card on Home opens (Michael, 2027-01-01): named
+// options, never an action on its own ("a lot of people are oblivious to
+// things like that"), in a floating ContextMenu under the lifted card, like
+// pinning a chat in Instagram or Snapchat. Only Pin / Unpin for now; more
+// pool actions go in `actionsFor`.
 //
-// const options = usePoolOptions({ onTogglePin });
-// options.open(pool)   the system action sheet on iOS, OptionsSheet on Android
-// options.sheet        render it somewhere (Android)
+// const options = usePoolOptions({ onTogglePin, renderPreview });
+// options.open(pool, rect)   from PoolCard's onOptions
+// options.renderMenu()       render it once on the screen (a function, so
+//                            renderPreview runs at render time)
 import { useState } from 'react';
-import { ActionSheetIOS, Platform } from 'react-native';
-import OptionsSheet from '../components/OptionsSheet';
+import ContextMenu from '../components/ContextMenu';
 
-export default function usePoolOptions({ onTogglePin }) {
-  const [android, setAndroid] = useState(null); // { title, options }
+export default function usePoolOptions({ onTogglePin, renderPreview }) {
+  const [held, setHeld] = useState(null); // { pool, rect }
 
-  const open = (pool) => {
-    const title = pool.name;
-    const options = [{ label: pool.pinned_at ? 'Unpin from Home' : 'Pin to Home', run: () => onTogglePin(pool) }];
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options: [...options.map((o) => o.label), 'Cancel'], cancelButtonIndex: options.length, title },
-        (index) => options[index]?.run()
-      );
-    } else {
-      setAndroid({ title, options });
-    }
-  };
+  const actionsFor = (pool) => [
+    { label: pool.pinned_at ? 'Unpin from Home' : 'Pin to Home', icon: 'pin', onPress: () => onTogglePin(pool) },
+  ];
 
-  const sheet = (
-    <OptionsSheet
-      visible={Boolean(android)}
-      onClose={() => setAndroid(null)}
-      title={android?.title}
-      options={(android?.options ?? []).map((o) => ({ label: o.label, onPress: o.run }))}
+  const renderMenu = () => (
+    <ContextMenu
+      visible={Boolean(held)}
+      anchor={held?.rect}
+      preview={held ? renderPreview(held.pool) : null}
+      actions={held ? actionsFor(held.pool) : []}
+      onClose={() => setHeld(null)}
     />
   );
 
-  return { open, sheet };
+  return { open: (pool, rect) => setHeld({ pool, rect }), renderMenu };
 }
