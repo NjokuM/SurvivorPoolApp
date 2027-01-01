@@ -19,3 +19,4 @@ __all__ = [
     "PushToken",
     "NotificationLog",
 ]
+from .report import ContentReport

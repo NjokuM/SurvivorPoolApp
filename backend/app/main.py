@@ -7,6 +7,7 @@ from app.routers import admin_routes
 from app.routers import double_week_router
 from app.routers import external_football_router
 from app.routers import invite_router
+from app.routers import report_router
 import os
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
@@ -24,6 +25,7 @@ app.include_router(admin_routes.router)
 app.include_router(double_week_router.router)
 app.include_router(external_football_router.router)
 app.include_router(invite_router.router)
+app.include_router(report_router.router)
 
 
 @app.on_event("startup")
