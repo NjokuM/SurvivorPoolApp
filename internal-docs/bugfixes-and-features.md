@@ -186,9 +186,18 @@ _Last updated: 2026-09-04_
   Stored like profile photos: `pool_images` table, signed `image_url` on
   pools and the invite preview, `PUT`/`DELETE /pools/{id}/image` (admin
   only). On `feat/pool-picture`, waiting for Michael's review and a phone
-  test; app ships in 1.3.0. Open question before the public launch: App
-  Store guideline 1.2 expects a way to report objectionable user content
-  (applies to profile photos too).
+  test; app ships in 1.3.0.
+- **Pin pools to Home (Michael, 2027-01-01)** - pin from All pools or by
+  holding a Home card; pinned pools show first and always show. Stored per
+  member (`pool_user_stats.pinned_at`, `PUT`/`DELETE /pools/{id}/pin`). On
+  `feat/pin-pools`; ships in 1.3.0.
+- **Reporting pictures (Michael, 2027-01-01)** - members report a pool
+  picture (Info tab) or another player's photo (hold it in the player
+  list); reviewed via `/admin/reports` (operations.md). On
+  `feat/report-pictures`; ships in 1.3.0. Still open for the public launch
+  (guideline 1.2): blocking another user, and usernames / pool names are
+  user content too.
+- **1.3.0 test list:** `internal-docs/product/release-1.3.0.md`.
 - **Sign in with Apple** — backend (`POST /auth/apple`) done and tested.
   Frontend button built. Blocked on: enabling the "Sign In with Apple"
   capability on the Apple Developer Portal App ID, an EAS dev-client build,

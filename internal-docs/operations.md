@@ -161,6 +161,18 @@ wrong and fixed.
   before. Rough cost: a few requests per kick-off slot per league. The
   usage is in the `x-ratelimit-requests-remaining` header of any
   API-Football response (RapidAPI has no free status call).
+- **Reviewing reported pictures** (App Store guideline 1.2, 2027-01-01).
+  Members can report a pool picture or another player's photo. Each report
+  logs `CONTENT REPORT <id>` in Railway and, if `REPORTS_NOTIFY_USER_ID` is
+  set to a user id, pushes "New report" to that account. Review with the
+  cron secret (same one as smart-sync):
+  - `curl -s $API/admin/reports -H "x-cron-secret: $CRON_SECRET"` lists
+    open reports, with `image_url` (open `$API$image_url` to see it).
+  - `curl -s -X POST $API/admin/reports/<id>/remove -H "x-cron-secret: ..."`
+    takes the picture down and closes every open report on it.
+  - `.../dismiss` keeps the picture and closes them.
+  Aim to deal with a report within a day; Apple expects reports to be
+  acted on quickly.
 
 ---
 
