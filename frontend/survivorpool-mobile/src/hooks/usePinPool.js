@@ -21,7 +21,7 @@ export default function usePinPool(setPools, { announce = false } = {}) {
       try {
         const res = pinning ? await apiService.pinPool(id) : await apiService.unpinPool(id);
         set(res?.pinned_at ?? null);
-        if (announce) toast.success(pinning ? 'Pinned to Home' : 'Unpinned from Home', { detail: pool.name });
+        if (announce) toast.success(pinning ? `${pool.name} pinned` : `${pool.name} unpinned`);
       } catch (error) {
         set(pool.pinned_at ?? null);
         toast.error(pinning ? 'Couldn’t pin the pool' : 'Couldn’t unpin the pool', { error });

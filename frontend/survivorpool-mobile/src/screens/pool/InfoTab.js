@@ -122,16 +122,6 @@ export default function InfoTab({
           />
         </ListGroup>
       ) : null}
-      {/* Members can report the picture (App Store guideline 1.2, 2027-01-01). */}
-      {!isPoolCreator && hasPicture ? (
-        <ListGroup header="Pool picture" style={styles.gap}>
-          <ListRow
-            leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} />}
-            title="Report picture"
-            onPress={() => report({ kind: 'pool_image', poolId: pool.id })}
-          />
-        </ListGroup>
-      ) : null}
       {picture.sheet}
 
       <ListGroup
@@ -205,7 +195,18 @@ export default function InfoTab({
         {isPoolCreator ? (
           <ListRow leading={<TintIcon name="deleteAccount" tone="danger" />} title="Delete pool" destructive onPress={onDelete} />
         ) : (
-          <ListRow leading={<TintIcon name="signOut" tone="danger" />} title="Leave pool" destructive onPress={onLeave} />
+          <>
+            {/* Members can report the pool's picture (App Store guideline 1.2,
+                2027-01-01), next to Leave pool, as group-info screens do. */}
+            {hasPicture ? (
+              <ListRow
+                leading={<TintIcon name="report" />}
+                title="Report pool picture"
+                onPress={() => report({ kind: 'pool_image', poolId: pool.id })}
+              />
+            ) : null}
+            <ListRow leading={<TintIcon name="signOut" tone="danger" />} title="Leave pool" destructive onPress={onLeave} />
+          </>
         )}
       </ListGroup>
     </>

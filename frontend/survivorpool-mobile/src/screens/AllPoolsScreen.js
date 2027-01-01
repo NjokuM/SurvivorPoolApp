@@ -48,7 +48,10 @@ export default function AllPoolsScreen({ route, navigation }) {
         const userPools = await apiService.getUserPoolsWithDetails(userId);
         // Pools whose season has ended (or, for a lives pool, is already
         // decided) move to the archive in the Profile tab.
-        setPools(userPools.filter((pool) => pool.is_active !== false));
+        // Ordered once per load, not on every render, so pinning a row
+        // doesn't send it away from your finger (design review 2027-01-01).
+        const now = new Date();
+        setPools(orderPools(userPools.filter((pool) => pool.is_active !== false), (p) => poolStatus(p, now)));
         setLoadError(null);
         // Look up each pool's league now so its colours show on the first frame.
         [...new Set(userPools.map((p) => p.competition_id).filter(Boolean))].forEach((id) =>
@@ -111,8 +114,8 @@ export default function AllPoolsScreen({ route, navigation }) {
     );
   } else {
     body = (
-      <ListGroup>
-        {orderPools(pools, (p) => poolStatus(p, now)).map((pool) => {
+      <ListGroup footer="Pinned pools show first on Home. You can also hold a pool on Home to pin or unpin it.">
+        {pools.map((pool) => {
           const status = poolStatus(pool, now);
           const pill = pillFor(status, pickUrgent(pool, now), pool.preview?.pickedTone);
           const subtitle = [poolSubtitle(pool), status === 'pickNeeded' ? pickDeadline(pool) : null]
