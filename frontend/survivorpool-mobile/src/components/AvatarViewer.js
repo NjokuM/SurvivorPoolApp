@@ -3,15 +3,17 @@
 // backdrop; a tap anywhere closes it. (Closing on release isn't reliable: on
 // iOS the full-screen layer can cancel the touch and shut it straight away.)
 //
-// <HoldToViewAvatar name uri size style>  an Avatar that opens the viewer
-// when held. Without a photo it's a plain Avatar.
+// <HoldToViewAvatar name uri size style onReport>  an Avatar that opens the
+// viewer when held. Without a photo it's a plain Avatar. onReport (other
+// players' photos, 2027-01-01) adds a "Report photo" button under the name.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, useWindowDimensions } from 'react-native';
 import Avatar from './Avatar';
+import Icon from './Icon';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { makeStyles, fontScale } from '../theme';
 
-function AvatarViewer({ visible, uri, name, onClose }) {
+function AvatarViewer({ visible, uri, name, onClose, onReport }) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
@@ -30,7 +32,17 @@ function AvatarViewer({ visible, uri, name, onClose }) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close photo">
+      {/* With a Report button the backdrop can't be one "Close photo" element
+          (VoiceOver would never reach the button), so it closes with the
+          escape gesture instead. */}
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessible={!onReport}
+        accessibilityRole="button"
+        accessibilityLabel="Close photo"
+        onAccessibilityEscape={onClose}
+      >
         <Animated.Image
           source={{ uri }}
           accessibilityIgnoresInvertColors
@@ -41,12 +53,29 @@ function AvatarViewer({ visible, uri, name, onClose }) {
             {name}
           </Text>
         ) : null}
+        {onReport ? (
+          <Pressable
+            onPress={() => {
+              onClose();
+              onReport();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Report photo"
+            hitSlop={12}
+            style={styles.report}
+          >
+            <Icon name="report" size="xs" color="onBrand" />
+            <Text maxFontSizeMultiplier={fontScale.body} style={styles.reportLabel}>
+              Report photo
+            </Text>
+          </Pressable>
+        ) : null}
       </Pressable>
     </Modal>
   );
 }
 
-export function HoldToViewAvatar({ name, uri, size, style }) {
+export function HoldToViewAvatar({ name, uri, size, style, onReport }) {
   const [open, setOpen] = useState(false);
   if (!uri) return <Avatar name={name} uri={uri} size={size} style={style} />;
   return (
@@ -63,7 +92,7 @@ export function HoldToViewAvatar({ name, uri, size, style }) {
       >
         <Avatar name={name} uri={uri} size={size} />
       </Pressable>
-      <AvatarViewer visible={open} uri={uri} name={name} onClose={() => setOpen(false)} />
+      <AvatarViewer visible={open} uri={uri} name={name} onClose={() => setOpen(false)} onReport={onReport} />
     </>
   );
 }
@@ -74,4 +103,6 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   backdrop: { flex: 1, backgroundColor: colors.overlayStrong, alignItems: 'center', justifyContent: 'center' },
   photo: { backgroundColor: colors.surfaceRaised },
   name: { ...type.headline, color: colors.onBrand, marginTop: space.lg },
+  report: { flexDirection: 'row', alignItems: 'center', marginTop: space.xl, paddingVertical: space.sm, paddingHorizontal: space.md },
+  reportLabel: { ...type.subhead, color: colors.onBrand, marginLeft: space.xs },
 }));

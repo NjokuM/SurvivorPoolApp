@@ -78,3 +78,18 @@ describe('pinPool / unpinPool', () => {
     expect(API.delete).toHaveBeenCalledWith('/pools/7/pin');
   });
 });
+
+describe('reportPicture', () => {
+  const { reportPicture } = require('../src/api/apiService');
+  it('reports a pool picture', async () => {
+    API.post.mockResolvedValue({ data: { id: 3 } });
+    await expect(reportPicture({ kind: 'pool_image', poolId: 7 })).resolves.toEqual({ id: 3 });
+    expect(API.post).toHaveBeenCalledWith('/reports', { kind: 'pool_image', pool_id: 7 });
+  });
+
+  it('reports a player’s photo', async () => {
+    API.post.mockResolvedValue({ data: { id: 4 } });
+    await reportPicture({ kind: 'avatar', userId: 12 });
+    expect(API.post).toHaveBeenCalledWith('/reports', { kind: 'avatar', user_id: 12 });
+  });
+});

@@ -4,7 +4,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import apiService from '../../api/apiService';
-import Avatar from '../../components/Avatar';
 import TintIcon from '../../components/TintIcon';
 import Button from '../../components/Button';
 import IconButton from '../../components/IconButton';
@@ -15,6 +14,8 @@ import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
 import PoolMark from '../../components/PoolMark';
 import usePoolPicture from '../../hooks/usePoolPicture';
+import useReportPicture from '../../hooks/useReportPicture';
+import { HoldToViewAvatar } from '../../components/AvatarViewer';
 import StepperRow from '../../components/StepperRow';
 import { makeStyles, fontScale, tabular, iconSize, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
@@ -38,6 +39,7 @@ export default function InfoTab({
   leaderboard,
   doubleWeeks,
   isPoolCreator,
+  userId,
   adminDoubleWeeks,
   onChangeAdminDoubleWeeks,
   onSaveDoubleWeeks,
@@ -55,6 +57,7 @@ export default function InfoTab({
   const savedDoubleWeeks = pool?.double_weeks ?? 0;
   const picture = usePoolPicture(pool, (imageUrl) => onPoolImage?.(imageUrl));
   const hasPicture = Boolean(pool?.image_url);
+  const report = useReportPicture();
 
   return (
     <>
@@ -119,6 +122,16 @@ export default function InfoTab({
           />
         </ListGroup>
       ) : null}
+      {/* Members can report the picture (App Store guideline 1.2, 2027-01-01). */}
+      {!isPoolCreator && hasPicture ? (
+        <ListGroup header="Pool picture" style={styles.gap}>
+          <ListRow
+            leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} />}
+            title="Report picture"
+            onPress={() => report({ kind: 'pool_image', poolId: pool.id })}
+          />
+        </ListGroup>
+      ) : null}
       {picture.sheet}
 
       <ListGroup
@@ -155,7 +168,19 @@ export default function InfoTab({
               key={entry.user_id}
               title={entry.username}
               titleLines={1}
-              leading={<Avatar name={entry.username} uri={apiService.avatarUri(entry)} size="sm" />}
+              leading={
+                // Hold to see the photo; other players' photos can be reported from there.
+                <HoldToViewAvatar
+                  name={entry.username}
+                  uri={apiService.avatarUri(entry)}
+                  size="sm"
+                  onReport={
+                    entry.user_id !== userId
+                      ? () => report({ kind: 'avatar', userId: entry.user_id, name: entry.username })
+                      : undefined
+                  }
+                />
+              }
               accessibilityLabel={`${entry.username}${admin ? ', admin' : ''}`}
               trailing={
                 <>

@@ -875,6 +875,7 @@ function PoolDetail({ route, navigation, onCompetition }) {
     content = (
       <InfoTab
         pool={pool}
+        userId={userId}
         leaderboard={leaderboard}
         doubleWeeks={doubleWeeks}
         isPoolCreator={isPoolCreator}

@@ -376,6 +376,22 @@ export const unpinPool = async (poolId) => {
   }
 };
 
+// ==================== REPORTS ====================
+// Michael, 2027-01-01 (App Store guideline 1.2). kind 'pool_image' with
+// poolId, or 'avatar' with userId (the player whose photo it is).
+export const reportPicture = async ({ kind, poolId, userId, reason }) => {
+  try {
+    const body = { kind };
+    if (poolId != null) body.pool_id = poolId;
+    if (userId != null) body.user_id = userId;
+    if (reason) body.reason = reason;
+    const res = await API.post('/reports', body);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
 // Full URL of a pool's (or invite preview's) picture, or undefined.
 export const poolImageUri = (poolOrInvite) => imageUri(poolOrInvite?.image_url);
 
@@ -1116,6 +1132,7 @@ export default {
   poolImageUri,
   pinPool,
   unpinPool,
+  reportPicture,
   joinPool,
   joinPoolByCode,
   getInvite,
