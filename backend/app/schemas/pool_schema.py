@@ -72,6 +72,18 @@ class PoolUserStatsResponse(PoolUserStatsBase):
     class Config:
         orm_mode = True
 
+
+class MyPoolStatsResponse(PoolUserStatsResponse):
+    """GET /users/{user_id}/pools only (the caller's own rows): adds when
+    the caller pinned the pool to their Home screen, or null. Kept off
+    PoolUserStatsResponse so other members' pins never show."""
+    pinned_at: Optional[datetime] = None
+
+
+class PoolPinOut(BaseModel):
+    pool_id: int
+    pinned_at: Optional[datetime] = None
+
 class PoolWithUsers(PoolResponse):
     users_stats: List[PoolUserStatsResponse] = []
 

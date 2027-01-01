@@ -61,6 +61,9 @@ class PoolUserStats(Base):
     # Admin override of pool.double_weeks for this member (e.g. extra double
     # weeks for someone who joined late). NULL = follow the pool's number.
     double_weeks_override = Column(Integer, nullable=True)
+    # When this member pinned the pool to their Home screen (Michael,
+    # 2027-01-01); null when not pinned. Per member, so it goes with the row.
+    pinned_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
