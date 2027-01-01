@@ -193,16 +193,16 @@ _Last updated: 2026-09-04_
   on Home, All pools, Finished pools and the invite screen (`PoolMark`).
   Stored like profile photos: `pool_images` table, signed `image_url` on
   pools and the invite preview, `PUT`/`DELETE /pools/{id}/image` (admin
-  only). On `feat/pool-picture`, waiting for Michael's review and a phone
-  test; app ships in 1.3.0.
+  only). Merged, server live; app ships in 1.3.0 (phone test
+  on TestFlight).
 - **Pin pools to Home (Michael, 2027-01-01)** - pin from All pools or by
   holding a Home card; pinned pools show first and always show. Stored per
-  member (`pool_user_stats.pinned_at`, `PUT`/`DELETE /pools/{id}/pin`). On
-  `feat/pin-pools`; ships in 1.3.0.
+  member (`pool_user_stats.pinned_at`, `PUT`/`DELETE /pools/{id}/pin`). Merged,
+  server live; app ships in 1.3.0.
 - **Reporting pictures (Michael, 2027-01-01)** - members report a pool
   picture (Info tab) or another player's photo (hold it in the player
-  list); reviewed via `/admin/reports` (operations.md). On
-  `feat/report-pictures`; ships in 1.3.0. Still open for the public launch
+  list); reviewed via `/admin/reports` (operations.md). Merged, server
+  live; app ships in 1.3.0. Still open for the public launch
   (guideline 1.2): blocking another user, and usernames / pool names are
   user content too.
 - **1.3.0 test list:** `internal-docs/product/release-1.3.0.md`.

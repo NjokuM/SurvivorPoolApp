@@ -8,18 +8,18 @@ _Last updated: 2027-01-01. Phases 1-3 below still describe the plan from before 
 
 ## Release 1.3.0 (next store build)
 
-What's in it and what to test: `internal-docs/product/release-1.3.0.md` (on `feat/report-pictures` until merged). Merge order: OTA -> rating -> pool pictures -> pinning -> reporting. Needs a new build (new native modules), so ask before starting it and say which of the month's 15 it is.
+What's in it and what to test: `internal-docs/product/release-1.3.0.md`. All merged to `main` 2027-01-01, server live; iOS build 14, for TestFlight, started the same day (1 of 15 for January).
 
 | Item | Status | Owner | Size | Depends on | Link |
 |---|---|---|---|---|---|
-| Apple Developer Program: the App Store listing disappeared in all countries on 2027-01-01, most likely a lapsed membership (unconfirmed). Michael is renewing. Confirm the listing is back before submitting | Blocked (blocks the 1.3.0 submission) | Michael | S | Renewal | - |
+| Apple Developer Program: the App Store listing disappeared in all countries on 2027-01-01, most likely a lapsed membership (unconfirmed). Michael renewed it 2027-01-01; the listing was still missing that evening. Confirm the listing is back before submitting | Blocked (blocks the 1.3.0 submission) | Michael | S | Renewal | - |
 | Move a pick, Remove pick, saved-gameweek labels | Shipped to `main` (server live); app reaches players in 1.3.0 | frontend-engineer, backend | - | - | `main` |
-| EAS Update and "Update available" prompt | Done on branch | frontend-engineer, backend | M | - | `feat/ota-updates-and-update-prompt` |
-| Rating prompt after a win; slower live-chip pulse | Done on branch | frontend-engineer | S | OTA branch | `feat/rating-prompt` |
-| Pool pictures (admin picks one; replaces the format icon) | Waiting on Michael: phone test. Reviewed and design-reviewed | frontend-engineer, backend | M | - | `feat/pool-picture` |
-| Pin pools to Home (pinned first, always shown; hold a Home card for named options) | Done on branch, design-reviewed; phone test with the build | frontend-engineer, backend | M | Pool pictures | `feat/pin-pools`, hold menu on `feat/report-pictures` |
-| Report a pool picture or a player's photo (guideline 1.2), reviewed via `/admin/reports` | Done on branch; phone test with the build. Set `REPORTS_NOTIFY_USER_ID` on prod before submitting | frontend-engineer, backend | M | Pinning | `feat/report-pictures` |
-| Phone build, test list ticked, merges, submit | Not started | main session, Michael | S | All above, Apple membership | `release-1.3.0.md` |
+| EAS Update and "Update available" prompt | Merged, server live; phone test on TestFlight build 14 | frontend-engineer, backend | M | - | `main` |
+| Rating prompt after a win; slower live-chip pulse | Merged, server live; phone test on TestFlight build 14 | frontend-engineer | S | OTA branch | `main` |
+| Pool pictures (admin picks one; replaces the format icon) | Merged, server live; phone test on TestFlight build 14 | frontend-engineer, backend | M | - | `main` |
+| Pin pools to Home (pinned first, always shown; hold a Home card for named options) | Merged, server live; phone test on TestFlight build 14 | frontend-engineer, backend | M | Pool pictures | `main` |
+| Report a pool picture or a player's photo (guideline 1.2), reviewed via `/admin/reports` | Merged, server live; phone test on TestFlight build 14. Set `REPORTS_NOTIFY_USER_ID` on prod before submitting | frontend-engineer, backend | M | Pinning | `main` |
+| Test list ticked on TestFlight, submit | Waiting on Michael | main session, Michael | S | All above, Apple membership | `release-1.3.0.md` |
 
 **Key dates**
 - Premier League 2027-28 starts mid-August 2027 (exact fixture date not published yet; check when the fixture list comes out in June 2027).

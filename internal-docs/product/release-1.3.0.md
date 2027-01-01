@@ -3,37 +3,34 @@
 The next store build after 1.2.0 (iOS build 13, 2026-12-21). Kept up to
 date as work lands (Michael, 2027-01-01: "it's important to remember what
 will need to be tested"). Tick items off on the phone build before
-submitting; anything that fails goes back to its branch.
+submitting; anything that fails gets a fix branch.
 
 Server changes go live when they merge to `main` and work for every app
 version. App changes below reach players only through this build (or an
 EAS Update once people are on 1.3.0).
 
-## Where each piece is
+## What's in it
 
-| Feature | App branch | Server |
-|---|---|---|
-| Move a pick from another gameweek | `main` | live |
-| Remove pick (with Undo) | `main` | live |
-| Saved-gameweek labels ("1 left · GW31") | `main` | - |
-| EAS Update + "Update available" prompt | `feat/ota-updates-and-update-prompt` | `GET /app-version` on the same branch |
-| Rating prompt after a win | `feat/rating-prompt` (on top of the OTA branch) | - |
-| Slower live-chip pulse, Reduce Motion fade | `feat/rating-prompt` | - |
-| Pool pictures | `feat/pool-picture` | same branch |
-| Pin pools to Home | `feat/pin-pools` (on top of pool pictures) | same branch |
-| Report a picture or photo | `feat/report-pictures` (on top of pinning) | same branch |
+All merged to `main` on 2027-01-01 (d1104c9); the server side is live on int
+and prod. The app is in iOS build 14, uploaded to TestFlight the same day.
+
+- Move a pick from another gameweek; Remove pick (with Undo)
+- Saved-gameweek labels ("1 left · GW31")
+- EAS Update and the "Update available" prompt (`GET /app-version`)
+- Rating prompt after a win
+- Slower live-chip pulse, Reduce Motion fade
+- Pool pictures
+- Pin pools to Home
+- Report a picture or photo
 
 New native modules (so this needs a build, not an update): `expo-updates`,
 `expo-store-review`. `expo-image-picker` was already in 1.2.0.
 
-Merge order: OTA -> rating -> pool pictures -> pinning -> reporting. The
-rating branch and the pool-picture branch both change `MyPoolsScreen.js`
-and `utils/poolPreview.js`, so expect a small conflict there.
-
 ## Test on the phone build
 
-Use int (`APP_ENV=int`) with test accounts for anything that writes; on prod
-only look.
+The TestFlight build talks to prod, so real pools are in it. Test pictures
+and pinning in a throwaway pool; don't delete or leave real pools, and test
+reporting on int (`APP_ENV=int`) with test accounts.
 
 ### Picks
 - [ ] Team with no picks left but a pick saved in a later gameweek: the cell
