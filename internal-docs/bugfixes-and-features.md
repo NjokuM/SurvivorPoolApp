@@ -14,11 +14,12 @@ _Last updated: 2026-09-04_
 
 ### Open
 
-- **The backend suite sometimes hangs with `-q`.** Seen several times on
-  2026-12-26/29: `pytest -q` sat at 0% CPU for 15+ minutes, while the same
-  suite with `-v` finished in ~3.5 minutes. Cause unknown (maybe a
-  background task or a pipe through `grep`). Workaround: run with `-v` to a
-  log file.
+- **Backend pytest runs often don't exit after finishing.** Seen many
+  times 2026-12-26 to 2027-01-01, with `-q` and `-v`: the summary line is
+  printed, then the process sits at 0% CPU for good (some were left for
+  days). Cause unknown (likely a background task or an unclosed async
+  engine keeping the loop alive). Workaround: run to a log file, read the
+  summary line, and kill the process.
 - **Team↔Competition can't represent a team in two competitions at once.**
   `Team.competition_id` is a single foreign key. Leagues that share clubs
   with another competition in the same season (e.g. a domestic cup drawing
