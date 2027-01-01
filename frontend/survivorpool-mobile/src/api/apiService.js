@@ -322,14 +322,41 @@ export const removeAvatar = async () => {
   }
 };
 
-// Full URL of a user's (or leaderboard row's) photo, or undefined. The URL
-// is signed by the server and changes with every new photo, so it can be
-// cached; it needs no auth header.
-export const avatarUri = (userOrEntry) => {
-  const path = userOrEntry?.avatar_url;
+// Full URL for a signed image path from the server, or undefined.
+const imageUri = (path) => {
   if (!path) return undefined;
   return /^https?:/.test(path) ? path : `${API.defaults.baseURL.replace(/\/$/, '')}${path}`;
 };
+
+// Full URL of a user's (or leaderboard row's) photo, or undefined. The URL
+// is signed by the server and changes with every new photo, so it can be
+// cached; it needs no auth header.
+export const avatarUri = (userOrEntry) => imageUri(userOrEntry?.avatar_url);
+
+// ==================== POOL PICTURE ====================
+// Michael, 2027-01-01. The pool's admin sets a picture that replaces the
+// format icon. Same square JPEG as profile photos; both calls resolve to
+// { image_url } (null after removing).
+export const uploadPoolImage = async (poolId, base64Jpeg) => {
+  try {
+    const res = await API.put(`/pools/${poolId}/image`, { image: base64Jpeg });
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+export const removePoolImage = async (poolId) => {
+  try {
+    const res = await API.delete(`/pools/${poolId}/image`);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+};
+
+// Full URL of a pool's (or invite preview's) picture, or undefined.
+export const poolImageUri = (poolOrInvite) => imageUri(poolOrInvite?.image_url);
 
 export const updateProfile = async (updates) => {
   try {
@@ -1061,6 +1088,9 @@ export default {
   uploadAvatar,
   removeAvatar,
   avatarUri,
+  uploadPoolImage,
+  removePoolImage,
+  poolImageUri,
   joinPool,
   joinPoolByCode,
   getInvite,

@@ -8,7 +8,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import Button from '../components/Button';
 import BottomBar from '../components/BottomBar';
 import EmptyState from '../components/EmptyState';
-import Icon from '../components/Icon';
+import PoolMark from '../components/PoolMark';
 import { Skeleton } from '../components/Skeleton';
 import { toast } from '../components/feedback/toast';
 import apiService from '../api/apiService';
@@ -94,7 +94,7 @@ export default function JoinInviteScreen({ route, navigation }) {
     const survivor = invite.format === 'survivor';
     body = (
       <View style={styles.card}>
-        <Icon name={survivor ? 'survivor' : 'points'} size={56} color={survivor ? 'lives' : 'brandText'} />
+        <PoolMark survivor={survivor} uri={apiService.poolImageUri(invite)} size={56} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={fontScale.display} style={styles.title}>
           {invite.name}
         </Text>

@@ -19,6 +19,8 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import useReduceMotion from '../hooks/useReduceMotion';
 import Icon from './Icon';
 import Pill from './Pill';
+import PoolMark from './PoolMark';
+import apiService from '../api/apiService';
 import { LivesHearts } from './StatBlock';
 import { TeamCrest } from './TeamLabel';
 import TeamResultChip from './TeamResultChip';
@@ -108,8 +110,9 @@ export default function PoolCard({ pool, status, urgent = false, large = false, 
       >
         <View style={styles.top}>
           {/* No tile behind the format icon (Michael, 2026-12-18: the tinted tiles
-              felt AI-made) - just the glyph, drawn at the tile's size. */}
-          <Icon name={survivor ? 'survivor' : 'points'} size={large ? 40 : 36} color={survivor ? 'lives' : 'brandText'} />
+              felt AI-made) - just the glyph, drawn at the tile's size. The
+              pool's picture replaces it when the admin has set one. */}
+          <PoolMark survivor={survivor} uri={apiService.poolImageUri(pool)} size={large ? 40 : 36} />
           <View style={styles.titleCol}>
             <Text numberOfLines={1} maxFontSizeMultiplier={fontScale.body} style={large ? styles.nameLarge : styles.name}>
               {pool.name}

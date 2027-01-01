@@ -13,8 +13,10 @@ import InfoButton from '../../components/InfoButton';
 import ListGroup from '../../components/ListGroup';
 import ListRow from '../../components/ListRow';
 import Pill from '../../components/Pill';
+import PoolMark from '../../components/PoolMark';
+import usePoolPicture from '../../hooks/usePoolPicture';
 import StepperRow from '../../components/StepperRow';
-import { makeStyles, fontScale, tabular } from '../../theme';
+import { makeStyles, fontScale, tabular, iconSize } from '../../theme';
 import { plural } from '../../utils/format';
 import { doubleWeeksSummary, livesSummary, LIVES_INFO, timesPerTeamSummary, TIMES_PER_TEAM_INFO } from '../../utils/createPool';
 
@@ -40,12 +42,15 @@ export default function InfoTab({
   onEditPicks,
   onLeave,
   onDelete,
+  onPoolImage,
 }) {
   const styles = useStyles();
   const [qrOpen, setQrOpen] = useState(false);
   const isPointsPool = pool?.has_lives === false;
   const limit = pool?.max_picks_per_team || 2;
   const savedDoubleWeeks = pool?.double_weeks ?? 0;
+  const picture = usePoolPicture(pool, (imageUrl) => onPoolImage?.(imageUrl));
+  const hasPicture = Boolean(pool?.image_url);
 
   return (
     <>
@@ -95,6 +100,21 @@ export default function InfoTab({
           />
         </ListGroup>
       ) : null}
+
+      {/* Admin only (Michael, 2027-01-01): the picture that stands for the
+          pool on Home and in lists, instead of the format icon. */}
+      {isPoolCreator && onPoolImage ? (
+        <ListGroup header="Pool picture" style={styles.gap} footer="Everyone in the pool sees it next to the pool’s name.">
+          <ListRow
+            leading={<PoolMark survivor={!isPointsPool} uri={apiService.poolImageUri(pool)} size={iconSize.lg} />}
+            title={hasPicture ? 'Change picture' : 'Add a picture'}
+            onPress={picture.choose}
+            disabled={picture.busy}
+            chevron
+          />
+        </ListGroup>
+      ) : null}
+      {picture.sheet}
 
       <ListGroup
         header="Invite code"

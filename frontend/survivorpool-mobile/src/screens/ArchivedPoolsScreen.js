@@ -8,9 +8,10 @@ import { describeError } from '../api/errors';
 import EmptyState from '../components/EmptyState';
 import ListGroup from '../components/ListGroup';
 import ListRow from '../components/ListRow';
+import PoolMark from '../components/PoolMark';
 import ScreenHeader from '../components/ScreenHeader';
 import Skeleton from '../components/Skeleton';
-import { makeStyles } from '../theme';
+import { makeStyles, iconSize } from '../theme';
 import { finishedSubtitle } from '../utils/myPools';
 
 export default function ArchivedPoolsScreen({ route, navigation }) {
@@ -73,8 +74,7 @@ export default function ArchivedPoolsScreen({ route, navigation }) {
         {pools.map((pool) => (
           <ListRow
             key={pool.pool_id || pool.id}
-            icon={pool.has_lives === false ? 'points' : 'survivor'}
-            iconSize="md"
+            leading={<PoolMark survivor={pool.has_lives !== false} uri={apiService.poolImageUri(pool)} size={iconSize.md} />}
             title={pool.name}
             titleLines={1}
             subtitle={finishedSubtitle(pool)}
