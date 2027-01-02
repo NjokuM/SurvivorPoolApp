@@ -22,6 +22,9 @@ and prod. The app is in iOS build 14, uploaded to TestFlight the same day.
 - Pool pictures
 - Pin pools to Home
 - Report a picture or photo
+- Fix: the live Players table ranks a new pool during its first matches (it
+  showed dashes). Merged after build 14, so it needs an EAS Update or the
+  next build.
 
 New native modules (so this needs a build, not an update): `expo-updates`,
 `expo-store-review`. `expo-image-picker` was already in 1.2.0.
@@ -54,6 +57,8 @@ reporting on int (`APP_ENV=int`) with test accounts.
       the rules in `utils/reviewPrompt.js` instead if needed).
 
 ### Live matchday
+- [ ] New pool, first matches being played: the live Players table is in
+      points order with places, not dashes.
 - [ ] Live chip pulses slowly (2.4s); with Reduce Motion on it fades
       gently instead of sitting still.
 
