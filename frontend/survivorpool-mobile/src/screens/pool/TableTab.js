@@ -17,7 +17,7 @@ import SegmentedControl from '../../components/SegmentedControl';
 import TableRow, { TableHeader } from '../../components/TableRow';
 import { makeStyles, fontScale, useTheme } from '../../theme';
 import { plural } from '../../utils/format';
-import { isOut, isSharedRank, recordFor, startingTable, startingTeamTable, withLiveRecord } from '../../utils/pool';
+import { isOut, isSharedRank, playersTable, recordFor, startingTeamTable, withLiveRecord } from '../../utils/pool';
 
 const SEGMENTS = [
   { key: 'players', label: 'Players' },
@@ -90,7 +90,8 @@ export default function TableTab({
 
 function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movementOf, allPoolPicks, onOpenPlayer, styles }) {
   const variant = survivor ? 'survivor' : 'points';
-  const anyResults = allPoolPicks.some((p) => p.result);
+  // Before any results or live matches everyone is listed at 0, alphabetically.
+  const { ranked, rows } = playersTable({ leaderboard, picks: allPoolPicks, live });
 
   const movementSlot = !!movementOf && leaderboard.some((e) => movementOf(e) !== 0);
   const row = (entry) => {
@@ -125,18 +126,17 @@ function PlayersTable({ survivor, userId, leaderboard, live, hideCount, movement
     );
   };
 
-  const stillIn = survivor ? leaderboard.filter((e) => !isOut(e, true)) : leaderboard;
-  const outPlayers = survivor ? leaderboard.filter((e) => isOut(e, true)) : [];
+  const outPlayers = survivor && ranked ? rows.filter((e) => isOut(e, true)) : [];
+  const stillIn = outPlayers.length ? rows.filter((e) => !isOut(e, true)) : rows;
 
   return (
     <>
       {hideCount ? null : <Count text={plural(leaderboard.length, 'player', 'players')} styles={styles} />}
       <ListGroup>
         <TableHeader variant={variant} movementSlot={movementSlot} divider={false} />
-        {/* Before any results everyone is listed at 0, alphabetically. */}
-        {anyResults ? stillIn.map(row) : startingTable(leaderboard).map(row)}
+        {stillIn.map(row)}
       </ListGroup>
-      {anyResults && outPlayers.length ? (
+      {outPlayers.length ? (
         <ListGroup header="Out" style={styles.outGroup}>
           {outPlayers.map(row)}
         </ListGroup>

@@ -144,6 +144,14 @@ export const startingTable = (leaderboard = []) =>
   [...leaderboard].sort(byName((e) => e.username)).map((e) => ({ ...e, rank: null }));
 export const startingTeamTable = (teams = []) => [...teams].sort(byName((t) => t.team_name));
 
+// The Players table's rows. Ranked once a pick has been scored, or while the
+// live table counts matches being played: a new pool's first matches have
+// no results yet, but the live table still has an order.
+export const playersTable = ({ leaderboard, picks, live = false }) => {
+  const ranked = live || picks.some((p) => p.result);
+  return { ranked, rows: ranked ? leaderboard : startingTable(leaderboard) };
+};
+
 export const isOut = (entry, hasLives) => !!hasLives && !!entry && (entry.lives_left ?? 1) <= 0;
 
 // ---- Double weeks (Michael, 2026-12-16) ----
