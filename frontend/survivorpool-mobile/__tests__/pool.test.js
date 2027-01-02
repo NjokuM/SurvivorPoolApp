@@ -386,6 +386,44 @@ describe('live table view', () => {
   });
 });
 
+describe('players table in a new pool', () => {
+  const { playersTable } = require('../src/utils/pool');
+  const at = new Date('2026-12-19T13:15:00Z');
+  const fixturesById = {
+    1: { id: 1, gameweek: 16, home_team_id: 1, away_team_id: 2, kickoff_time: '2026-12-19T12:30:00Z', status: '1H', home_goals: 2, away_goals: 0 },
+  };
+  const level = { rank: 1, total_points: 0, goal_difference: 0, goals_scored: 0, lives_left: 3 };
+  const leaderboard = [
+    { ...level, user_id: 1, username: 'amy' },
+    { ...level, user_id: 2, username: 'zoe' },
+  ];
+  // amy's team is losing 0-2, zoe's is winning; nothing is scored yet.
+  const picks = [
+    { user_id: 1, team_id: 2, fixture_id: 1, result: null },
+    { user_id: 2, team_id: 1, fixture_id: 1, result: null },
+  ];
+  const places = (rows) => rows.map((e) => [e.username, e.rank]);
+
+  it.each([true, false])('ranks players live before the first result (lives: %s)', (hasLives) => {
+    const standings = liveStandings({ leaderboard, picks, fixturesById, hasLives, now: at });
+    const { ranked, rows } = playersTable({ leaderboard: standings.entries, picks, live: standings.live });
+    expect(ranked).toBe(true);
+    expect(places(rows)).toEqual([['zoe', 1], ['amy', 2]]);
+  });
+
+  it('has no ranks with the live table off and nothing scored', () => {
+    const { ranked, rows } = playersTable({ leaderboard, picks, live: false });
+    expect(ranked).toBe(false);
+    expect(places(rows)).toEqual([['amy', null], ['zoe', null]]);
+  });
+
+  it('keeps the official ranks once a pick is scored', () => {
+    const board = [{ ...leaderboard[1], rank: 1 }, { ...leaderboard[0], rank: 2 }];
+    const { rows } = playersTable({ leaderboard: board, picks: [{ ...picks[0], result: 'LOSS' }] });
+    expect(places(rows)).toEqual([['zoe', 1], ['amy', 2]]);
+  });
+});
+
 describe('starting tables', () => {
   const { startingTable, startingTeamTable } = require('../src/utils/pool');
   // Michael, 2026-12-18: before any results the tables list everyone at 0,
